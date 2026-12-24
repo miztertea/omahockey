@@ -33,6 +33,9 @@ Item {
 
   signal celebrate(string side, bool big, bool both)
   signal celebrateWin(string side, string abbrev)
+  // Something to send a notification about. game: a reading, or for "soon"
+  // the game from the schedule. side: who scored or won.
+  signal notice(string kind, var game, string side)
 
   property bool demoActive: false
   property var demoBoard: []
@@ -81,7 +84,7 @@ Item {
     id: hideTimer
     onTriggered: {
       // Not from under someone reading.
-      if (root.trayOpen || root.listOpen || root.sizing) { interval = 10000; restart(); return }
+      if (root.trayOpen || root.listOpen || root.sizing || root.previewing) { interval = 10000; restart(); return }
       // A finished game gives way to the next one on, if it was being
       // watched; a pop-up just goes.
       if (root.hold && root.feed.currentId && root.feed.currentId !== root.hold && !root.popped) {
@@ -145,6 +148,26 @@ Item {
   function sizingBusy(busy) { if (busy) sizingTimer.stop(); else sizingTimer.restart() }
   Timer { id: sizingTimer; interval: 15000; onTriggered: root.sizing = false }
 
+  // Up for a look while its size is picked in the settings, and gone after.
+  property bool previewing: false
+  function preview(on) {
+    if (on && !previewing && !bugShown) {
+      previewing = true
+      if (toggle() !== "shown") demo("live")
+    } else if (!on && previewing) {
+      previewing = false
+      showBug(bugMode, 1500)
+    }
+  }
+
+  // From a notification: this game, on or just over. Never puts it away.
+  function show(id) {
+    if (demoActive) { hideBug(); demoActive = false }
+    if (feed.readings[id] && select(id)) return "shown"
+    if (feed.readings[id]) { popUp(id, 20000); return "shown" }
+    return bugShown ? "shown" : toggle()
+  }
+
   function toggleTray() {
     if (!live) return "no game"
     if (!bugShown) { if (toggle() !== "shown" || bugMode !== "game") return "no game"; trayOpen = true }
@@ -184,6 +207,32 @@ Item {
     function onCurrentIdChanged() { Qt.callLater(root.sync) }
     function onGoal(reading, sides) { root.scored(reading, sides) }
     function onFinished(reading) { root.ended(reading) }
+    function onStarted(reading) { if (root.telling("notifyStart") && root.favorites(reading)) root.notice("start", reading, "") }
+    function onNowChanged() { root.soon() }
+  }
+
+  // ---- Notifications -----------------------------------------------------
+
+  function telling(key) { return !demoActive && config.notifications && config[key] }
+  function favorites(r) { return isFavorite(r.away.abbrev) || isFavorite(r.home.abbrev) }
+
+  property var soonTold: ({})
+  function soon() {
+    if (!telling("notifySoon")) return
+    League.soon(feed.games, config.favorites, feed.now).forEach(function(g) {
+      if (soonTold[g.id]) return
+      soonTold[g.id] = true
+      notice("soon", g, "")
+    })
+  }
+
+  function tellGoals(r, sides) {
+    // A game over with the goal says it all in the final.
+    if (Model.isFinal(r.state) && telling("notifyFinal")) return
+    sides.forEach(function(s) {
+      if (isFavorite(r[s].abbrev)) { if (telling("notifyGoals")) notice("goal", r, s) }
+      else if (favorites(r) && telling("notifyAgainst")) notice("against", r, s)
+    })
   }
 
   function sync() {
@@ -213,6 +262,7 @@ Item {
 
   function scored(r, sides) {
     if (demoActive) return
+    tellGoals(r, sides)
     var ours = sides.filter(function(s) { return isTracked(r[s].abbrev) })
     var fav = sides.filter(function(s) { return isFavorite(r[s].abbrev) })
     if (ours.length) flash()
@@ -234,6 +284,7 @@ Item {
     if (demoActive) return
     var side = r.home.score > r.away.score ? "home" : "away"
     var winner = r[side].abbrev
+    if (telling("notifyFinal") && favorites(r)) notice("final", r, side)
     var showing = bugShown && bugMode === "game" && !!live && live.id === r.id
     if (showing) {
       hold = r.id

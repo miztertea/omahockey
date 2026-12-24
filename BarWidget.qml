@@ -22,13 +22,13 @@ BarWidget {
   property string previewText: ""
 
   property bool popupOpen: false
-  property string tab: "games"
+  property string tab: "schedule"
   // open, close and opened are also how `omarchy-shell shell summon` works it.
   readonly property bool opened: popupOpen
   function open() { openCard() }
   function close() { popupOpen = false }
   function openCard() {
-    tab = teams.length ? "games" : "settings"
+    tab = teams.length ? "schedule" : "settings"
     popupOpen = true
   }
 
@@ -39,7 +39,7 @@ BarWidget {
       if (here && screen && here.name !== screen) return
       if (root.popupOpen) { root.close(); return }
       root.openCard()
-      if (tab === "games" || tab === "settings") root.tab = tab
+      if (tab === "schedule" || tab === "settings") root.tab = tab
     }
   }
 
@@ -86,25 +86,16 @@ BarWidget {
     return g.home === teams[0] ? catalog.t("vs").arg(g.away) : catalog.t("at").arg(g.home)
   }
 
-  function periodName(g) {
-    var key = Model.periodKey(g)
-    return key === "period.otN" ? catalog.t(key).arg(g.period - g.maxRegulation) : catalog.t(key)
-  }
-
-  function scoreLine(m) {
-    return m.away.abbrev + " " + m.away.score + "–" + m.home.score + " " + m.home.abbrev
-  }
-
   function describe(m) {
     if (Model.isLive(m.state)) {
-      if (m.period < 1) return scoreLine(m) + " · " + catalog.t("live")
-      var p = periodName(m)
-      return scoreLine(m) + " · " + (m.intermission ? catalog.t("intermission").arg(p)
+      if (m.period < 1) return League.scoreLine(m) + " · " + catalog.t("live")
+      var p = League.periodName(m, catalog)
+      return League.scoreLine(m) + " · " + (m.intermission ? catalog.t("intermission").arg(p)
         : m.periodType === "SO" ? p : p + " " + Model.mmss(m.seconds))
     }
     if (Model.isFinal(m.state)) {
-      var extra = m.period > 0 ? periodName(m) : catalog.t(m.periodType === "SO" ? "period.so" : "period.ot")
-      return (m.periodType === "REG" ? catalog.t("final") : catalog.t("finalExtra").arg(extra)) + " · " + scoreLine(m)
+      var extra = m.period > 0 ? League.periodName(m, catalog) : catalog.t(m.periodType === "SO" ? "period.so" : "period.ot")
+      return (m.periodType === "REG" ? catalog.t("final") : catalog.t("finalExtra").arg(extra)) + " · " + League.scoreLine(m)
     }
     return catalog.t("matchup").arg(m.away.abbrev).arg(m.home.abbrev) + " · " + catalog.t("pregame")
   }
@@ -154,18 +145,18 @@ BarWidget {
     bar: root.bar
     owner: root
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(380))
-    contentHeight: popup.fittedContentHeight(tabs.height + Style.space(10) + page.contentHeight)
+    contentWidth: popup.fittedContentWidth(Style.space(420))
+    contentHeight: popup.fittedContentHeight(tabs.height + Style.space(16) + page.contentHeight)
 
     Column {
       anchors.fill: parent
-      spacing: Style.space(10)
+      spacing: Style.space(16)
 
       ButtonGroup {
         id: tabs
         foreground: Commons.Color.popups.text
         background: Commons.Color.popups.background
-        options: [{ value: "games", label: catalog.t("tab.games") }, { value: "settings", label: catalog.t("tab.settings") }]
+        options: [{ value: "schedule", label: catalog.t("tab.schedule") }, { value: "settings", label: catalog.t("tab.settings") }]
         value: root.tab
         onChanged: function(value) { root.tab = value; page.contentY = 0 }
       }
@@ -173,17 +164,19 @@ BarWidget {
       // Scrolls on a screen too short for it.
       Flickable {
         id: page
-        width: parent.width
+        // Room for the switches' hover ring, which would be cut off.
+        readonly property real ring: Style.space(8)
+        width: parent.width + ring
         height: parent.height - tabs.height - parent.spacing
-        contentHeight: root.tab === "games" ? games.implicitHeight : options.implicitHeight
+        contentHeight: root.tab === "schedule" ? games.implicitHeight : options.implicitHeight
         clip: true
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
 
         GamesTab {
           id: games
-          visible: root.tab === "games"
-          width: page.width
+          visible: root.tab === "schedule"
+          width: page.width - page.ring
           strings: catalog
           feed: root.feed
           board: root.director ? root.director.board : []
@@ -193,14 +186,13 @@ BarWidget {
         SettingsTab {
           id: options
           visible: root.tab === "settings"
-          width: page.width
+          width: page.width - page.ring
           strings: catalog
           feed: root.feed
-          onChanged: function(values) {
-            root.saveSettings(values)
-            // Out of the way, so the scorebug's ends can be dragged.
-            if (values.size === "custom" && root.director) { root.close(); root.director.offerSizing() }
-          }
+          maxScale: root.service ? root.service.maxScale : 3
+          onChanged: function(values) { root.saveSettings(values) }
+          onSizing: function(scale) { if (root.service) root.service.previewSize(scale) }
+          onSized: if (root.service) root.service.endPreview()
         }
       }
     }

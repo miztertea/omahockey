@@ -4,7 +4,9 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import qs.Commons
 import qs.Commons as Commons
+import "Model.js" as Model
 import "League.js" as League
+import "Demo.js" as Demo
 
 // The plugin's long-lived half: the feed, the director, and the scorebug's
 // window. The bar widget hands it the settings.
@@ -29,6 +31,43 @@ Item {
       scorebug.winText = catalog.t("win").arg(League.nickname(abbrev).toUpperCase())
       scorebug.celebrateWin(side)
     }
+    onNotice: function(kind, game, side) { root.notify(kind, game, side) }
+  }
+
+  // Under our own name, so do not disturb and the rest of Omarchy's
+  // notification settings apply. A click brings the game up.
+  function notify(kind, g, side) {
+    var away = g.away.abbrev || g.away, home = g.home.abbrev || g.home
+    var title, body, face = ""
+    if (kind === "soon" || kind === "start") {
+      title = catalog.t("matchup").arg(League.nickname(away)).arg(League.nickname(home))
+      body = kind === "start" ? catalog.t("notify.startBody") : catalog.t("notify.soonBody")
+        .arg(League.plainSpaces(new Date(g.start).toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)))
+      face = [away, home].filter(conductor.isFavorite)[0] || home
+    } else {
+      face = g[side].abbrev
+      title = catalog.t(kind === "final" ? "notify.finalTitle" : kind === "goal" ? "notify.goalTitle" : "notify.againstTitle")
+        .arg(League.nickname(face))
+      var score = League.scoreLine(g), period = League.periodName(g, catalog)
+      var who = League.lastScorer(g, side)
+      body = kind === "final" ? (g.periodType === "REG" ? catalog.t("final") : catalog.t("finalExtra").arg(period)) + " · " + score
+        : (who ? who + " · " : "") + score + " · " + period + " " + Model.mmss(g.seconds)
+    }
+    var logo = league.logo(face)
+    var argv = ["omarchy-notification-send", "--app-name", "OmaHockey", League.noMarkup(title), League.noMarkup(body)]
+    if (/^file:/.test(logo)) argv.push("--image", decodeURI(logo.replace("file://", "")))
+    Quickshell.execDetached(argv.concat(["--exec", "omarchy-shell", "-q", "omahockey", "show", String(g.id)]))
+  }
+
+  // The size slider: seen on the scorebug as it moves, saved when let go.
+  readonly property real maxScale: Math.max(1, Math.min(3, Math.floor(win.maxUnit / win.mediumUnit * 10) / 10))
+  function previewSize(scale) {
+    win.dragUnit = win.mediumUnit * League.cleanScale(scale)
+    conductor.preview(true)
+  }
+  function endPreview() {
+    win.dragUnit = 0
+    conductor.preview(false)
   }
 
   function saveSettings(values) {
@@ -52,6 +91,15 @@ Item {
     function resize(): string { return conductor.toggleSizing() }
     function card(tab: string): string {
       root.cardRequested(Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "", tab)
+      return "ok"
+    }
+    function show(id: string): string { return conductor.show(id) }
+    // What each notification looks like, whatever the settings.
+    function notify(kind: string): string {
+      if (!/^(soon|start|goal|against|final)$/.test(kind)) return "one of: soon start goal against final"
+      var g = Demo.game(kind === "final" ? "won" : "live")
+      if (kind === "soon") g.start = Date.now() + 15 * 60000
+      root.notify(kind, g, kind === "against" ? "away" : kind === "soon" || kind === "start" ? "" : "home")
       return "ok"
     }
     function refresh(): string { league.refresh(); return "ok" }

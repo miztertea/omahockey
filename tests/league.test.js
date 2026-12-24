@@ -35,6 +35,18 @@ eq(L.moveUp(C(["BOS", "CAR"], ["BOS"]), "CAR"), C(["CAR", "BOS"], ["BOS"]))
 eq(L.moveUp(C(["BOS", "CAR"], []), "BOS"), C(["BOS", "CAR"], []))
 eq(["DET", "CAR", "STL", "VGK"].map(L.nickname), ["Red Wings", "Canes", "Blues", "Golden Knights"])
 
+const N = s => { const c = L.readSettings(s); return [c.notifications, c.notifySoon, c.notifyStart, c.notifyGoals, c.notifyAgainst, c.notifyFinal] }
+eq(N({}), [false, true, true, true, false, true])
+eq(N({ notifications: "yes", notifySoon: false, notifyAgainst: true, notifyFinal: false }), [false, false, true, true, true, false])
+assert.equal(L.noMarkup('<img src="x">A&amp;B'), 'img src="x"Aamp;B')
+{
+  const r = { away: { abbrev: "PIT", score: 0 }, home: { abbrev: "CAR", score: 2 }, events: [{ kind: "goal", team: "CAR", who: "Aho" }, { kind: "pen", team: "CAR", who: "Slavin" }] }
+  assert.equal(L.lastScorer(r, "home"), "", "the second goal isn't listed yet")
+  r.events.push({ kind: "goal", team: "CAR", who: "Jarvis" })
+  assert.equal(L.lastScorer(r, "home"), "Jarvis")
+  const at = (id, min, more) => Object.assign({ id, away: "PIT", home: "CAR", state: "FUT", tbd: false, start: now + min * 60000 }, more)
+  eq(L.soon([at("a", 15), at("b", 16), at("c", -1), at("d", 5, { state: "PPD" }), at("e", 5, { tbd: true }), at("f", 5, { away: "NYI", home: "BOS" }), at("g", 1, { state: "PRE" })], ["CAR"], now).map(g => g.id), ["a", "g"])
+}
 assert.equal(L.plainSpaces("7:00\u202fPM"), "7:00 PM")
 
 // Schedule

@@ -14,6 +14,9 @@ broadcast-style scorebug that floats over whatever you're doing.
 - **In the bar**: the live score, or your teams' next game.
 - **Pop-ups only for your favorites**: star the teams that may come up on
   screen for puck drop, goals and wins.
+- **Notifications** if you want them: 15 minutes before the game, puck drop,
+  goals, goals against and the final score, each with its own switch. Click one
+  to bring up the game.
 
 ## Install
 
@@ -31,7 +34,7 @@ NHL.
 | | |
 |---|---|
 | Left click the bar | Show or hide the scorebug |
-| Right click the bar | Games and settings |
+| Right click the bar | Schedule and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Resize it: drag either end, then click the middle |
@@ -49,9 +52,10 @@ For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
 ```
 
-Other commands: `tray`, `list`, `resize`, `card games`, `card settings`, `refresh`,
+Other commands: `tray`, `list`, `resize`, `card schedule`, `card settings`, `refresh`,
 `state`, and `demo <name>` to see any situation without waiting for it
-(`demo list`, `demo pp`, `demo win`; `demo off` to stop).
+(`demo list`, `demo pp`, `demo win`; `demo off` to stop). `notify <kind>` sends
+a sample notification: `soon`, `start`, `goal`, `against` or `final`.
 
 ## Settings
 
@@ -65,10 +69,16 @@ All in the card's Settings tab. They're kept in the widget's entry in
 | `showAtPuckDrop` | `true` | Show the scorebug when a favorite's game starts |
 | `showGoals` | `true` | Pop up when a favorite scores |
 | `celebrateWins` | `true` | Celebrate a win; pops up for favorites |
+| `notifications` | `false` | Send desktop notifications for favorites. Needs `autoRefresh` |
+| `notifySoon` | `true` | 15 minutes before the game |
+| `notifyStart` | `true` | Puck drop |
+| `notifyGoals` | `true` | A favorite scores |
+| `notifyAgainst` | `false` | The other team scores |
+| `notifyFinal` | `true` | Final score |
 | `autoRefresh` | `true` | Update in the background |
 | `barText` | `always` | Beside the puck in the bar: the score or next game `always`, only while a game is on (`live`), or `never` |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
-| `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. Resizing sets it |
+| `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
 The card takes its colors from your Omarchy theme; the scorebug keeps its

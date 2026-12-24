@@ -46,6 +46,15 @@ function nickname(abbrev) {
 // one, and the whole line shifts.
 function plainSpaces(s) { return String(s).replace(/[\u202f\u2009\u00a0]/g, " ") }
 
+function scoreLine(m) {
+  return m.away.abbrev + " " + m.away.score + "–" + m.home.score + " " + m.home.abbrev
+}
+
+function periodName(g, strings) {
+  var key = Model.periodKey(g)
+  return key === "period.otN" ? strings.t(key).arg(g.period - g.maxRegulation) : strings.t(key)
+}
+
 // ---- Settings ------------------------------------------------------------
 
 // A list, or "CAR, BOS" as typed after `omarchy bar set`: known teams only,
@@ -84,6 +93,13 @@ function readSettings(raw) {
     showAtPuckDrop: s.showAtPuckDrop !== false,
     showGoals: s.showGoals !== false,
     celebrateWins: s.celebrateWins !== false,
+    // Desktop notifications, for favorites: all of them, then each kind.
+    notifications: s.notifications === true,
+    notifySoon: s.notifySoon !== false,
+    notifyStart: s.notifyStart !== false,
+    notifyGoals: s.notifyGoals !== false,
+    notifyAgainst: s.notifyAgainst === true,
+    notifyFinal: s.notifyFinal !== false,
     // The words beside the puck in the bar: always, only while a game is on,
     // or never.
     barText: /^(live|never)$/.test(String(s.barText || "")) ? String(s.barText) : "always",
@@ -282,6 +298,23 @@ function upcoming(games, teams, now, count) {
   return tracked(Model.upcoming(games, now, games.length), teams)
     .sort(function(a, b) { return a.start - b.start || rank(a, teams) - rank(b, teams) }).slice(0, count)
 }
+
+// Starting in the next quarter of an hour.
+function soon(games, teams, now) {
+  return tracked(games, teams).filter(function(g) {
+    return (g.state === "FUT" || g.state === "PRE") && !g.tbd && g.start > now && g.start - now <= 15 * 60000
+  })
+}
+
+// Who scored a side's latest goal, or "" while the list of goals hasn't
+// caught up with the score.
+function lastScorer(r, side) {
+  var goals = (r.events || []).filter(function(e) { return e.kind === "goal" && e.team === r[side].abbrev })
+  return goals.length && goals.length === r[side].score ? goals[goals.length - 1].who : ""
+}
+
+// Notifications draw a little markup in their text. None of ours is meant.
+function noMarkup(s) { return String(s).replace(/[<>&]/g, "") }
 
 // Finished in the last hours, newest first.
 function finals(games, teams, now) {

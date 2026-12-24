@@ -16,7 +16,7 @@ Column {
   property int upcomingCount: 8
   signal picked(string id)
 
-  spacing: Style.space(6)
+  spacing: Style.space(8)
 
   readonly property var teams: feed ? feed.config.teams : []
   // Not the ones already on the board.

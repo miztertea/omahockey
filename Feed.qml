@@ -47,6 +47,8 @@ Item {
   // sides: "away", "home" or both. reading: the game after the goal.
   signal goal(var reading, var sides)
   signal finished(var reading)
+  // The puck has dropped, seen as it happened.
+  signal started(var reading)
   // After every round of readings: after finished, before goal, so the
   // scorebug can hold on to a game that just ended, and has the new score up
   // by the time a goal is celebrated.
@@ -235,7 +237,7 @@ Item {
   function take(list, feed) {
     var next = {}
     for (var id in readings) next[id] = readings[id]
-    var goals = [], ends = []
+    var goals = [], ends = [], starts = []
     list.forEach(function(s) {
       if (League.rank({ away: s.away.abbrev, home: s.home.abbrev }, config.teams) >= config.teams.length) return
       var prev = next[s.id]
@@ -245,12 +247,14 @@ Item {
       next[s.id] = s
       var sides = League.goalsBetween(prev, s)
       if (sides.length) goals.push([s, sides])
+      if (prev && Model.isLive(s.state) && !Model.isLive(prev.state) && !Model.isFinal(prev.state)) starts.push(s)
       if (prev && Model.isFinal(s.state) && !Model.isFinal(prev.state)) ends.push(s)
     })
     now = Date.now()
     readings = next
     ends.forEach(function(s) { root.finished(s) })
     updated()
+    starts.forEach(function(s) { root.started(s) })
     goals.forEach(function(g) { root.goal(g[0], g[1]) })
     // Give the league a few minutes to post the result.
     if (ends.length) recordsDue = Math.min(recordsDue, now + 5 * 60000)

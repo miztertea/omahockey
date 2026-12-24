@@ -18,13 +18,17 @@ const car = n => game(IDS.car, "NYR", "CAR", -2, n >= 8 ? "FINAL" : "LIVE", 1, n
 const bos = n => game(IDS.bos, "BOS", "TOR", -2, "LIVE", n >= 3 ? 1 : 0, 0, 500 - n)
 const dal = () => game(IDS.dal, "DAL", "STL", -2, "LIVE", 5, 5, 400)
 
+// EDM starts on the 3rd look; VAN's game is ten minutes off.
+const edm = n => game(2026020005, "CGY", "EDM", n >= 3 ? 0 : 0.01, n >= 3 ? "LIVE" : "PRE", 0, 0, 1200)
+const van = () => game(2026020006, "SEA", "VAN", 1 / 6, "FUT")
+
 const makeServer = hits => http.createServer((req, res) => {
   const u = req.url, n = hits[u] = (hits[u] || 0) + 1
   const json = o => res.end(JSON.stringify(o))
-  if (u === "/v1/schedule/now") return json({ nextStartDate: "2027-01-02", gameWeek: [{ date: day, games: [car(1), bos(1), dal()] }] })
+  if (u === "/v1/schedule/now") return json({ nextStartDate: "2027-01-02", gameWeek: [{ date: day, games: [car(1), bos(1), dal(), edm(1), van()] }] })
   if (u === "/v1/schedule/2027-01-02") return json({ gameWeek: [{ date: "2027-01-02", games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }] })
   if (u === "/v1/standings/now") return json({ standings: [{ teamAbbrev: { default: "CAR" }, wins: 22, losses: 4, otLosses: 3 }] })
-  if (u === `/v1/score/${day}`) return json({ games: [car(1), bos(n), dal()] })
+  if (u === `/v1/score/${day}`) return json({ games: [car(1), bos(n), dal(), edm(n), van()] })
   if (u === `/v1/gamecenter/${IDS.car}/play-by-play`) return json(Object.assign(car(n), { plays: [] }))
   if (u === `/v1/gamecenter/${IDS.bos}/play-by-play`) return json(Object.assign(bos(9), { plays: [] }))
   if (u === "/logo/BOS_dark.svg") return res.end("<html>sorry</html>")
@@ -32,7 +36,7 @@ const makeServer = hits => http.createServer((req, res) => {
   res.statusCode = 404; res.end()
 })
 
-const run = (base, ms, cache, more = "") => new Promise(done => {
+const run = (base, ms, cache, more = "", settings = { teams: ["CAR", "BOS"] }) => new Promise(done => {
   const dir = fs.mkdtempSync(path.join(tmp, "run-"))
   fs.writeFileSync(path.join(dir, "shell.qml"), `
 import QtQuick
@@ -44,7 +48,7 @@ ShellRoot {
     finals: feed.finals.map(g => g.id), records: feed.records, logo: feed.logo("CAR"), badLogo: feed.logo("BOS") }) }
   App.Feed {
     id: feed
-    settings: ({ teams: ["CAR", "BOS"] })
+    settings: (${JSON.stringify(settings)})
     cacheDir: "${tmp}/${cache}"
     api: "${base}/v1/"; logoBase: "${base}/logo/"; protocols: "=http"; beat: 400
     onGoal: (r, sides) => parent.say("goal", [r.id, sides])
@@ -83,6 +87,7 @@ const director = script => `
     onBugShownChanged: { root.say("bug", bugShown); ${script} }
     onCelebrate: (side, big, both) => { root.say("celebrate", [side, big]); root.see("atGoal") }
     onCelebrateWin: (side, abbrev) => { root.say("win", [side, abbrev]); root.see("atWin") }
+    onNotice: (kind, g, side) => root.say("notice", [kind, String(g.id), side].join(" "))
     onListAlertChanged: if (listAlert) root.say("alert", live.id)
   }
   Timer { interval: 8500; running: true; onTriggered: see("late") }`
@@ -138,4 +143,17 @@ async function away() {
   console.log("away ok")
 }
 
-Promise.all([feedTest(), watching(), away()]).catch(e => { console.error(e); process.exit(1) })
+// Each kind once, for favorites only; and none unless they're on.
+async function notices() {
+  const s = await listen(), s2 = await listen()
+  const teams = ["CAR", "BOS", "EDM", "VAN", "TOR"], on = { teams, favorites: ["CAR", "EDM", "VAN", "TOR"], notifications: true, notifyAgainst: true }
+  const [get, off] = await Promise.all([run(s.base, 9000, "notices", director(""), on),
+    run(s2.base, 9000, "quiet", director(""), Object.assign({}, on, { notifications: false }))])
+  s.stop(); s2.stop()
+  assert.deepEqual(get("notice").sort(), ["against 2026020002 away", "final 2026020001 home", "goal 2026020001 home",
+    "soon 2026020005 ", "soon 2026020006 ", "start 2026020005 "])
+  assert.deepEqual(off("notice"), [])
+  console.log("notices ok")
+}
+
+Promise.all([feedTest(), watching(), away(), notices()]).catch(e => { console.error(e); process.exit(1) })
