@@ -32,9 +32,10 @@ Item {
   signal listClicked()
   signal picked(string id)
 
-  // Dragging a corner resizes it, about its middle. factor is against the
-  // size it had when the drag began.
-  property bool sizing: false           // show the handles without hovering
+  // Resize mode: dragging an end resizes it, about its middle. factor is
+  // against the size it had when the drag began.
+  property bool sizing: false
+  signal sizingToggled()
   signal resizeBegan()
   signal resized(real factor)
   signal resizeEnded()
@@ -555,52 +556,72 @@ Item {
     onClicked: bug.listClicked()
   }
 
-  // The corners. Omarchy's windows resize by dragging a corner too; Super
-  // isn't needed, and Hyprland would take that for the window underneath.
+  // ---- Resizing ---------------------------------------------------------
+
+  // Only in its own mode, so the edges never get in the way of a click. A
+  // right click goes in and out. (Not Super and a drag: Hyprland gives that
+  // to the window underneath.)
+  MouseArea {
+    x: strip.x; y: strip.y; width: strip.width; height: strip.height
+    z: 13
+    acceptedButtons: Qt.RightButton
+    onClicked: bug.sizingToggled()
+  }
   Item {
     id: grips
     x: strip.x; y: strip.y; width: strip.width; height: strip.height
     z: 12
-    property int hovered: 0
-    property bool dragging: false
-    readonly property bool lit: bug.sizing || dragging || hovered > 0
+    visible: bug.sizing
+    // Takes every click meant for the strip. One in the middle is "done".
+    MouseArea { anchors.fill: parent; onClicked: bug.sizingToggled() }
     Rectangle {
       anchors.fill: parent
-      visible: grips.lit
       color: "transparent"
       radius: Math.round(8 * u)
       border.color: bug.gold; border.width: Math.max(1, Math.round(2 * u))
     }
     Repeater {
-      model: 4
+      model: 2
       delegate: MouseArea {
         id: grip
         required property int index
-        readonly property bool atRight: index % 2 === 1
-        readonly property bool atBottom: index > 1
+        readonly property bool atRight: index === 1
         property real from: 0
         // Measured from the middle of the window, which stays put.
         function reach(mouse) { return Math.abs(mapToItem(bug.parent, mouse.x, mouse.y).x - bug.parent.width / 2) }
         x: atRight ? grips.width - width : 0
-        y: atBottom ? grips.height - height : 0
-        width: Math.round(14 * u); height: width
-        hoverEnabled: true
+        width: Math.round(44 * u); height: grips.height
         preventStealing: true
-        cursorShape: atRight === atBottom ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
-        onContainsMouseChanged: grips.hovered += containsMouse ? 1 : -1
-        onPressed: function(mouse) { from = Math.max(1, reach(mouse)); grips.dragging = true; bug.resizeBegan() }
+        cursorShape: Qt.SizeHorCursor
+        onPressed: function(mouse) { from = Math.max(1, reach(mouse)); bug.resizeBegan() }
         onPositionChanged: function(mouse) { if (pressed) bug.resized(reach(mouse) / from) }
-        onReleased: { grips.dragging = false; bug.resizeEnded() }
-        onCanceled: { grips.dragging = false; bug.resizeEnded() }
+        onReleased: bug.resizeEnded()
+        onCanceled: bug.resizeEnded()
+        // A solid end with a grip on it, so it's plain what to take hold of.
         Rectangle {
-          visible: grips.lit
           x: grip.atRight ? parent.width - width : 0
-          y: grip.atBottom ? parent.height - height : 0
-          width: Math.round(8 * u); height: width
-          radius: Math.round(2 * u)
+          width: Math.round(16 * u); height: parent.height
           color: bug.gold
+          topLeftRadius: grip.atRight ? 0 : Math.round(8 * u); bottomLeftRadius: topLeftRadius
+          topRightRadius: grip.atRight ? Math.round(8 * u) : 0; bottomRightRadius: topRightRadius
+          Row {
+            anchors.centerIn: parent
+            spacing: Math.round(3 * u)
+            Repeater {
+              model: 2
+              delegate: Rectangle { width: Math.max(1, Math.round(2 * u)); height: Math.round(18 * u); color: bug.ink; opacity: 0.6 }
+            }
+          }
         }
       }
+    }
+    Rectangle {
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: bug.h + Math.round(4 * u)
+      width: hint.width + Math.round(20 * u); height: Math.round(24 * u)
+      radius: Math.round(6 * u)
+      color: bug.gold
+      BugText { id: hint; anchors.centerIn: parent; text: bug.t("resizeHint"); color: bug.ink; size: 19 }
     }
   }
 

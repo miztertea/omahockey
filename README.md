@@ -34,7 +34,7 @@ NHL.
 | Right click the bar | Games and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
-| Drag a corner of the scorebug | Resize it |
+| Right click the scorebug | Resize it: drag either end, then click the middle |
 
 For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 
@@ -42,7 +42,7 @@ For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
 ```
 
-Other commands: `tray`, `list`, `card games`, `card settings`, `refresh`,
+Other commands: `tray`, `list`, `resize`, `card games`, `card settings`, `refresh`,
 `state`, and `demo <name>` to see any situation without waiting for it
 (`demo list`, `demo pp`, `demo win`; `demo off` to stop).
 
@@ -60,7 +60,7 @@ All in the card's Settings tab. They're kept in the widget's entry in
 | `celebrateWins` | `true` | Celebrate a win; pops up for favorites |
 | `autoRefresh` | `true` | Update in the background |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
-| `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. Dragging a corner sets it |
+| `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. Resizing sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
 The card takes its colors from your Omarchy theme; the scorebug keeps its

@@ -191,7 +191,7 @@ BarWidget {
           feed: root.feed
           onChanged: function(values) {
             root.saveSettings(values)
-            // Out of the way, so the scorebug's corners can be dragged.
+            // Out of the way, so the scorebug's ends can be dragged.
             if (values.size === "custom" && root.director) { root.close(); root.director.offerSizing() }
           }
         }

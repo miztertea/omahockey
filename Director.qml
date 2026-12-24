@@ -126,13 +126,23 @@ Item {
     return "shown"
   }
 
-  // Something to take hold of, for picking a custom size.
+  // Resize mode. Brings something out to resize if it has to.
   function offerSizing() {
     if (!bugShown && toggle() !== "shown") { demo("live"); showBug("game", 10000) }
+    trayOpen = false
+    listOpen = false
     sizing = true
     sizingTimer.restart()
   }
 
+  function toggleSizing() {
+    if (sizing) sizing = false
+    else offerSizing()
+    return sizing ? "resizing" : "done"
+  }
+
+  // It ends by itself when left alone; not in the middle of a drag.
+  function sizingBusy(busy) { if (busy) sizingTimer.stop(); else sizingTimer.restart() }
   Timer { id: sizingTimer; interval: 15000; onTriggered: root.sizing = false }
 
   function toggleTray() {

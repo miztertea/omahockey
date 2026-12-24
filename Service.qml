@@ -49,6 +49,7 @@ Item {
     function tray(): string { return conductor.toggleTray() }
     function list(): string { return conductor.toggleList() }
     function select(id: string): string { return conductor.select(id) ? "ok" : "not on now" }
+    function resize(): string { return conductor.toggleSizing() }
     function card(tab: string): string {
       root.cardRequested(Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "", tab)
       return "ok"
@@ -122,7 +123,8 @@ Item {
       strings: catalog
       unit: win.dragging ? win.dragUnit : win.mediumUnit * League.sizeFactor(league.config)
       sizing: conductor.sizing
-      onResizeBegan: { win.dragFrom = unit; win.dragUnit = unit; conductor.sizing = true }
+      onResizeBegan: { win.dragFrom = unit; win.dragUnit = unit; conductor.sizingBusy(true) }
+      onSizingToggled: conductor.toggleSizing()
       onResized: function(factor) {
         win.dragUnit = Math.min(win.maxUnit, win.mediumUnit * League.cleanScale(win.dragFrom * factor / win.mediumUnit))
       }
@@ -130,7 +132,7 @@ Item {
         if (win.dragUnit !== win.dragFrom)
           root.saveSettings({ size: "custom", scale: League.cleanScale(win.dragUnit / win.mediumUnit) })
         win.dragUnit = 0
-        conductor.sizing = false
+        conductor.sizingBusy(false)
       }
       game: conductor.live
       records: league.records
