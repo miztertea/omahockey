@@ -32,6 +32,13 @@ Item {
   signal listClicked()
   signal picked(string id)
 
+  // Dragging a corner resizes it, about its middle. factor is against the
+  // size it had when the drag began.
+  property bool sizing: false           // show the handles without hovering
+  signal resizeBegan()
+  signal resized(real factor)
+  signal resizeEnded()
+
   // For the window's click mask.
   readonly property Item stripItem: strip
   readonly property Item trayHitItem: panelHit
@@ -546,6 +553,55 @@ Item {
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: bug.listClicked()
+  }
+
+  // The corners. Omarchy's windows resize by dragging a corner too; Super
+  // isn't needed, and Hyprland would take that for the window underneath.
+  Item {
+    id: grips
+    x: strip.x; y: strip.y; width: strip.width; height: strip.height
+    z: 12
+    property int hovered: 0
+    property bool dragging: false
+    readonly property bool lit: bug.sizing || dragging || hovered > 0
+    Rectangle {
+      anchors.fill: parent
+      visible: grips.lit
+      color: "transparent"
+      radius: Math.round(8 * u)
+      border.color: bug.gold; border.width: Math.max(1, Math.round(2 * u))
+    }
+    Repeater {
+      model: 4
+      delegate: MouseArea {
+        id: grip
+        required property int index
+        readonly property bool atRight: index % 2 === 1
+        readonly property bool atBottom: index > 1
+        property real from: 0
+        // Measured from the middle of the window, which stays put.
+        function reach(mouse) { return Math.abs(mapToItem(bug.parent, mouse.x, mouse.y).x - bug.parent.width / 2) }
+        x: atRight ? grips.width - width : 0
+        y: atBottom ? grips.height - height : 0
+        width: Math.round(14 * u); height: width
+        hoverEnabled: true
+        preventStealing: true
+        cursorShape: atRight === atBottom ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+        onContainsMouseChanged: grips.hovered += containsMouse ? 1 : -1
+        onPressed: function(mouse) { from = Math.max(1, reach(mouse)); grips.dragging = true; bug.resizeBegan() }
+        onPositionChanged: function(mouse) { if (pressed) bug.resized(reach(mouse) / from) }
+        onReleased: { grips.dragging = false; bug.resizeEnded() }
+        onCanceled: { grips.dragging = false; bug.resizeEnded() }
+        Rectangle {
+          visible: grips.lit
+          x: grip.atRight ? parent.width - width : 0
+          y: grip.atBottom ? parent.height - height : 0
+          width: Math.round(8 * u); height: width
+          radius: Math.round(2 * u)
+          color: bug.gold
+        }
+      }
+    }
   }
 
   // The open panel's share of the click mask: nothing while both are closed.

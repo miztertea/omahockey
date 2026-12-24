@@ -25,6 +25,8 @@ Item {
   property string hold: ""
   property int finalHold: 90000
   property bool peeking: false
+  // Up to be resized: handles showing, and it doesn't go away meanwhile.
+  property bool sizing: false
 
   property var dismissed: ({})
   property var autoShown: ({})
@@ -60,6 +62,7 @@ Item {
     trayOpen = false
     listOpen = false
     peeking = false
+    sizing = false
     // The game under it changes only once it has faded.
     afterHide.restart()
   }
@@ -78,7 +81,7 @@ Item {
     id: hideTimer
     onTriggered: {
       // Not from under someone reading.
-      if (root.trayOpen || root.listOpen) { interval = 10000; restart(); return }
+      if (root.trayOpen || root.listOpen || root.sizing) { interval = 10000; restart(); return }
       // A finished game gives way to the next one on, if it was being
       // watched; a pop-up just goes.
       if (root.hold && root.feed.currentId && root.feed.currentId !== root.hold && !root.popped) {
@@ -122,6 +125,15 @@ Item {
     }
     return "shown"
   }
+
+  // Something to take hold of, for picking a custom size.
+  function offerSizing() {
+    if (!bugShown && toggle() !== "shown") { demo("live"); showBug("game", 10000) }
+    sizing = true
+    sizingTimer.restart()
+  }
+
+  Timer { id: sizingTimer; interval: 15000; onTriggered: root.sizing = false }
 
   function toggleTray() {
     if (!live) return "no game"

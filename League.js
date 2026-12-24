@@ -56,6 +56,16 @@ function cleanTeams(v) {
   return out
 }
 
+var SIZES = { small: 0.85, medium: 1, large: 1.25, custom: 1 }
+
+function cleanScale(v) {
+  var n = Number(v)
+  if (v === null || v === "" || !isFinite(n) || n <= 0) return 1
+  return Math.round(Math.max(0.5, Math.min(3, n)) * 100) / 100
+}
+
+function sizeFactor(config) { return config.size === "custom" ? config.scale : SIZES[config.size] }
+
 // teams: everyone tracked, highest priority first. favorites: the ones that
 // may pop up over your screen; until chosen, just the top team.
 function readSettings(raw) {
@@ -70,7 +80,9 @@ function readSettings(raw) {
     showAtPuckDrop: s.showAtPuckDrop !== false,
     showGoals: s.showGoals !== false,
     celebrateWins: s.celebrateWins !== false,
-    size: /^(small|large)$/.test(String(s.size || "")) ? String(s.size) : "medium",
+    size: SIZES[s.size] ? String(s.size) : "medium",
+    // How big "custom" is, next to medium.
+    scale: cleanScale(s.scale),
     // A screen's name, or "" for whichever has the focus.
     monitor: /^[A-Za-z0-9._-]{1,40}$/.test(String(s.monitor || "")) ? String(s.monitor) : ""
   }

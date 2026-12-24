@@ -19,7 +19,7 @@ Column {
 
   spacing: Style.space(8)
 
-  Label { text: root.strings.t("settings.teams"); font.bold: true }
+  Heading { text: root.strings.t("settings.teams") }
   Label {
     width: parent.width
     wrapMode: Text.WordWrap
@@ -71,6 +71,8 @@ Column {
     }
   }
 
+  PanelSeparator { foreground: Commons.Color.popups.text }
+
   // Everyone, by division
   Repeater {
     model: ["Atlantic", "Metropolitan", "Central", "Pacific"]
@@ -118,7 +120,8 @@ Column {
     }
   }
 
-  Item { width: 1; height: Style.space(2) }
+  PanelSeparator { foreground: Commons.Color.popups.text }
+  Heading { text: root.strings.t("settings.scorebug") }
 
   Switch { label: root.strings.t("settings.puckDrop"); key: "showAtPuckDrop" }
   Switch { label: root.strings.t("settings.goals"); key: "showGoals" }
@@ -126,10 +129,13 @@ Column {
   Switch { label: root.strings.t("settings.background"); key: "autoRefresh" }
 
   Choice {
-    label: root.strings.t("settings.size")
+    label: root.config.size === "custom"
+      ? root.strings.t("settings.sizeCustom").arg(Commons.I18n.formatNumber(Math.round(root.config.scale * 100)))
+      : root.strings.t("settings.size")
     value: root.config.size
-    options: ["small", "medium", "large"].map(function(s) { return { value: s, label: root.strings.t("size." + s) } })
-    onPicked: function(v) { root.changed({ size: v }) }
+    options: ["small", "medium", "large", "custom"].map(function(s) { return { value: s, label: root.strings.t("size." + s) } })
+    // Custom starts out at the size it has now.
+    onPicked: function(v) { root.changed(v === "custom" ? { size: v, scale: League.sizeFactor(root.config) } : { size: v }) }
   }
   Choice {
     visible: Quickshell.screens.length > 1
@@ -138,6 +144,12 @@ Column {
     options: [{ value: "", label: root.strings.t("monitor.focused") }].concat(
       Array.from(Quickshell.screens).map(function(s) { return { value: s.name, label: s.name } }))
     onPicked: function(v) { root.changed({ monitor: v }) }
+  }
+
+  component Heading: PanelSectionHeader {
+    foreground: Commons.Color.popups.text
+    color: Commons.Color.accent
+    fontSize: Style.font.body
   }
 
   component Label: Text {
@@ -189,6 +201,7 @@ Column {
     ToggleSwitch {
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
+      foreground: Commons.Color.popups.text
       checked: root.config[line.key] === true
       onToggled: line.flip()
     }

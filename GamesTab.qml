@@ -1,6 +1,8 @@
 import QtQuick
+import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
+import "Model.js" as Model
 
 // The card's first tab: tonight as mini scorebugs, then what's coming up.
 Column {
@@ -36,13 +38,14 @@ Column {
   Timer { id: clock; property real now: Date.now(); interval: 1000; repeat: true; triggeredOnStart: true
     running: root.visible && root.board.some(function(m) { return m.running }); onTriggered: now = Date.now() }
 
-  Label { visible: root.board.length > 0; text: root.strings.t("games.tonight"); font.bold: true }
+  Heading { visible: root.board.length > 0; text: root.strings.t("games.tonight") }
   Repeater {
     model: root.board
     delegate: MiniBug {
       required property var modelData
       width: root.width
       unit: root.width / 380
+      themed: true
       entry: modelData
       strings: root.strings
       logoFor: function(abbrev) { return root.feed.logo(abbrev) }
@@ -62,8 +65,8 @@ Column {
       readonly property bool newDay: index === 0 || !root.later[index - 1] || root.dayLabel(root.later[index - 1].start) !== day
       width: root.width
       spacing: Style.space(4)
-      Item { visible: row.newDay && (row.index > 0 || root.board.length > 0); width: 1; height: Style.space(4) }
-      Label { visible: row.newDay; text: row.day; font.bold: true }
+      PanelSeparator { visible: row.newDay && (row.index > 0 || root.board.length > 0); foreground: Commons.Color.popups.text }
+      Heading { visible: row.newDay; text: row.day }
       Item {
         width: parent.width
         height: Style.space(24)
@@ -96,13 +99,21 @@ Column {
   component Team: Row {
     property string abbrev: ""
     spacing: Style.space(6)
-    Image {
+    // On the team's own color: the logos are drawn for dark backgrounds, and
+    // some would vanish into a light theme.
+    Rectangle {
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(33); height: Style.space(22)
-      sourceSize.width: width * 2; sourceSize.height: height * 2
-      fillMode: Image.PreserveAspectFit
-      asynchronous: true
-      source: root.feed && parent.abbrev ? root.feed.logo(parent.abbrev) : ""
+      radius: Math.min(Style.cornerRadius, Style.space(4))
+      color: Qt.darker(Model.colorsFor(parent.abbrev).p, 1.45)
+      Image {
+        anchors.centerIn: parent
+        width: parent.width; height: parent.height
+        sourceSize.width: width * 2; sourceSize.height: height * 2
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        source: root.feed && parent.parent.abbrev ? root.feed.logo(parent.parent.abbrev) : ""
+      }
     }
     Label {
       anchors.verticalCenter: parent.verticalCenter
@@ -110,6 +121,12 @@ Column {
       text: parent.abbrev
       font.bold: root.teams.indexOf(parent.abbrev) >= 0
     }
+  }
+
+  component Heading: PanelSectionHeader {
+    foreground: Commons.Color.popups.text
+    color: Commons.Color.accent
+    fontSize: Style.font.body
   }
 
   component Label: Text {

@@ -21,6 +21,8 @@ eq(lists({ teams: ["CAR", "BOS"], favorites: ["BOS", "TOR"], autoRefresh: false 
 eq(L.readSettings({ teams: ["CAR"], favorites: [] }).favorites, [])
 const cfg = L.readSettings({ size: "huge", monitor: "<b>", showGoals: false })
 eq([cfg.size, cfg.monitor, cfg.showGoals, cfg.showAtPuckDrop], ["medium", "", false, true])
+eq([undefined, null, "x", -1, 0.1, 9, "1.234"].map(L.cleanScale), [1, 1, 1, 1, 0.5, 3, 1.23])
+eq([{}, { size: "large" }, { size: "custom", scale: 1.6 }, { size: "large", scale: 2 }].map(s => L.sizeFactor(L.readSettings(s))), [1, 1.25, 1.6, 1.25])
 const C = (teams, favorites) => ({ teams, favorites })
 eq(L.toggleTeam(C([], []), "BOS"), C(["BOS"], ["BOS"]))
 eq(L.toggleTeam(C(["BOS"], ["BOS"]), "CAR"), C(["BOS", "CAR"], ["BOS"]))

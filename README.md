@@ -34,6 +34,7 @@ NHL.
 | Right click the bar | Games and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
+| Drag a corner of the scorebug | Resize it |
 
 For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 
@@ -58,8 +59,12 @@ All in the card's Settings tab. They're kept in the widget's entry in
 | `showGoals` | `true` | Pop up when a favorite scores |
 | `celebrateWins` | `true` | Celebrate a win; pops up for favorites |
 | `autoRefresh` | `true` | Update in the background |
-| `size` | `medium` | `small`, `medium` or `large` |
+| `size` | `medium` | `small`, `medium`, `large` or `custom` |
+| `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. Dragging a corner sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
+
+The card takes its colors from your Omarchy theme; the scorebug keeps its
+broadcast look on every theme. Both follow `omarchy display text size`.
 
 ## Data and network use
 

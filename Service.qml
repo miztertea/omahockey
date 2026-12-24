@@ -31,6 +31,15 @@ Item {
     }
   }
 
+  function saveSettings(values) {
+    var entry = {}
+    for (var k in settings) entry[k] = settings[k]
+    for (k in values) entry[k] = values[k]
+    // Here first, so nothing jumps while the file is written.
+    settings = entry
+    if (shell && typeof shell.updateEntryInline === "function") shell.updateEntryInline("miztertea.omahockey", entry)
+  }
+
   // For the bar widget on the focused screen.
   signal cardRequested(string screen, string tab)
 
@@ -56,6 +65,16 @@ Item {
     id: win
     // Stays up until the scorebug has faded.
     property bool up: false
+    // While a corner is dragged: its unit then, and now. The window takes its
+    // full room up front, or it would move under the pointer as it grew.
+    property real dragFrom: 0
+    property real dragUnit: 0
+    readonly property bool dragging: dragUnit > 0
+    readonly property real room: screen ? screen.width : 1920
+    // Medium on this screen, following Omarchy's text size.
+    readonly property real mediumUnit: Math.max(0.8, Math.min(1.2, room / 3000)) * Style.fontScale
+    // As wide as the screen allows.
+    readonly property real maxUnit: Math.max(0.3, 0.96 * room * scorebug.unit / Math.max(1, scorebug.implicitWidth))
     screen: {
       var want = league.config.monitor || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")
       var list = Quickshell.screens
@@ -94,16 +113,24 @@ Item {
       function onYChanged() { hitRegion.changed() }
     }
 
-    implicitWidth: Math.ceil(scorebug.implicitWidth) + 2
-    implicitHeight: Math.ceil(Math.max(scorebug.h + 30 * scorebug.unit, scorebug.implicitHeight + 10 * scorebug.unit))
+    implicitWidth: dragging ? room : Math.ceil(scorebug.implicitWidth) + 2
+    implicitHeight: dragging && screen ? Math.round(screen.height * 0.8)
+      : Math.ceil(Math.max(scorebug.h + 30 * scorebug.unit, scorebug.implicitHeight + 10 * scorebug.unit))
 
     ScoreBug {
       id: scorebug
       strings: catalog
-      unit: {
-        var w = win.screen ? win.screen.width : 1920
-        var size = { small: 0.85, medium: 1, large: 1.25 }[league.config.size]
-        return size * Math.max(0.8, Math.min(1.2, w / 3000))
+      unit: win.dragging ? win.dragUnit : win.mediumUnit * League.sizeFactor(league.config)
+      sizing: conductor.sizing
+      onResizeBegan: { win.dragFrom = unit; win.dragUnit = unit; conductor.sizing = true }
+      onResized: function(factor) {
+        win.dragUnit = Math.min(win.maxUnit, win.mediumUnit * League.cleanScale(win.dragFrom * factor / win.mediumUnit))
+      }
+      onResizeEnded: {
+        if (win.dragUnit !== win.dragFrom)
+          root.saveSettings({ size: "custom", scale: League.cleanScale(win.dragUnit / win.mediumUnit) })
+        win.dragUnit = 0
+        conductor.sizing = false
       }
       game: conductor.live
       records: league.records
@@ -121,7 +148,7 @@ Item {
       onPicked: function(id) { conductor.select(id) }
       clockSeconds: conductor.clockSeconds
       ppSeconds: conductor.ppSeconds
-      x: 1
+      x: (win.width - implicitWidth) / 2
       y: conductor.bugShown ? 0 : -Math.round(14 * unit)
       opacity: conductor.bugShown ? 1 : 0
       scale: conductor.bugShown ? 1 : 0.97

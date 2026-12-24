@@ -16,6 +16,9 @@ Item {
   property real unit: 1
   property real now: Date.now()
   property bool selected: false
+  // In Omarchy's colors, for the bar's card. The scorebug's own list keeps
+  // the broadcast look.
+  property bool themed: false
   // Only a game that's on can go up on the scorebug.
   readonly property bool pickable: !!entry && (live || entry.state === "PRE")
   signal clicked()
@@ -27,6 +30,17 @@ Item {
 
   implicitHeight: Math.round(34 * u)
   implicitWidth: Math.round(380 * u)
+
+  readonly property color textColor: themed ? Commons.Color.popups.text : "#FFFFFF"
+  readonly property color dimText: themed ? Commons.Util.alpha(Commons.Color.popups.text, 0.7) : "#BDBDBD"
+  readonly property color scoreFill: themed ? Commons.Color.popups.text : "#F2F2F2"
+  readonly property color loserFill: themed ? Commons.Util.alpha(Commons.Color.popups.text, 0.55) : "#8E8E8E"
+  readonly property color scoreText: themed ? Qt.alpha(Commons.Color.popups.background, 1) : "#111111"
+  readonly property color markColor: themed ? Commons.Color.accent : "#F5C542"
+  readonly property color fillColor: themed
+    ? Style.normalFillFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent) : "#1E1E1E"
+  readonly property color hoverColor: themed
+    ? Style.selectedFillFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent) : "#303030"
 
   function t(key) { return strings ? strings.t(key) : key }
 
@@ -56,15 +70,15 @@ Item {
   Rectangle {
     id: strip
     anchors.fill: parent
-    radius: Math.round(5 * u)
-    color: mouse.containsMouse && mini.pickable ? "#303030" : "#1E1E1E"
+    radius: mini.themed ? Math.min(Style.cornerRadius, mini.height / 2) : Math.round(5 * u)
+    color: mouse.containsMouse && mini.pickable ? mini.hoverColor : mini.fillColor
     opacity: mini.ended ? 0.75 : 1
 
     Side { id: awaySide; anchors.left: parent.left; team: mini.entry ? mini.entry.away : null; other: mini.entry ? mini.entry.home : null }
     MiniText {
       anchors.centerIn: parent
       text: mini.status
-      color: mini.live ? "#FFFFFF" : "#BDBDBD"
+      color: mini.live ? mini.textColor : mini.dimText
       size: 15
     }
     Side { id: homeSide; anchors.right: parent.right; atEnd: true; team: mini.entry ? mini.entry.home : null; other: mini.entry ? mini.entry.away : null }
@@ -74,7 +88,7 @@ Item {
     visible: mini.selected
     radius: strip.radius
     color: "transparent"
-    border.color: "#F5C542"
+    border.color: mini.markColor
     border.width: Math.max(1, Math.round(1.5 * u))
   }
   MouseArea {
@@ -129,8 +143,8 @@ Item {
       visible: mini.scored
       width: mini.scored ? Math.round(36 * mini.u) : 0; height: parent.height
       // The winner's score stays bright once it's over.
-      color: mini.ended && side.team && side.other && side.team.score < side.other.score ? "#8E8E8E" : "#F2F2F2"
-      MiniText { anchors.centerIn: parent; text: side.team ? String(side.team.score) : ""; color: "#111111"; size: 21 }
+      color: mini.ended && side.team && side.other && side.team.score < side.other.score ? mini.loserFill : mini.scoreFill
+      MiniText { anchors.centerIn: parent; text: side.team ? String(side.team.score) : ""; color: mini.scoreText; size: 21 }
     }
   }
 

@@ -114,7 +114,7 @@ BarWidget {
     if (!teams.length && !director.demoActive) return catalog.t("pickTeams")
     var board = director.board
     var on = board.filter(function(m) { return Model.isLive(m.state) || m.state === "PRE" })
-    var id = director.demoActive ? board[0].id : feed.currentId
+    var id = director.demoActive && director.live ? director.live.id : feed.currentId
     for (var i = 0; i < on.length; i++)
       if (on[i].id === id) return describe(on[i]) + (on.length > 1 ? "  +" + (on.length - 1) : "")
     // Last night's score gives way to a game later today.
@@ -189,7 +189,11 @@ BarWidget {
           width: page.width
           strings: catalog
           feed: root.feed
-          onChanged: function(values) { root.saveSettings(values) }
+          onChanged: function(values) {
+            root.saveSettings(values)
+            // Out of the way, so the scorebug's corners can be dragged.
+            if (values.size === "custom" && root.director) { root.close(); root.director.offerSizing() }
+          }
         }
       }
     }
