@@ -3,16 +3,19 @@ import Quickshell
 import Quickshell.Io
 import "Model.js" as Model
 import "League.js" as League
+import "Playoffs.js" as Playoffs
 
 // Everything OmaHockey knows about the league, for the scorebug and the bar.
 //
 // Network, all from the NHL: the league schedule every 30 minutes, records
 // every 6 hours and after a tracked game ends, and logos once a month. While
 // a tracked game is on, its play-by-play every 10 seconds; when several are,
-// one scores request every 20 covers the others. Nothing is fetched until a
-// team is picked, or in the background when autoRefresh is off.
+// one scores request every 20 covers the others. Once a team has clinched, the
+// playoff bracket comes along with the records, and both every 5 minutes
+// while the bracket is on screen. Nothing is fetched until a team is picked,
+// or in the background when autoRefresh is off, except for that.
 //
-// The schedule, records and logos are kept in cacheDir, so there's something
+// The schedule, records, bracket and logos are kept in cacheDir, so there's something
 // to show at login before the network is up.
 Item {
   id: root
@@ -32,6 +35,7 @@ Item {
   property var schedule: []
   property var records: ({})
   property var readings: ({})   // game id -> latest reading from either feed
+  property var playoffs: null   // see Playoffs.js
   property var logos: ({})
   property string pinned: ""
   property real now: Date.now()
@@ -118,6 +122,7 @@ Item {
     if (saved) {
       schedule = saved.games
       records = saved.records
+      playoffs = Playoffs.clean(saved.playoffs)
     }
     ready = true
     pulse()
@@ -185,6 +190,41 @@ Item {
         if (!r) return
         root.records = r
         root.recordsDue = Date.now() + 6 * 3600000
+        root.recordsAt = Date.now()
+        root.takeStandings(Playoffs.parseStandings(text))
+        root.save()
+      }
+    }
+  }
+
+  // ---- Playoffs ---------------------------------------------------------
+
+  property real recordsAt: 0
+
+  // For whoever is looking at the bracket.
+  function freshenPlayoffs() { if (Date.now() - recordsAt > 5 * 60000 - 5000) fetchRecords() }
+
+  // Nobody in it, nothing to ask for. Otherwise the new standings wait for
+  // the bracket, so a team is never let into yesterday's.
+  function takeStandings(s) {
+    if (!s) return
+    if (!s.clinched.length) { playoffs = { year: s.year, clinched: [], over: false, series: {} }; return }
+    if (bracketProc.running) return
+    bracketProc.standings = s
+    bracketProc.command = curl("playoff-bracket/" + s.year)
+    bracketProc.running = true
+  }
+
+  Process {
+    id: bracketProc
+    property var standings: null
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var series = Playoffs.parseBracket(text), s = bracketProc.standings
+        // Soon again, not in six hours.
+        if (!series) { root.recordsDue = Date.now() + 10 * 60000; root.recordsAt = 0; return }
+        root.playoffs = { year: s.year, clinched: s.clinched, over: s.over, series: series }
         root.save()
       }
     }
@@ -297,7 +337,7 @@ Item {
     id: cacheDirProc
     command: ["mkdir", "-p", root.cacheDir]
     onExited: function(code) {
-      if (code === 0) cacheFile.setText(League.writeCache(root.games, root.records, Date.now()))
+      if (code === 0) cacheFile.setText(League.writeCache(root.games, root.records, Date.now(), root.playoffs))
     }
   }
 

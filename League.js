@@ -369,8 +369,8 @@ function clockNow(m, now) {
 
 // ---- Cache ---------------------------------------------------------------
 
-function writeCache(games, records, now) {
-  return JSON.stringify({ version: 1, saved: now, games: games, records: records })
+function writeCache(games, records, now, playoffs) {
+  return JSON.stringify({ version: 1, saved: now, games: games, records: records, playoffs: playoffs || null })
 }
 
 // What was known last time, or null. A game that was live then has moved on:
@@ -391,5 +391,6 @@ function readCache(text, now) {
     var r = d.records && d.records[t.abbrev]
     if (/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(String(r || ""))) records[t.abbrev] = String(r)
   })
-  return { games: joinWeeks([games]), records: records }
+  // Playoffs.js checks its own part.
+  return { games: joinWeeks([games]), records: records, playoffs: d.playoffs || null }
 }

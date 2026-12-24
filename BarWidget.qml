@@ -5,6 +5,7 @@ import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 import "League.js" as League
+import "Playoffs.js" as Playoffs
 
 // The score or the next game in the bar. Left click shows or hides the
 // scorebug, right click opens a card with the games and the settings.
@@ -23,6 +24,7 @@ BarWidget {
 
   property bool popupOpen: false
   property string tab: "schedule"
+  onPopupOpenChanged: if (!popupOpen && service) service.playoffsDemo = false
   // open, close and opened are also how `omarchy-shell shell summon` works it.
   readonly property bool opened: popupOpen
   function open() { openCard() }
@@ -39,7 +41,7 @@ BarWidget {
       if (here && screen && here.name !== screen) return
       if (root.popupOpen) { root.close(); return }
       root.openCard()
-      if (/^(schedule|scorebug|settings)$/.test(tab)) root.tab = tab
+      if (/^(schedule|playoffs|scorebug|settings)$/.test(tab)) root.tab = tab
     }
   }
 
@@ -153,20 +155,20 @@ BarWidget {
     owner: root
     open: root.popupOpen
     padding: Style.spacing.popupPadding + Style.space(10)
-    contentWidth: popup.fittedContentWidth(Style.space(490))
+    contentWidth: popup.fittedContentWidth(Style.space(root.tab === "playoffs" ? 1050 : 490))
     contentHeight: popup.fittedContentHeight(tabs.height + Style.space(20) + page.contentHeight)
 
     Column {
       anchors.fill: parent
       spacing: Style.space(20)
 
-      ButtonGroup {
+      // What there is to see on the left, the settings off to the right.
+      Item {
         id: tabs
-        foreground: Commons.Color.popups.text
-        background: Commons.Color.popups.background
-        options: [{ value: "schedule", label: catalog.t("tab.schedule") }, { value: "scorebug", label: catalog.t("tab.scorebug") }, { value: "settings", label: catalog.t("tab.settings") }]
-        value: root.tab
-        onChanged: function(value) { root.tab = value; page.contentY = 0 }
+        width: parent.width
+        height: Math.max(views.height, setup.height)
+        Tabs { id: views; anchors.left: parent.left; names: ["schedule", "playoffs", "scorebug"] }
+        Tabs { id: setup; anchors.right: parent.right; names: ["settings"] }
       }
 
       // Scrolls on a screen too short for it.
@@ -177,6 +179,7 @@ BarWidget {
         width: parent.width + ring
         height: parent.height - tabs.height - parent.spacing
         contentHeight: root.tab === "schedule" ? games.implicitHeight
+          : root.tab === "playoffs" ? (cup.item ? cup.item.implicitHeight : 0)
           : root.tab === "scorebug" ? (looks.item ? looks.item.implicitHeight : 0) : options.implicitHeight
         clip: true
         interactive: contentHeight > height
@@ -202,6 +205,23 @@ BarWidget {
           strings: catalog
           feed: root.feed
           onChanged: function(values) { root.saveSettings(values) }
+        }
+        Loader {
+          id: cup
+          active: root.tab === "playoffs" && popup.visible
+          width: page.width - page.ring
+          sourceComponent: PlayoffsTab {
+            strings: catalog
+            feed: root.feed
+            source: root.service && root.service.playoffsDemo ? Playoffs.demo() : root.feed ? root.feed.playoffs : null
+          }
+        }
+        Timer {
+          interval: 5 * 60000
+          repeat: true
+          triggeredOnStart: true
+          running: cup.active && !!root.feed
+          onTriggered: root.feed.freshenPlayoffs()
         }
         // Six scorebugs to draw: only while they're looked at.
         Loader {
@@ -233,5 +253,14 @@ BarWidget {
       radius: width / 2
       color: Util.alpha(Commons.Color.popups.text, 0.35)
     }
+  }
+
+  component Tabs: ButtonGroup {
+    property var names: []
+    foreground: Commons.Color.popups.text
+    background: Commons.Color.popups.background
+    options: names.map(function(n) { return { value: n, label: catalog.t("tab." + n) } })
+    value: root.tab
+    onChanged: function(value) { root.tab = value; page.contentY = 0 }
   }
 }

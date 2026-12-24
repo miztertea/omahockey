@@ -80,6 +80,8 @@ Item {
   }
 
   // For the bar widget on the focused screen.
+  // The bracket shows last spring's, to see a full one.
+  property bool playoffsDemo: false
   signal cardRequested(string screen, string tab)
 
   ShellIpc {
@@ -103,7 +105,11 @@ Item {
       return "ok"
     }
     function refresh(): string { league.refresh(); return "ok" }
-    function demo(name: string): string { return conductor.demo(name) }
+    function demo(name: string): string {
+      root.playoffsDemo = name === "playoffs"
+      if (!root.playoffsDemo) return conductor.demo(name)
+      return card("playoffs")
+    }
     function state(): string {
       return JSON.stringify({ shown: conductor.bugShown, teams: league.config.teams, favorites: league.config.favorites,
         game: conductor.live, board: conductor.board, next: conductor.nextGame })

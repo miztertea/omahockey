@@ -13,6 +13,7 @@ broadcast-style scorebug that floats over whatever you're doing.
 - **As many teams as you like**: when several play at once, the top one in your
   list is shown. A button on the scorebug lists the rest as mini scorebugs;
   click one to switch.
+- **The playoff bracket**, filling in as teams clinch and series are won.
 - **In the bar**: the live score, or your teams' next game.
 - **Pop-ups only for your favorites**: star the teams that may come up on
   screen for puck drop, goals and wins.
@@ -54,9 +55,10 @@ For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
 ```
 
-Other commands: `tray`, `list`, `resize`, `card schedule`, `card scorebug`, `card settings`, `refresh`,
+Other commands: `tray`, `list`, `resize`, `card schedule`, `card playoffs`, `card scorebug`, `card settings`, `refresh`,
 `state`, and `demo <name>` to see any situation without waiting for it
-(`demo list`, `demo pp`, `demo win`; `demo off` to stop). `notify <kind>` sends
+(`demo list`, `demo pp`, `demo win`; `demo off` to stop; `demo playoffs` opens
+last spring's bracket). `notify <kind>` sends
 a sample notification: `soon`, `start`, `goal`, `against` or `final`.
 
 ## Settings
@@ -98,9 +100,11 @@ tracking. Nothing is fetched until you pick a team.
 - The league schedule every 30 minutes, and team records every 6 hours.
 - While one of your games is on: that game every 10 seconds, and your other
   games every 20.
+- The playoff bracket along with the records, once a team has clinched. Opening
+  the Playoffs tab brings both up to date, and every 5 minutes while it's open.
 - Logos once a month.
 
-The schedule, records and logos are cached in
+The schedule, records, bracket and logos are cached in
 `~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login.
 
 ## Remove
@@ -117,8 +121,10 @@ Needs `node` and `quickshell` for the tests, nothing beyond Omarchy to run.
 ```bash
 node tests/model.test.js    # parsing the feeds
 node tests/league.test.js   # teams, schedule, picking a game, cache
+node tests/playoffs.test.js # who is in the bracket, and where
 node tests/feed.test.js     # the real thing against a pretend NHL
 sh tests/looks.sh out.png    # every scorebug design in every situation
+sh tests/bracket.sh out.png # the playoff bracket, empty to won
 sh tests/install.sh         # copy into the running shell and restart it
 ```
 

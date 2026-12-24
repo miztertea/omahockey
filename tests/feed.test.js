@@ -27,7 +27,8 @@ const makeServer = hits => http.createServer((req, res) => {
   const json = o => res.end(JSON.stringify(o))
   if (u === "/v1/schedule/now") return json({ nextStartDate: "2027-01-02", gameWeek: [{ date: day, games: [car(1), bos(1), dal(), edm(1), van()] }] })
   if (u === "/v1/schedule/2027-01-02") return json({ gameWeek: [{ date: "2027-01-02", games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }] })
-  if (u === "/v1/standings/now") return json({ standings: [{ teamAbbrev: { default: "CAR" }, wins: 22, losses: 4, otLosses: 3 }] })
+  if (u === "/v1/standings/now") return json({ standings: [{ seasonId: 20262027, clinchIndicator: "x", teamAbbrev: { default: "CAR" }, wins: 22, losses: 4, otLosses: 3 }] })
+  if (u === "/v1/playoff-bracket/2027") return json({ series: [{ seriesLetter: "C", topSeedTeam: { abbrev: "CAR" }, topSeedRankAbbrev: "D1", topSeedWins: 0, bottomSeedTeam: { abbrev: "BUF" }, bottomSeedRankAbbrev: "WC2", bottomSeedWins: 0 }] })
   if (u === `/v1/score/${day}`) return json({ games: [car(1), bos(n), dal(), edm(n), van()] })
   if (u === `/v1/gamecenter/${IDS.car}/play-by-play`) return json(Object.assign(car(n), { plays: [] }))
   if (u === `/v1/gamecenter/${IDS.bos}/play-by-play`) return json(Object.assign(bos(9), { plays: [] }))
@@ -45,7 +46,7 @@ import "file://${root}" as App
 ShellRoot {
   function say(k, v) { console.log("@@" + JSON.stringify([k, v])) }
   function look(k) { say(k, { current: feed.currentId, active: feed.activeGames.map(g => g.id), next: feed.nextGames.map(g => g.id),
-    finals: feed.finals.map(g => g.id), records: feed.records, logo: feed.logo("CAR"), badLogo: feed.logo("BOS") }) }
+    finals: feed.finals.map(g => g.id), records: feed.records, playoffs: feed.playoffs, logo: feed.logo("CAR"), badLogo: feed.logo("BOS") }) }
   App.Feed {
     id: feed
     settings: (${JSON.stringify(settings)})
@@ -101,6 +102,8 @@ async function feedTest() {
   const end = get("end")[0]
   assert.deepEqual(end.active, [S.bos]); assert.deepEqual(end.next, [S.next]); assert.deepEqual(end.finals, [S.car])
   assert.deepEqual(end.records, { CAR: "22-4-3" })
+  const cup = { year: 2027, clinched: ["CAR"], over: false, series: { C: [{ abbrev: "CAR", seed: "M1", wins: 0 }, { abbrev: "BUF", seed: "WC2", wins: 0 }] } }
+  assert.deepEqual(end.playoffs, cup)
   assert.ok(end.logo.startsWith("file://") && end.logo.includes("cache%20dir"), end.logo)
   assert.ok(end.badLogo.startsWith("http"), "a page that isn't a logo is not kept")
   assert.ok(!s.hits[`/v1/gamecenter/${IDS.dal}/play-by-play`], "untracked games aren't fetched")
@@ -110,6 +113,7 @@ async function feedTest() {
   const start = get("start")[0]
   assert.deepEqual(start.next, [S.next], "the next game shows before any request")
   assert.deepEqual(start.records, { CAR: "22-4-3" })
+  assert.deepEqual(start.playoffs, cup, "the bracket too")
   assert.deepEqual(get("goal"), []); assert.deepEqual(get("end")[0].next, [S.next])
   assert.ok(get("end")[0].logo.startsWith("file://"), "logos offline")
   console.log("feed ok")
