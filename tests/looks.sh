@@ -1,7 +1,8 @@
 #!/bin/sh
 # sh tests/looks.sh <out.png> [state...]
 # Draws every scorebug design in every situation into one picture, offscreen,
-# and fails if any of it logs an error. Needs an installed Omarchy; logos come
+# and fails if any of it logs an error. LOW=1 draws them as they are along the
+# bottom of the screen. Needs an installed Omarchy; logos come
 # from the plugin's cache.
 root=$(cd "$(dirname "$0")/.." && pwd); out=$(realpath -m "$1"); shift
 [ $# -gt 0 ] || set -- live pp en int so ot final next pregame list tray goal win
@@ -26,7 +27,7 @@ ShellRoot { FloatingWindow { implicitWidth: 100; implicitHeight: 100
           id: cell; required property string modelData; readonly property string what: line.modelData
           readonly property bool panel: what === "list" || what === "tray"
           width: panel ? bug.implicitWidth : bug.stripItem.width; height: bug.implicitHeight + 4
-          App.ScoreBug { id: bug; x: (parent.width - width) / 2; unit: 1; look: cell.modelData; strings: cat
+          App.ScoreBug { id: bug; x: (parent.width - width) / 2; y: low ? parent.height - h : 0; unit: 1; look: cell.modelData; strings: cat; low: "$LOW" === "1"
             logoFor: a => "file://$HOME/.cache/omarchy/miztertea.omahockey/logos/" + a + ".svg"
             records: ({ TOR: "12-21-6", CAR: "27-6-3" }); winText: "CANES WIN"
             mode: cell.what === "next" ? "next" : "game"

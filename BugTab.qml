@@ -96,10 +96,10 @@ Column {
   PanelSeparator { foreground: Commons.Color.popups.text }
 
   Section {
-    title: root.strings.t("settings.size")
+    title: root.strings.t("bugs.place")
 
     Choice {
-      label: root.strings.t("settings.preset")
+      label: root.strings.t("settings.size")
       value: root.config.size
       options: ["small", "medium", "large", "custom"].map(function(s) { return { value: s, label: root.strings.t("size." + s) } })
       // Custom starts out at the size it has now.
@@ -143,6 +143,17 @@ Column {
         }
       }
       About { text: root.strings.t("settings.sizeAbout") }
+    }
+    Column {
+      width: parent.width
+      spacing: Style.space(4)
+      Choice {
+        label: root.strings.t("settings.edge")
+        value: root.config.edge
+        options: ["top", "bottom"].map(function(s) { return { value: s, label: root.strings.t("edge." + s) } })
+        onPicked: function(v) { root.changed({ edge: v }) }
+      }
+      About { text: root.strings.t("settings.edgeAbout") }
     }
     Choice {
       visible: Quickshell.screens.length > 1

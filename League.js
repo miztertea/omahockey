@@ -84,6 +84,11 @@ function cleanScale(v) {
   return Math.round(Math.max(0.5, Math.min(3, n)) * 100) / 100
 }
 
+function cleanX(v) {
+  var n = Number(v)
+  return v === null || !isFinite(n) ? 0 : Math.round(Math.max(-1, Math.min(1, n)) * 1000) / 1000
+}
+
 function sizeFactor(config) { return config.size === "custom" ? config.scale : SIZES[config.size] }
 
 // teams: everyone tracked, highest priority first. favorites: the ones that
@@ -114,6 +119,10 @@ function readSettings(raw) {
     size: SIZES[s.size] ? String(s.size) : "medium",
     // How big "custom" is, next to medium.
     scale: cleanScale(s.scale),
+    // Where it sits: along the top or the bottom, and how far from the middle
+    // toward either side, -1 to 1, so it's the same place on any screen.
+    edge: s.edge === "bottom" ? "bottom" : "top",
+    x: cleanX(s.x),
     // A screen's name, or "" for whichever has the focus.
     monitor: /^[A-Za-z0-9._-]{1,40}$/.test(String(s.monitor || "")) ? String(s.monitor) : ""
   }

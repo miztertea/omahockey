@@ -114,11 +114,32 @@ Item {
     id: win
     // Stays up until the scorebug has faded.
     property bool up: false
-    // While a corner is dragged: its unit then, and now. The window takes its
-    // full room up front, or it would move under the pointer as it grew.
+    // While its size is being changed: the unit when that began, and now.
     property real dragFrom: 0
     property real dragUnit: 0
-    readonly property bool dragging: dragUnit > 0
+    // Being arranged, it has the whole screen to move in; clicks still only
+    // land on the scorebug.
+    readonly property bool arranging: conductor.sizing || dragUnit > 0
+
+    // Where the strip is: its middle, and its top. The window is as wide as
+    // the screen (short of a bar down the side), so all of this is inside it.
+    property bool moving: false
+    property real heldCenter: -1          // while moving or resizing
+    property real heldTop: 0
+    readonly property bool low: moving ? heldTop + scorebug.h / 2 > height / 2 : league.config.edge === "bottom"
+    readonly property real gap: Math.round(10 * scorebug.unit)
+    readonly property real stripW: scorebug.stripItem.width
+    // How far the middle can go to either side.
+    readonly property real reach: Math.max(0, width / 2 - stripW / 2 - gap)
+    readonly property real center: Math.max(width / 2 - reach, Math.min(width / 2 + reach,
+      heldCenter >= 0 ? heldCenter : width / 2 + league.config.x * reach))
+    readonly property real stripTop: moving ? Math.max(gap, Math.min(height - gap - scorebug.h, heldTop))
+      : low ? height - gap - scorebug.h : gap
+    function xNow() { return reach > 0 ? League.cleanX((center - width / 2) / reach) : 0 }
+    property real grabCenter: 0
+    property real grabTop: 0
+    readonly property bool centered: moving && heldCenter === width / 2
+
     readonly property real room: screen ? screen.width : 1920
     // Medium on this screen, following Omarchy's text size.
     readonly property real mediumUnit: Math.max(0.8, Math.min(1.2, room / 3000)) * Style.fontScale
@@ -132,8 +153,12 @@ Item {
     }
     visible: up
     color: "transparent"
+    anchors.left: true
+    anchors.right: true
+    // Always from the top, so a resize never moves things under a pointer
+    // that's holding still: its next click would land where they were.
     anchors.top: true
-    margins.top: Math.round(10 * scorebug.unit)
+    anchors.bottom: arranging || low
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "omahockey"
@@ -149,40 +174,75 @@ Item {
     // the click region in step with them.
     Connections {
       target: scorebug
+      function onXChanged() { hitRegion.changed() }
       function onYChanged() { hitRegion.changed() }
     }
     Connections {
       target: scorebug.stripItem
+      function onXChanged() { hitRegion.changed() }
+      function onYChanged() { hitRegion.changed() }
+      function onHeightChanged() { hitRegion.changed() }
       function onWidthChanged() { hitRegion.changed() }
     }
     Connections {
       target: scorebug.trayHitItem
+      function onXChanged() { hitRegion.changed() }
       function onWidthChanged() { hitRegion.changed() }
       function onHeightChanged() { hitRegion.changed() }
       function onYChanged() { hitRegion.changed() }
     }
 
-    implicitWidth: dragging ? room : Math.ceil(scorebug.implicitWidth) + 2
-    implicitHeight: dragging && screen ? Math.round(screen.height * 0.8)
-      : Math.ceil(Math.max(scorebug.h + 30 * scorebug.unit, scorebug.implicitHeight + 10 * scorebug.unit))
+    implicitHeight: Math.ceil(gap + Math.max(scorebug.h + 30 * scorebug.unit, scorebug.implicitHeight + 10 * scorebug.unit))
+
+    // It has caught the middle of the screen.
+    Rectangle {
+      x: Math.round((win.width - width) / 2); height: win.height
+      width: Math.max(1, Math.round(2 * scorebug.unit))
+      color: scorebug.gold
+      opacity: win.centered ? 0.7 : 0
+      Behavior on opacity { NumberAnimation { duration: Style.duration(100) } }
+    }
 
     ScoreBug {
       id: scorebug
       strings: catalog
       // A size picked on a big screen still has to fit a small one.
-      unit: win.dragging ? win.dragUnit : Math.min(win.maxUnit, win.mediumUnit * League.sizeFactor(league.config))
+      unit: win.dragUnit > 0 ? win.dragUnit : Math.min(win.maxUnit, win.mediumUnit * League.sizeFactor(league.config))
       room: win.screen ? win.screen.height * 0.92 : 100000
       look: league.config.style
       sizing: conductor.sizing
-      onResizeBegan: { win.dragFrom = unit; win.dragUnit = unit; conductor.sizingBusy(true) }
+      onResizeBegan: { win.heldCenter = win.center; win.dragFrom = unit; win.dragUnit = unit; conductor.sizingBusy(true) }
       onSizingToggled: conductor.toggleSizing()
       onResized: function(factor) {
         win.dragUnit = Math.min(win.maxUnit, win.mediumUnit * League.cleanScale(win.dragFrom * factor / win.mediumUnit))
       }
       onResizeEnded: {
         if (win.dragUnit !== win.dragFrom)
-          root.saveSettings({ size: "custom", scale: League.cleanScale(win.dragUnit / win.mediumUnit) })
+          root.saveSettings({ size: "custom", scale: League.cleanScale(win.dragUnit / win.mediumUnit), x: win.xNow() })
         win.dragUnit = 0
+        win.heldCenter = -1
+        conductor.sizingBusy(false)
+      }
+      low: win.low
+      leftRoom: win.center - win.stripW / 2 - win.gap
+      rightRoom: win.width - win.center - win.stripW / 2 - win.gap
+      onMoveBegan: {
+        win.grabCenter = win.center; win.grabTop = win.stripTop
+        win.heldCenter = win.grabCenter; win.heldTop = win.grabTop
+        win.moving = true
+        conductor.sizingBusy(true)
+      }
+      onMoved: function(dx, dy) {
+        var c = win.grabCenter + dx
+        // The middle of the screen holds on to it a little.
+        win.heldCenter = Math.abs(c - win.width / 2) < 36 * win.mediumUnit ? win.width / 2 : c
+        win.heldTop = win.grabTop + dy
+      }
+      onMoveEnded: {
+        root.saveSettings({ x: win.xNow(), edge: win.low ? "bottom" : "top" })
+        settling.restart()
+        win.moving = false
+        win.heldCenter = -1
         conductor.sizingBusy(false)
       }
       game: conductor.live
@@ -201,13 +261,22 @@ Item {
       onPicked: function(id) { conductor.select(id) }
       clockSeconds: conductor.clockSeconds
       ppSeconds: conductor.ppSeconds
-      x: (win.width - implicitWidth) / 2
-      y: conductor.bugShown ? 0 : -Math.round(14 * unit)
+      x: Math.round(win.center - win.stripW / 2) - stripItem.x
+      // Let go of, it slides the rest of the way to its edge.
+      property real restY: win.stripTop
+      Behavior on restY {
+        enabled: settling.running
+        NumberAnimation { duration: Style.duration(220); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+      }
+      Timer { id: settling; interval: 300 }
+      // In from its edge of the screen, and back out.
+      property real away: conductor.bugShown ? 0 : 1
+      y: Math.round(restY - stripItem.y + (win.low ? 1 : -1) * away * 14 * unit)
       opacity: conductor.bugShown ? 1 : 0
       scale: conductor.bugShown ? 1 : 0.97
-      transformOrigin: Item.Top
+      transformOrigin: win.low ? Item.Bottom : Item.Top
 
-      Behavior on y {
+      Behavior on away {
         NumberAnimation { duration: Style.duration(conductor.bugShown ? 220 : 140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
       }
       Behavior on scale {

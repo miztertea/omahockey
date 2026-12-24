@@ -39,7 +39,7 @@ NHL.
 | Right click the bar | Schedule, scorebug designs and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
-| Right click the scorebug | Resize it: drag either end, then click the middle |
+| Right click the scorebug | Arrange it: drag it along the top or bottom of the screen, drag either end to resize, then click it when done |
 
 To move it, drag it along the bar like any other widget, or name a section
 (`left`, `centerBegin`, `centerEnd`, `right` or `tray`):
@@ -82,6 +82,8 @@ All in the card's Scorebug and Settings tabs. They're kept in the widget's entry
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
+| `edge` | `top` | `top` or `bottom` of the screen |
+| `x` | `0` | How far from the middle toward the left (`-1`) or right (`1`). Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
 The card takes its colors from your Omarchy theme; the scorebug keeps its

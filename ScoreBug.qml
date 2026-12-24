@@ -36,13 +36,24 @@ Item {
   signal listClicked()
   signal picked(string id)
 
-  // Resize mode: dragging an end resizes it, about its middle. factor is
-  // against the size it had when the drag began.
+  // Along the bottom of the screen: the tab and the lists open upward, out
+  // of the top of this item. The strip is always at its origin.
+  property bool low: false
+  // Free space to either side of the strip, for the lists to stay inside.
+  property real leftRoom: 100000
+  property real rightRoom: 100000
+
+  // Arranging: dragging the strip moves it, dragging an end resizes it about
+  // its middle. factor is against the size it had when the drag began, and
+  // moved is how far the pointer has gone since.
   property bool sizing: false
   signal sizingToggled()
   signal resizeBegan()
   signal resized(real factor)
   signal resizeEnded()
+  signal moveBegan()
+  signal moved(real dx, real dy)
+  signal moveEnded()
 
   // For the window's click mask.
   readonly property Item stripItem: strip
@@ -86,7 +97,13 @@ Item {
   readonly property real trayW: still ? 0 : Math.max(strip.width, Math.round(620 * u))
   readonly property real listW: Math.max(strip.width, Math.round(440 * u))
   // Down to the end of the strip, or of the tab under it.
-  readonly property real foot: tab.shown && shape ? Math.max(h, shape.tabY + tab.height) : h
+  readonly property real foot: !tab.shown || !shape ? h
+    : Math.max(h, (low ? h - shape.bodyY : shape.tabY) + tab.height)
+  // Centered under the strip, but on the screen.
+  function fitX(w) {
+    return Math.round(Math.max(strip.x - leftRoom, Math.min(strip.x + strip.width + rightRoom - w, strip.x + (strip.width - w) / 2)))
+  }
+  function panelY(tall) { return low ? h - foot - tray.gap - tall : foot + tray.gap }
 
   implicitWidth: Math.max(strip.width, trayW)
   implicitHeight: foot
@@ -233,7 +250,7 @@ Item {
   // A light sweep across the whole strip for a big goal.
   Item {
     id: shine
-    x: strip.x; y: bug.shape ? bug.shape.bodyY : 0; width: strip.width; height: bug.shape ? bug.shape.bodyH : 0
+    x: strip.x; y: strip.y + (bug.shape ? bug.shape.bodyY : 0); width: strip.width; height: bug.shape ? bug.shape.bodyH : 0
     clip: true
     property real pos: -0.3
     function sweep() { sweepAnim.restart() }
@@ -312,11 +329,15 @@ Item {
     // Grows in toward the middle.
     x: strip.x + (!on ? 0 : side === "home" ? Math.max(0, on.homeX === on.awayX ? on.homeX : on.homeX + part - width)
       : side === "away" ? on.awayX : Math.round(on.middle - width / 2))
-    y: !on ? 0 : shown ? on.tabY : on.tabY - height
+    // How far it's out, 0 to 1. Not its y, which also moves with the strip.
+    property real out: shown ? 1 : 0
+    y: strip.y + (!on ? 0 : bug.low ? on.bodyY - height * out : on.tabY - height + height * out)
     opacity: shown ? 1 : 0
     color: bug.ppColor
-    bottomLeftRadius: Math.round(6 * u); bottomRightRadius: Math.round(6 * u)
-    Behavior on y {
+    readonly property real rounding: Math.round(6 * u)
+    bottomLeftRadius: bug.low ? 0 : rounding; bottomRightRadius: bottomLeftRadius
+    topLeftRadius: bug.low ? rounding : 0; topRightRadius: topLeftRadius
+    Behavior on out {
       NumberAnimation { duration: Style.duration(tab.shown ? 200 : 130); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
     }
     Behavior on opacity { NumberAnimation { duration: Style.duration(tab.shown ? 160 : 120) } }
@@ -371,8 +392,26 @@ Item {
     x: strip.x; y: strip.y; width: strip.width; height: strip.height
     z: 12
     visible: bug.sizing
-    // Takes every click meant for the strip. One in the middle is "done".
-    MouseArea { anchors.fill: parent; onClicked: bug.sizingToggled() }
+    // Takes every click meant for the strip: a drag moves it, a click is
+    // "done".
+    MouseArea {
+      anchors.fill: parent
+      property point from
+      property bool dragged: false
+      preventStealing: true
+      cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+      onPressed: function(mouse) { dragged = false; from = mapToItem(bug.parent, mouse.x, mouse.y) }
+      onPositionChanged: function(mouse) {
+        if (!pressed) return
+        var at = mapToItem(bug.parent, mouse.x, mouse.y)
+        var dx = at.x - from.x, dy = at.y - from.y
+        if (!dragged && Math.abs(dx) + Math.abs(dy) < 6) return
+        if (!dragged) { dragged = true; bug.moveBegan() }
+        bug.moved(dx, dy)
+      }
+      onReleased: if (dragged) bug.moveEnded(); else bug.sizingToggled()
+      onCanceled: if (dragged) bug.moveEnded()
+    }
     Rectangle {
       anchors.fill: parent
       color: "transparent"
@@ -386,13 +425,14 @@ Item {
         required property int index
         readonly property bool atRight: index === 1
         property real from: 0
-        // Measured from the middle of the window, which stays put.
-        function reach(mouse) { return Math.abs(mapToItem(bug.parent, mouse.x, mouse.y).x - bug.parent.width / 2) }
+        // Measured from the strip's middle as it was, which stays put.
+        property real pivot: 0
+        function reach(mouse) { return Math.abs(mapToItem(bug.parent, mouse.x, mouse.y).x - pivot) }
         x: atRight ? grips.width - width : 0
         width: Math.round(44 * u); height: grips.height
         preventStealing: true
         cursorShape: Qt.SizeHorCursor
-        onPressed: function(mouse) { from = Math.max(1, reach(mouse)); bug.resizeBegan() }
+        onPressed: function(mouse) { pivot = bug.x + strip.x + strip.width / 2; from = Math.max(1, reach(mouse)); bug.resizeBegan() }
         onPositionChanged: function(mouse) { if (pressed) bug.resized(reach(mouse) / from) }
         onReleased: bug.resizeEnded()
         onCanceled: bug.resizeEnded()
@@ -415,8 +455,8 @@ Item {
       }
     }
     Rectangle {
-      anchors.horizontalCenter: parent.horizontalCenter
-      y: bug.h + Math.round(4 * u)
+      x: bug.fitX(width) - grips.x
+      y: bug.low ? -height - Math.round(4 * u) : bug.h + Math.round(4 * u)
       width: hint.width + Math.round(20 * u); height: Math.round(24 * u)
       radius: Math.round(6 * u)
       color: bug.gold
@@ -446,10 +486,10 @@ Item {
     id: list
     readonly property bool shown: bug.listOpen && bug.hasList
     visible: opacity > 0
-    x: Math.round((bug.width - width) / 2)
+    x: bug.fitX(width)
     width: bug.listW
     height: listRows.height + 2 * Math.round(8 * u)
-    y: tray.y + (tray.shown === shown ? 0 : shown ? Math.round(8 * u) : 0)
+    y: bug.panelY(height)
     opacity: shown ? 1 : 0
     radius: Math.round(8 * u)
     color: Qt.rgba(0.078, 0.078, 0.078, 0.97)
@@ -491,17 +531,19 @@ Item {
     readonly property real gap: Math.round(6 * u)
     readonly property real pad: Math.round(12 * u)
     visible: opacity > 0
-    x: Math.round((bug.width - width) / 2)
+    x: bug.fitX(width)
     width: bug.trayW
     height: trayList.height + 2 * Math.round(8 * u)
     // Opens at the top: the newest events.
     onShownChanged: if (shown) trayList.positionViewAtBeginning()
-    y: bug.foot + gap + (shown ? 0 : -Math.round(8 * u))
+    // Slides out from the strip.
+    property real back: shown ? 0 : 1
+    y: bug.panelY(height) + (bug.low ? 1 : -1) * back * Math.round(8 * u)
     opacity: shown ? 1 : 0
     radius: Math.round(8 * u)
     color: Qt.rgba(0.078, 0.078, 0.078, 0.97)
     Behavior on opacity { NumberAnimation { duration: Style.duration(tray.shown ? 180 : 120) } }
-    Behavior on y {
+    Behavior on back {
       NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
     }
 
