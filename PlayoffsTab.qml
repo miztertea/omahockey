@@ -20,6 +20,9 @@ Column {
 
   readonly property var teams: feed ? feed.config.teams : []
   readonly property var tree: Playoffs.bracket(source)
+  // The matchups aren't final: a lock on the teams that are in for sure.
+  readonly property bool guessing: tree.state === "projected" || tree.state === "filling"
+  readonly property string lock: "\u{F033E}"
   readonly property real u: width / 1000
   readonly property color ink: Commons.Color.popups.text
   readonly property color line: Util.alpha(ink, 0.35)
@@ -100,12 +103,13 @@ Column {
         text: root.strings.t("playoffs.title").arg(root.tree.year || "").trim()
       }
       PlayoffText {
-        visible: root.tree.champion !== ""
+        visible: text !== ""
         anchors.horizontalCenter: parent.horizontalCenter
         size: 14
-        font.bold: true
+        font.bold: root.tree.champion !== ""
         color: Commons.Color.accent
-        text: root.tree.champion ? root.strings.t("playoffs.champion").arg(League.nickname(root.tree.champion)) : ""
+        text: root.tree.champion ? root.strings.t("playoffs.champion").arg(League.nickname(root.tree.champion))
+          : root.guessing ? root.strings.t("playoffs.today") : ""
       }
     }
   }
@@ -113,7 +117,7 @@ Column {
   About {
     visible: root.tree.state !== "set"
     horizontalAlignment: Text.AlignHCenter
-    text: root.strings.t("playoffs." + root.tree.state)
+    text: root.tree.state === "filling" ? root.strings.t("playoffs.filling").arg(root.lock) : root.strings.t("playoffs." + root.tree.state)
   }
 
   // Out of a box's side, around the corner and into the next one.
@@ -185,7 +189,8 @@ Column {
         y: Math.round((5 + index * 37) * root.u)
         width: box.width - 2 * x
         height: Math.round(37 * root.u)
-        opacity: modelData.lost ? 0.55 : 1
+        readonly property bool faint: modelData.lost || (modelData.abbrev !== "" && !modelData.locked)
+        opacity: modelData.lost ? 0.55 : faint ? 0.7 : 1
 
         Chip {
           id: mark
@@ -200,7 +205,7 @@ Column {
           PlayoffText {
             visible: side.modelData.abbrev !== ""
             size: 14
-            font.bold: !side.modelData.lost
+            font.bold: !side.faint
             text: side.modelData.abbrev
           }
           PlayoffText {
@@ -209,6 +214,14 @@ Column {
             opacity: 0.7
             text: side.modelData.seed
           }
+        }
+        PlayoffText {
+          visible: root.guessing && side.modelData.locked
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          size: 13
+          color: Commons.Color.accent
+          text: root.lock
         }
         PlayoffText {
           visible: side.modelData.on

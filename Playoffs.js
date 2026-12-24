@@ -3,8 +3,8 @@
 .import "League.js" as League
 
 // The playoff bracket, from two of the league's feeds. All season long the
-// bracket feed holds the matchups there would be if it ended today, so until
-// it does, only the teams the standings say have clinched are let in.
+// bracket feed holds the matchups there would be if it ended today; the
+// standings say which of those teams have clinched.
 
 // Series by letter: the first round's two seeds, and for the rest the two
 // series whose winners meet. The west is on the left of the bracket.
@@ -74,13 +74,14 @@ function clean(p) {
 }
 
 // The bracket to draw: every series, with who's in it so far.
-// { year, state, champion, series: { A: [{ abbrev, seed, wins, won, lost }] } }
-// state: "empty", "filling" while matchups can still change, or "set".
+// { year, state, champion, series: { A: [{ abbrev, seed, wins, locked, won, lost, on }] } }
+// state: "empty", "projected" while nobody has clinched, "filling" once
+// somebody has, or "set". locked: in the playoffs for sure.
 function bracket(p) {
   p = p || { year: 0, clinched: [], over: false, series: {} }
   var begun = LETTERS.some(function(l) { return (p.series[l] || []).some(function(t) { return t.wins > 0 }) })
   var set = p.over || begun
-  var out = {}, any = false
+  var out = {}, any = false, locks = false
 
   function finish(sides) {
     var full = sides[0].abbrev && sides[1].abbrev
@@ -99,23 +100,25 @@ function bracket(p) {
       var high = l === "A" || l === "C" || l === "E" || l === "G"
       out[l] = finish([0, 1].map(function(i) {
         var t = given[i]
-        if (t && t.abbrev && (set || p.clinched.indexOf(t.abbrev) >= 0)) {
+        if (t && t.abbrev) {
+          var locked = set || p.clinched.indexOf(t.abbrev) >= 0
           any = true
-          return { abbrev: t.abbrev, seed: t.seed, wins: t.wins }
+          locks = locks || locked
+          return { abbrev: t.abbrev, seed: t.seed, wins: t.wins, locked: locked }
         }
-        return { abbrev: "", seed: high ? (i ? "WC" : FIRST[l] + "1") : FIRST[l] + (i ? "3" : "2"), wins: 0 }
+        return { abbrev: "", seed: high ? (i ? "WC" : FIRST[l] + "1") : FIRST[l] + (i ? "3" : "2"), wins: 0, locked: false }
       }))
       return
     }
     out[l] = finish(FEEDS[l].map(function(from) {
       var w = winner(from)
-      if (!w) return { abbrev: "", seed: "", wins: 0 }
+      if (!w) return { abbrev: "", seed: "", wins: 0, locked: false }
       var here = given.filter(function(t) { return t.abbrev === w.abbrev })[0]
-      return { abbrev: w.abbrev, seed: w.seed, wins: here ? here.wins : 0 }
+      return { abbrev: w.abbrev, seed: w.seed, wins: here ? here.wins : 0, locked: true }
     }))
   })
   var champion = winner("O")
-  return { year: p.year, state: !any ? "empty" : set ? "set" : "filling", champion: champion ? champion.abbrev : "", series: out }
+  return { year: p.year, state: !any ? "empty" : set ? "set" : locks ? "filling" : "projected", champion: champion ? champion.abbrev : "", series: out }
 }
 
 // Last spring's, as it ended: for a look at a full one in December.

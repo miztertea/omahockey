@@ -35,17 +35,22 @@ assert.equal(b.state, "set"); assert.equal(b.champion, "CAR")
 eq(["K", "L", "N", "J", "I", "M", "O"].map(l => names(b, l)), ["COL MIN", "VGK ANA", "COL VGK", "CAR PHI", "BUF MTL", "CAR MTL", "VGK CAR"])
 eq(b.series.O.map(t => t.wins), [2, 4]); assert.ok(b.series.O[0].lost && b.series.O[1].won)
 
-// Nobody has clinched: the feed's guess stays out of it
+// Nobody has clinched: all projected
 const zeroed = Object.fromEntries("ABCDEFGH".split("").map(l => [l, demo.series[l].map(t => Object.assign({}, t, { wins: 0 }))]))
+const locked = b => LETTERS.flatMap(l => b.series[l]).filter(t => t.locked).map(t => t.abbrev)
 b = P.bracket({ year: 2027, clinched: [], over: false, series: zeroed })
-assert.equal(b.state, "empty"); assert.equal(b.champion, "")
-eq(["A", "B", "C", "H", "O"].map(l => names(b, l)), ["(A1) (WC)", "(A2) (A3)", "(M1) (WC)", "(P2) (P3)", "() ()"])
-// Some have
+assert.equal(b.state, "projected"); assert.equal(b.champion, ""); eq(locked(b), [])
+eq(["A", "C", "I", "O"].map(l => names(b, l)), ["BUF BOS", "CAR OTT", "() ()", "() ()"])
+// Some have: locked where they stand, among the projected
 b = P.bracket({ year: 2027, clinched: ["CAR", "PHI"], over: false, series: zeroed })
-assert.equal(b.state, "filling"); eq(["C", "D"].map(l => names(b, l)), ["CAR (WC)", "(M2) PHI"]); assert.ok(!b.series.C[0].on)
+assert.equal(b.state, "filling"); eq(locked(b), ["CAR", "PHI"]); assert.ok(!b.series.C[0].on)
+// No matchups at all: just the seeds
+b = P.bracket({ year: 2028, clinched: [], over: false, series: {} })
+assert.equal(b.state, "empty")
+eq(["A", "B", "C", "H", "O"].map(l => names(b, l)), ["(A1) (WC)", "(A2) (A3)", "(M1) (WC)", "(P2) (P3)", "() ()"])
 // Set, not begun; then under way, whatever the standings say
 b = P.bracket({ year: 2027, clinched: demo.clinched, over: true, series: zeroed })
-assert.equal(b.state, "set"); assert.ok(b.series.A[0].on && !b.series.A[0].won); assert.equal(names(b, "I"), "() ()")
+assert.equal(b.state, "set"); assert.equal(locked(b).length, 16); assert.ok(b.series.A[0].on && !b.series.A[0].won); assert.equal(names(b, "I"), "() ()")
 const begun = Object.assign({}, zeroed, { C: demo.series.C })
 b = P.bracket({ year: 2027, clinched: [], over: false, series: begun })
 assert.equal(b.state, "set"); assert.equal(names(b, "J"), "CAR ()"); assert.ok(!b.series.J[0].on)

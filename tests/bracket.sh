@@ -1,6 +1,6 @@
 #!/bin/sh
 # sh tests/bracket.sh <out.png>
-# Draws the playoff bracket empty, filling, under way and won into one
+# Draws the playoff bracket projected, part clinched, under way and won into one
 # picture, offscreen, and fails if any of it logs an error. Needs an installed
 # Omarchy; logos come from the plugin's cache.
 root=$(cd "$(dirname "$0")/.." && pwd); out=$(realpath -m "$1")
@@ -25,12 +25,12 @@ ShellRoot { FloatingWindow { implicitWidth: 100; implicitHeight: 100
         if (l > "H") delete d.series[l]; else if (what !== "on") d.series[l].forEach(t => t.wins = 0)
       }
       if (what === "on") d.series.J[1].wins = d.series.J[0].wins = 2
-      if (what === "empty") { d.clinched = []; d.over = false }
+      if (what === "projected") { d.clinched = []; d.over = false }
       if (what === "filling") { d.clinched = ["CAR", "COL", "DAL", "MTL", "OTT"]; d.over = false }
       return d
     }
     Grid { id: grid; x: 30; y: 30; columns: 2; spacing: 50
-      Repeater { model: ["empty", "filling", "on", "won"]
+      Repeater { model: ["projected", "filling", "on", "won"]
         delegate: App.PlayoffsTab { required property string modelData; width: 1000; strings: cat; source: sheet.at(modelData)
           feed: ({ config: { teams: ["CAR", "BOS"] }, logo: a => "file://$HOME/.cache/omarchy/miztertea.omahockey/logos/" + a + ".svg" }) } } }
   Timer { interval: 1500; running: true; onTriggered: sheet.grabToImage(r => { r.saveToFile("$out"); console.log("drawn"); Qt.quit() }) } } } }
