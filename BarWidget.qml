@@ -4,7 +4,6 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
-import "League.js" as League
 
 // The score or the next game in the bar. Left click shows or hides the
 // scorebug, right click opens a card with the games and the settings.
@@ -23,6 +22,9 @@ BarWidget {
 
   property bool popupOpen: false
   property string tab: "games"
+  // open, close and opened are also how `omarchy-shell shell summon` works it.
+  readonly property bool opened: popupOpen
+  function open() { openCard() }
   function close() { popupOpen = false }
   function openCard() {
     tab = teams.length ? "games" : "settings"
@@ -127,9 +129,11 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "\u{F0879}" + (root.label ? "  " + root.label : "")
+    // A bar down the side has room for the puck; the rest is in its tooltip.
+    text: "\u{F0879}" + (root.label && !root.vertical ? "  " + root.label : "")
     active: !!root.director && root.director.goalFlash
-    tooltipText: catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
+    tooltipText: (root.vertical && root.teams.length && root.label ? root.label + "\n" : "")
+      + catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
     onPressed: function(mouseButton) {
       if (root.popupOpen) root.popupOpen = false
       else if (mouseButton === Qt.RightButton || !root.teams.length || !root.director) root.openCard()

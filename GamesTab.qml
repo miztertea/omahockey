@@ -1,7 +1,6 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
-import "League.js" as League
 
 // The card's first tab: tonight as mini scorebugs, then what's coming up.
 Column {

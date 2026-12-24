@@ -4,6 +4,7 @@
   "name": "OmaHockey",
   "version": "0.2.0",
   "author": "miztertea",
+  "license": "MIT",
   "description": "Follow your hockey teams: a live broadcast-style scorebug, scores and upcoming games",
   "kinds": ["service", "bar-widget"],
   "keepLoaded": true,

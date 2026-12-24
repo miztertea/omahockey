@@ -23,6 +23,9 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 Then click the puck in the bar and pick your teams.
 
+It needs nothing beyond what Omarchy comes with; it uses `curl` to reach the
+NHL.
+
 ## Use
 
 | | |
