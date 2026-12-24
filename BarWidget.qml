@@ -29,6 +29,13 @@ BarWidget {
   readonly property bool opened: popupOpen
   function open() { openCard() }
   function close() { popupOpen = false }
+  // Another panel in the bar is opening: its card takes over from this one.
+  property bool popoutSwitchClosing: false
+  function closeForPopoutSwitch() {
+    popoutSwitchClosing = true
+    popupOpen = false
+    Qt.callLater(function() { popoutSwitchClosing = false })
+  }
   function openCard() {
     tab = teams.length ? "schedule" : "settings"
     popupOpen = true
@@ -148,19 +155,31 @@ BarWidget {
     }
   }
 
-  PopupCard {
+  // A window that stays put with the card drawn inside it, so the card can
+  // change size from tab to tab: a popup is resized by the compositor, which
+  // shows the old page squeezed into the new size on the way.
+  KeyboardPanel {
     id: popup
     anchorItem: root
     bar: root.bar
     owner: root
     open: root.popupOpen
     padding: Style.spacing.popupPadding + Style.space(10)
-    contentWidth: popup.fittedContentWidth(Style.space(root.tab === "playoffs" ? 1050 : 490))
+    focusTarget: layout
+    readonly property int targetWidth: popup.fittedContentWidth(Style.space(root.tab === "playoffs" ? 1050 : 490))
+    contentWidth: targetWidth
+    // Along with the panel's own height, which moves the same way.
+    Behavior on contentWidth {
+      enabled: popup.heightLive
+      NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
+    }
     contentHeight: popup.fittedContentHeight(tabs.height + Style.space(20) + page.contentHeight)
 
     Column {
+      id: layout
       anchors.fill: parent
       spacing: Style.space(20)
+      Keys.onEscapePressed: root.close()
 
       // What there is to see on the left, the settings off to the right.
       Item {
@@ -176,6 +195,10 @@ BarWidget {
         id: page
         // Room for the switches' hover ring, which would be cut off.
         readonly property real ring: Style.space(8)
+        // The pages are laid out at the size the card is headed for, and it
+        // uncovers them from the middle.
+        readonly property real pageWidth: layout.width + popup.targetWidth - popup.contentWidth
+        readonly property real pageX: Math.round((layout.width - pageWidth) / 2)
         width: parent.width + ring
         height: parent.height - tabs.height - parent.spacing
         contentHeight: root.tab === "schedule" ? games.implicitHeight
@@ -187,11 +210,17 @@ BarWidget {
         // Switching something off can leave it scrolled past its new end.
         onContentHeightChanged: if (contentY > 0) contentY = Math.max(0, Math.min(contentY, contentHeight - height))
         WheelScroll { flickable: page }
+        NumberAnimation {
+          id: arrive
+          target: page; property: "opacity"; from: 0.3; to: 1
+          duration: Style.duration(180); easing.type: Easing.OutCubic
+        }
 
         GamesTab {
           id: games
           visible: root.tab === "schedule"
-          width: page.width - page.ring
+          x: page.pageX
+          width: page.pageWidth
           strings: catalog
           feed: root.feed
           board: root.director ? root.director.board : []
@@ -201,7 +230,8 @@ BarWidget {
         SettingsTab {
           id: options
           visible: root.tab === "settings"
-          width: page.width - page.ring
+          x: page.pageX
+          width: page.pageWidth
           strings: catalog
           feed: root.feed
           onChanged: function(values) { root.saveSettings(values) }
@@ -209,7 +239,8 @@ BarWidget {
         Loader {
           id: cup
           active: root.tab === "playoffs" && popup.visible
-          width: page.width - page.ring
+          x: page.pageX
+          width: page.pageWidth
           sourceComponent: PlayoffsTab {
             strings: catalog
             feed: root.feed
@@ -228,7 +259,8 @@ BarWidget {
           id: looks
           readonly property Flickable scroller: page
           active: root.tab === "scorebug" && popup.visible
-          width: page.width - page.ring
+          x: page.pageX
+          width: page.pageWidth
           sourceComponent: BugTab {
             strings: catalog
             feed: root.feed
@@ -261,6 +293,11 @@ BarWidget {
     background: Commons.Color.popups.background
     options: names.map(function(n) { return { value: n, label: catalog.t("tab." + n) } })
     value: root.tab
-    onChanged: function(value) { root.tab = value; page.contentY = 0 }
+    onChanged: function(value) {
+      if (value === root.tab) return
+      root.tab = value
+      page.contentY = 0
+      arrive.restart()
+    }
   }
 }
