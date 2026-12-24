@@ -160,4 +160,42 @@ async function notices() {
   console.log("notices ok")
 }
 
-Promise.all([feedTest(), watching(), away(), notices()]).catch(e => { console.error(e); process.exit(1) })
+// A league that publishes every 2 seconds and says so, and hands out the old
+// copy for a moment after each change: every copy is seen, soon, without
+// asking much more often than that. A clock is as old as its copy.
+async function cadence() {
+  const P = 2000, seen = {}, asked = []
+  const server = http.createServer((req, res) => {
+    if (req.url === "/v1/schedule/now") return res.end(JSON.stringify({ gameWeek: [{ date: day, games: [car(1)] }] }))
+    if (!req.url.endsWith("/play-by-play")) { res.statusCode = 404; return res.end() }
+    const t = Date.now(), old = t % P < 50 && asked.length > 0, n = Math.floor(t / P) - (old ? 1 : 0)
+    asked.push(n)
+    const age = old ? 0 : Math.floor((t % P) / 1000)
+    res.writeHead(200, Object.assign({ "Cache-Control": "no-transform, max-age=1, s-maxage=1", ETag: `W/"${n}"` }, age ? { Age: age } : {}))
+    res.end(JSON.stringify(Object.assign(game(IDS.car, "NYR", "CAR", -2, "LIVE", 0, n % 90, 900), { plays: [] })))
+  })
+  await new Promise(r => server.listen(0, "127.0.0.1", r))
+  const get = await run("http://127.0.0.1:" + server.address().port, 9000, "cadence",
+    'Connections { target: feed; function onUpdated() { var r = feed.readings["' + IDS.car + '"]; if (r) root.say("copy", [r.home.score, Date.now(), Date.now() - r.taken]) } }')
+  server.close(); server.closeAllConnections()
+  // One that calls everything out of date isn't asked over and over.
+  let hurried = 0
+  const rude = http.createServer((req, res) => {
+    if (req.url === "/v1/schedule/now") return res.end(JSON.stringify({ gameWeek: [{ date: day, games: [car(1)] }] }))
+    if (req.url.endsWith("/play-by-play")) hurried++
+    res.writeHead(200, { "Cache-Control": "max-age=0", ETag: '"same"' }); res.end(JSON.stringify(Object.assign(car(1), { plays: [] })))
+  })
+  await new Promise(r => rude.listen(0, "127.0.0.1", r))
+  await run("http://127.0.0.1:" + rude.address().port, 4000, "rude")
+  rude.close(); rude.closeAllConnections()
+  assert.ok(hurried >= 2 && hurried <= 9, "asked " + hurried + " times in 4 seconds")
+  const copies = get("copy"), scores = copies.map(c => c[0])
+  assert.ok(copies.length >= 4, "copies seen: " + copies.length)
+  scores.slice(1).forEach((s, i) => assert.equal(s, (scores[i] + 1) % 90, "none missed, none twice: " + scores))
+  copies.slice(1).forEach(c => assert.ok(c[1] % P < 1400, "late by " + c[1] % P))
+  copies.forEach(c => assert.ok(c[2] < 1100 && (c[1] % P < 1000 || c[2] >= 900), "aged " + c))
+  assert.ok(asked.length <= copies.length * 2 + 1, asked.length + " requests for " + copies.length)
+  console.log("cadence ok (" + asked.length + " requests for " + copies.length + " copies)")
+}
+
+Promise.all([feedTest(), watching(), away(), notices(), cadence()]).catch(e => { console.error(e); process.exit(1) })

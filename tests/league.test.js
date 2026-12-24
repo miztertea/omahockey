@@ -114,6 +114,13 @@ eq(ids(bd), [2, 1, 8, 6])
 assert.equal(L.clockNow(bd[0], now + 5000), 595); assert.equal(L.clockNow(Object.assign({}, bd[0], { running: false }), now + 5000), 600)
 assert.equal(L.clockNow(bd[0], now - 5000), 600)
 
+// What a reply says about when to ask again
+eq(L.splitReply('{"a":1}\n7|no-transform, max-age=19, s-maxage=19|W/"6b"'), { body: '{"a":1}', age: 7, left: 12, tag: 'W/"6b"' })
+eq(L.splitReply("{}\n|max-age=14|"), { body: "{}", age: 0, left: 14, tag: "" })
+assert.equal(L.splitReply("{}\n30|max-age=19|x").left, 0); assert.equal(L.splitReply("{}\n0|max-age=86400|x").left, 60)
+assert.equal(L.splitReply("{}\n||").left, -1); assert.equal(L.splitReply("{}\n<b>|no-store|x").left, -1)
+eq(L.splitReply("{}"), { body: "{}", age: 0, left: -1, tag: "" }); assert.equal(L.splitReply(null).body, "")
+
 // Cache
 const back = L.readCache(L.writeCache(games, { CAR: "22-4-3", BOS: "<b>", XXX: "1-1-1" }, now), now + H)
 assert.equal(back.games.length, 7); eq(back.records, { CAR: "22-4-3" })

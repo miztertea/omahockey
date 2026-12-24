@@ -99,8 +99,9 @@ logos from `assets.nhle.com`), fetched with `curl`. No account, ads or
 tracking. Nothing is fetched until you pick a team.
 
 - The league schedule every 30 minutes, and team records every 6 hours.
-- While one of your games is on: that game every 10 seconds, and your other
-  games every 20.
+- While one of your games is on: that game, and one request for all your
+  others, each time the league publishes a new copy. It says when the next one
+  is due (every 20 seconds, last we looked), so there's no asking in between.
 - The playoff bracket along with the records. Opening
   the Playoffs tab brings both up to date, and every 5 minutes while it's open.
 - Logos once a month.

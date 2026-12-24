@@ -9,8 +9,8 @@ import "Playoffs.js" as Playoffs
 //
 // Network, all from the NHL: the league schedule every 30 minutes, records
 // every 6 hours and after a tracked game ends, and logos once a month. While
-// a tracked game is on, its play-by-play every 10 seconds; when several are,
-// one scores request every 20 covers the others. The playoff bracket
+// a tracked game is on, its play-by-play each time the league publishes a new
+// copy (see Rhythm); when several are, one scores request covers the others. The playoff bracket
 // comes along with the records, and both every 5 minutes while the bracket is
 // on screen. Nothing is fetched until a team is picked,
 // or in the background when autoRefresh is off, except for that.
@@ -84,11 +84,46 @@ Item {
       "--max-filesize", String(Model.MAX_BYTES), api + path]
   }
 
+  // With what League.splitReply needs on a line at the end.
+  function curlLive(path) {
+    return curl(path).concat(["-w", "\\n%header{age}|%header{cache-control}|%header{etag}"])
+  }
+
+  // When to look at a live feed again: as its next copy is due. Asking sooner
+  // gets the same one, and asking later is late with a goal. Not all at the
+  // same instant, for the league's sake.
+  //
+  // The time left is in whole seconds, and may count from when we asked. So it
+  // leans early, and asks once more if that was too soon: leaning late, each
+  // look would be a little later than the last, all game long.
+  component Rhythm: Timer {
+    property string tag: ""
+    property bool timed: false    // the last look was at the time set here
+    property bool again: false
+    signal due()
+    onTriggered: { timed = true; due() }
+
+    // Whether the reply is news. fallback: ms, for one that doesn't say.
+    function heard(reply, fallback) {
+      var same = timed && reply.tag !== "" && reply.tag === tag
+      timed = false
+      tag = reply.tag
+      again = same && !again
+      interval = again ? 1000 + root.beat * 0.05
+        : reply.left < 0 ? fallback
+        // Never in a hurry, whatever the league says.
+        : Math.max(root.beat * 0.5, reply.left * 1000 + root.beat * (0.03 + 0.05 * Math.random()))
+      restart()
+      return !same
+    }
+  }
+  Rhythm { id: gameNext; onDue: if (root.config.autoRefresh) root.fetchGame() }
+  Rhythm { id: scoresNext; onDue: if (root.config.autoRefresh) root.fetchScores() }
+
   // ---- Heartbeat --------------------------------------------------------
 
   // One timer against the wall clock, so waking from suspend catches up on
   // the next beat instead of waiting out a long timer.
-  property int beats: 0
   property real scheduleDue: 0
   property real recordsDue: 0
   property real logosDue: 0
@@ -107,10 +142,9 @@ Item {
     if (now >= scheduleDue) fetchSchedule()
     if (now >= recordsDue) fetchRecords()
     if (now >= logosDue) fetchLogos()
-    beats++
-    // Before the puck drops, a look every half minute is enough.
-    if (current && (Model.isLive(current.state) || beats % 3 === 0)) fetchGame()
-    if (beats % 2 === 0) fetchScores()
+    // These set their own time for the next look, once there's been a first.
+    if (!gameNext.running) fetchGame()
+    if (!scoresNext.running) fetchScores()
   }
 
   onTeamsKeyChanged: if (ready) Qt.callLater(pulse)
@@ -237,17 +271,23 @@ Item {
 
   function fetchGame() {
     if (!currentId || gameProc.running) return
-    gameProc.command = curl("gamecenter/" + currentId + "/play-by-play")
+    gameProc.game = currentId
+    gameProc.command = curlLive("gamecenter/" + currentId + "/play-by-play")
     gameProc.running = true
   }
 
   Process {
     id: gameProc
+    property string game: ""
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        var g = Model.parseLanding(text)
-        if (g) root.take([g], "game")
+        var reply = League.splitReply(text)
+        var news = gameNext.heard(reply, root.beat)
+        // Another game was put up meanwhile.
+        if (gameProc.game !== root.currentId) gameNext.interval = 1
+        var g = news ? Model.parseLanding(reply.body) : null
+        if (g) root.take([g], "game", reply.age)
       }
     }
   }
@@ -260,7 +300,7 @@ Item {
     activeGames.forEach(function(g) { if (g.id !== currentId && days.indexOf(g.day) < 0) days.push(g.day) })
     if (!days.length) return
     scoresProc.turn++
-    scoresProc.command = curl("score/" + days[scoresProc.turn % days.length])
+    scoresProc.command = curlLive("score/" + days[scoresProc.turn % days.length])
     scoresProc.running = true
   }
 
@@ -270,14 +310,16 @@ Item {
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
-        var list = League.parseScores(text)
+        var reply = League.splitReply(text)
+        var list = scoresNext.heard(reply, root.beat * 2) ? League.parseScores(reply.body) : null
         // The one on the scorebug has the better feed.
-        if (list) root.take(list.filter(function(s) { return s.id !== root.currentId }), "scores")
+        if (list) root.take(list.filter(function(s) { return s.id !== root.currentId }), "scores", reply.age)
       }
     }
   }
 
-  function take(list, feed) {
+  // age: how many seconds ago the league took these readings.
+  function take(list, feed, age) {
     var next = {}
     for (var id in readings) next[id] = readings[id]
     var goals = [], ends = [], starts = []
@@ -286,7 +328,7 @@ Item {
       var prev = next[s.id]
       if (League.isStale(prev, s, !!prev && prev.feed === feed)) return
       s.feed = feed
-      s.taken = Date.now()
+      s.taken = Date.now() - age * 1000
       next[s.id] = s
       var sides = League.goalsBetween(prev, s)
       if (sides.length) goals.push([s, sides])

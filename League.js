@@ -237,6 +237,22 @@ function parseScores(text) {
   return out
 }
 
+// A reply with a last line of "age|cache-control|etag" from curl. The league
+// publishes a new copy of its feeds every so often, 20 seconds when this was
+// written, and says how old this one is. left: seconds until the next, or -1
+// if it doesn't say. tag: which copy it is.
+function splitReply(text) {
+  var s = String(text || ""), i = s.lastIndexOf("\n")
+  var h = s.slice(i + 1).split("|")
+  if (i < 0 || h.length !== 3) return { body: s, age: 0, left: -1, tag: "" }
+  var age = Model.cleanInt(h[0], 60)
+  var most = /s-maxage=(\d{1,6})/.exec(h[1]) || /max-age=(\d{1,6})/.exec(h[1])
+  return {
+    body: s.slice(0, i), age: age, tag: h[2].slice(0, 200),
+    left: most ? Math.max(0, Math.min(60, Number(most[1]) - age)) : -1
+  }
+}
+
 // Seconds of hockey played, to tell which of two readings is newer.
 function progress(s) {
   if (Model.isFinal(s.state)) return Infinity
