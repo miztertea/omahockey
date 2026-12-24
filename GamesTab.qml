@@ -16,7 +16,7 @@ Column {
   property int upcomingCount: 8
   signal picked(string id)
 
-  spacing: Style.space(8)
+  spacing: Style.space(10)
 
   readonly property var teams: feed ? feed.config.teams : []
   // Not the ones already on the board.
@@ -70,7 +70,7 @@ Column {
       Heading { visible: row.newDay; text: row.day }
       Item {
         width: parent.width
-        height: Style.space(24)
+        height: Style.space(28)
         Row {
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(8)

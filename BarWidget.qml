@@ -86,7 +86,9 @@ BarWidget {
     return g.home === teams[0] ? catalog.t("vs").arg(g.away) : catalog.t("at").arg(g.home)
   }
 
-  function describe(m) {
+  function describe(m, brief) {
+    if (brief) return Model.isLive(m.state) || Model.isFinal(m.state) ? League.scoreLine(m)
+      : catalog.t("matchup").arg(m.away.abbrev).arg(m.home.abbrev)
     if (Model.isLive(m.state)) {
       if (m.period < 1) return League.scoreLine(m) + " · " + catalog.t("live")
       var p = League.periodName(m, catalog)
@@ -105,7 +107,12 @@ BarWidget {
   readonly property bool showText: !vertical && (previewText !== "" || !teams.length
     || feed.config.barText === "always" || (feed.config.barText === "live" && gameOn))
 
-  readonly property string label: {
+  // A small screen with large text: the whole line would run into the widgets
+  // on the right. The teams and the score, then; the rest is in the tooltip.
+  readonly property bool tight: !vertical && !!QsWindow.window && QsWindow.window.width / Style.fontScale < 1100
+  readonly property string label: lineFor(false)
+
+  function lineFor(brief) {
     if (previewText !== "") return previewText
     if (!feed || !director) return ""
     if (!teams.length && !director.demoActive) return catalog.t("pickTeams")
@@ -113,12 +120,12 @@ BarWidget {
     var on = board.filter(function(m) { return Model.isLive(m.state) || m.state === "PRE" })
     var id = director.demoActive && director.live ? director.live.id : feed.currentId
     for (var i = 0; i < on.length; i++)
-      if (on[i].id === id) return describe(on[i]) + (on.length > 1 ? "  +" + (on.length - 1) : "")
+      if (on[i].id === id) return describe(on[i], brief) + (on.length > 1 && !brief ? "  +" + (on.length - 1) : "")
     // Last night's score gives way to a game later today.
     var next = feed.nextGames[0]
     for (i = 0; i < board.length; i++)
-      if (Model.isFinal(board[i].state) && feed.now - board[i].start < 8 * 3600000) return describe(board[i])
-    if (next) return matchup(next) + " · " + when(next)
+      if (Model.isFinal(board[i].state) && feed.now - board[i].start < 8 * 3600000) return describe(board[i], brief)
+    if (next) return matchup(next) + (brief ? "" : " · " + when(next))
     return ""
   }
 
@@ -128,9 +135,9 @@ BarWidget {
     bar: root.bar
     // With the puck alone, which is all a bar down the side has room for, the
     // rest is in the tooltip.
-    text: "\u{F0879}" + (root.label && root.showText ? "  " + root.label : "")
+    text: "\u{F0879}" + (root.label && root.showText ? "  " + (root.tight ? root.lineFor(true) : root.label) : "")
     active: !!root.director && root.director.goalFlash
-    tooltipText: (!root.showText && root.label ? root.label + "\n" : "")
+    tooltipText: ((!root.showText || root.tight) && root.label ? root.label + "\n" : "")
       + catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
     onPressed: function(mouseButton) {
       if (root.popupOpen) root.popupOpen = false
@@ -145,12 +152,13 @@ BarWidget {
     bar: root.bar
     owner: root
     open: root.popupOpen
-    contentWidth: popup.fittedContentWidth(Style.space(420))
-    contentHeight: popup.fittedContentHeight(tabs.height + Style.space(16) + page.contentHeight)
+    padding: Style.spacing.popupPadding + Style.space(10)
+    contentWidth: popup.fittedContentWidth(Style.space(490))
+    contentHeight: popup.fittedContentHeight(tabs.height + Style.space(20) + page.contentHeight)
 
     Column {
       anchors.fill: parent
-      spacing: Style.space(16)
+      spacing: Style.space(20)
 
       ButtonGroup {
         id: tabs
@@ -172,6 +180,9 @@ BarWidget {
         clip: true
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
+        // Switching something off can leave it scrolled past its new end.
+        onContentHeightChanged: if (contentY > 0) contentY = Math.max(0, Math.min(contentY, contentHeight - height))
+        WheelScroll { flickable: page }
 
         GamesTab {
           id: games
@@ -189,12 +200,25 @@ BarWidget {
           width: page.width - page.ring
           strings: catalog
           feed: root.feed
+          page: page
           maxScale: root.service ? root.service.maxScale : 3
           onChanged: function(values) { root.saveSettings(values) }
           onSizing: function(scale) { if (root.service) root.service.previewSize(scale) }
           onSized: if (root.service) root.service.endPreview()
         }
       }
+    }
+
+    // Where in the page this is, out in the padding.
+    Rectangle {
+      visible: page.interactive
+      anchors.right: parent.right
+      anchors.rightMargin: -Style.space(15)
+      y: page.y + page.visibleArea.yPosition * page.height
+      width: Style.space(4)
+      height: page.visibleArea.heightRatio * page.height
+      radius: width / 2
+      color: Util.alpha(Commons.Color.popups.text, 0.35)
     }
   }
 }

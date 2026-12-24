@@ -62,7 +62,7 @@ Item {
   // The size slider: seen on the scorebug as it moves, saved when let go.
   readonly property real maxScale: Math.max(1, Math.min(3, Math.floor(win.maxUnit / win.mediumUnit * 10) / 10))
   function previewSize(scale) {
-    win.dragUnit = win.mediumUnit * League.cleanScale(scale)
+    win.dragUnit = Math.min(win.maxUnit, win.mediumUnit * League.cleanScale(scale))
     conductor.preview(true)
   }
   function endPreview() {
@@ -123,7 +123,7 @@ Item {
     // Medium on this screen, following Omarchy's text size.
     readonly property real mediumUnit: Math.max(0.8, Math.min(1.2, room / 3000)) * Style.fontScale
     // As wide as the screen allows.
-    readonly property real maxUnit: Math.max(0.3, 0.96 * room * scorebug.unit / Math.max(1, scorebug.implicitWidth))
+    readonly property real maxUnit: 0.96 * room / scorebug.widest
     screen: {
       var want = league.config.monitor || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")
       var list = Quickshell.screens
@@ -169,7 +169,9 @@ Item {
     ScoreBug {
       id: scorebug
       strings: catalog
-      unit: win.dragging ? win.dragUnit : win.mediumUnit * League.sizeFactor(league.config)
+      // A size picked on a big screen still has to fit a small one.
+      unit: win.dragging ? win.dragUnit : Math.min(win.maxUnit, win.mediumUnit * League.sizeFactor(league.config))
+      room: win.screen ? win.screen.height * 0.92 : 100000
       sizing: conductor.sizing
       onResizeBegan: { win.dragFrom = unit; win.dragUnit = unit; conductor.sizingBusy(true) }
       onSizingToggled: conductor.toggleSizing()

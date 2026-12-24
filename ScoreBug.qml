@@ -16,6 +16,8 @@ Item {
   property real clockSeconds: 0
   property real ppSeconds: -1
   property real unit: 1                 // 1 = 52px tall
+  readonly property real widest: 680    // never wider than this many units
+  property real room: 100000            // height it may take, panels and all
   property var strings: null
   property var records: ({})
   property bool trayOpen: false         // the goals-and-penalties list
@@ -626,6 +628,12 @@ Item {
     }
   }
 
+  // Rows a panel has room for on this screen, ten at most.
+  function rowsFor(count, row, gap) {
+    var free = bug.room - h - (tab.shown ? tab.height : 0) - tray.gap - 2 * Math.round(8 * u)
+    return Math.min(count, 10, Math.max(2, Math.floor((free + gap) / (row + gap))))
+  }
+
   // The open panel's share of the click mask: nothing while both are closed.
   Item {
     id: panelHit
@@ -653,7 +661,8 @@ Item {
 
     ListView {
       id: listRows
-      readonly property int rows: Math.min(count, 10)
+      readonly property int rows: bug.rowsFor(count, Math.round(34 * u), spacing)
+      readonly property bool scrolls: count > rows
       x: Math.round(8 * u); y: Math.round(8 * u)
       width: list.width - 2 * x
       height: rows * Math.round(34 * u) + Math.max(0, rows - 1) * spacing
@@ -663,7 +672,7 @@ Item {
       model: bug.board
       delegate: MiniBug {
         required property var modelData
-        width: listRows.width
+        width: listRows.width - (listRows.scrolls ? Math.round(12 * u) : 0)
         unit: bug.u
         entry: modelData
         strings: bug.strings
@@ -673,6 +682,7 @@ Item {
         onClicked: bug.picked(modelData.id)
       }
     }
+    ScrollMark { view: listRows; visible: listRows.scrolls }
   }
 
   // ---- Event tray: goals and power-play penalties, both teams -----------
@@ -704,12 +714,12 @@ Item {
       onClicked: bug.clicked()
     }
 
-    // Ten rows tall at most; the mouse wheel scrolls the rest.
+    // Ten rows tall at most, fewer on a small screen; the mouse wheel scrolls the rest.
     ListView {
       id: trayList
       readonly property real rowH: Math.round(26 * u)
-      readonly property int rows: Math.min(count, 10)
-      readonly property bool scrolls: count > 10
+      readonly property int rows: bug.rowsFor(count, rowH, spacing)
+      readonly property bool scrolls: count > rows
       x: tray.pad; y: Math.round(8 * u)
       width: tray.width - 2 * tray.pad
       height: rows === 0 ? rowH : rows * rowH + (rows - 1) * spacing
@@ -733,19 +743,21 @@ Item {
       verticalAlignment: Text.AlignVCenter
       text: bug.t("noEvents"); color: "#9A9A9A"; size: 20; bold: false
     }
-    // Scroll indicator.
-    Rectangle {
-      visible: trayList.scrolls
-      x: trayList.x + trayList.width - width
-      y: trayList.y + trayList.visibleArea.yPosition * trayList.height
-      width: Math.max(2, Math.round(4 * u))
-      height: trayList.visibleArea.heightRatio * trayList.height
-      radius: width / 2
-      color: "#6A6A6A"
-    }
+    ScrollMark { view: trayList; visible: trayList.scrolls }
   }
 
   // ---- Pieces -----------------------------------------------------------
+
+  // Where in a panel's list this is.
+  component ScrollMark: Rectangle {
+    required property ListView view
+    x: view.x + view.width - width
+    y: view.y + view.visibleArea.yPosition * view.height
+    width: Math.max(2, Math.round(4 * bug.u))
+    height: view.visibleArea.heightRatio * view.height
+    radius: width / 2
+    color: "#6A6A6A"
+  }
 
   // One line of the tray, as a borderless table:
   //   Period  Time  Team  #  Player  Event  Min

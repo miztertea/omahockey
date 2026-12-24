@@ -20,8 +20,10 @@ Column {
 
   readonly property var config: feed ? feed.config : League.readSettings(null)
   property real maxScale: 3
+  // What it scrolls in.
+  property Flickable page: null
 
-  spacing: Style.space(18)
+  spacing: Style.space(22)
 
   Section {
     title: root.strings.t("settings.teams")
@@ -153,6 +155,12 @@ Column {
           // Saved first, so it doesn't jump back in between.
           onReleased: function(v) { root.changed({ size: "custom", scale: snapped(v) }); root.sized() }
         }
+        // The wheel is for the page when that scrolls: passing over the
+        // slider on the way down shouldn't change the size.
+        Item {
+          anchors.fill: slider
+          WheelScroll { flickable: root.page; enabled: !!root.page && root.page.interactive }
+        }
         Label {
           id: percent
           anchors.right: parent.right
@@ -213,7 +221,7 @@ Column {
     property string title: ""
     property string about: ""
     width: root.width
-    spacing: Style.space(10)
+    spacing: Style.space(12)
     Column {
       width: parent.width
       spacing: Style.space(4)
