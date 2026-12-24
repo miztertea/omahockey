@@ -21,6 +21,8 @@ eq(lists({ teams: ["CAR", "BOS"], favorites: ["BOS", "TOR"], autoRefresh: false 
 eq(L.readSettings({ teams: ["CAR"], favorites: [] }).favorites, [])
 const cfg = L.readSettings({ size: "huge", monitor: "<b>", showGoals: false })
 eq([cfg.size, cfg.monitor, cfg.showGoals, cfg.showAtPuckDrop], ["medium", "", false, true])
+eq(["faceoff", "nope", "constructor", null].map(v => L.readSettings({ style: v }).style), ["faceoff", "barnburner", "barnburner", "barnburner"])
+Object.values(L.STYLES).forEach(f => assert.ok(fs.existsSync(path.join(__dirname, "..", "bugs", f + ".qml")), f))
 eq(["live", "never", "<b>", null].map(v => L.readSettings({ barText: v }).barText), ["live", "never", "always", "always"])
 eq([undefined, null, "x", -1, 0.1, 9, "1.234"].map(L.cleanScale), [1, 1, 1, 1, 0.5, 3, 1.23])
 eq([{}, { size: "large" }, { size: "custom", scale: 1.6 }, { size: "large", scale: 2 }].map(s => L.sizeFactor(L.readSettings(s))), [1, 1.25, 1.6, 1.25])

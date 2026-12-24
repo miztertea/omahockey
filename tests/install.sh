@@ -6,7 +6,7 @@ src=$(cd "$(dirname "$0")/.." && pwd)
 dst=$HOME/.config/omarchy/plugins/miztertea.omahockey
 omarchy plugin validate "$src"
 mkdir -p "$dst"
-cp -r "$src"/*.qml "$src"/*.js "$src"/manifest.json "$src"/i18n "$src"/scripts "$dst"/
+cp -r "$src"/*.qml "$src"/*.js "$src"/manifest.json "$src"/bugs "$src"/card "$src"/i18n "$src"/scripts "$dst"/
 since=$(date '+%Y-%m-%d %H:%M:%S')
 omarchy restart shell
 

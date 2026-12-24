@@ -39,7 +39,7 @@ BarWidget {
       if (here && screen && here.name !== screen) return
       if (root.popupOpen) { root.close(); return }
       root.openCard()
-      if (tab === "schedule" || tab === "settings") root.tab = tab
+      if (/^(schedule|scorebug|settings)$/.test(tab)) root.tab = tab
     }
   }
 
@@ -164,7 +164,7 @@ BarWidget {
         id: tabs
         foreground: Commons.Color.popups.text
         background: Commons.Color.popups.background
-        options: [{ value: "schedule", label: catalog.t("tab.schedule") }, { value: "settings", label: catalog.t("tab.settings") }]
+        options: [{ value: "schedule", label: catalog.t("tab.schedule") }, { value: "scorebug", label: catalog.t("tab.scorebug") }, { value: "settings", label: catalog.t("tab.settings") }]
         value: root.tab
         onChanged: function(value) { root.tab = value; page.contentY = 0 }
       }
@@ -176,7 +176,8 @@ BarWidget {
         readonly property real ring: Style.space(8)
         width: parent.width + ring
         height: parent.height - tabs.height - parent.spacing
-        contentHeight: root.tab === "schedule" ? games.implicitHeight : options.implicitHeight
+        contentHeight: root.tab === "schedule" ? games.implicitHeight
+          : root.tab === "scorebug" ? (looks.item ? looks.item.implicitHeight : 0) : options.implicitHeight
         clip: true
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -200,11 +201,23 @@ BarWidget {
           width: page.width - page.ring
           strings: catalog
           feed: root.feed
-          page: page
-          maxScale: root.service ? root.service.maxScale : 3
           onChanged: function(values) { root.saveSettings(values) }
-          onSizing: function(scale) { if (root.service) root.service.previewSize(scale) }
-          onSized: if (root.service) root.service.endPreview()
+        }
+        // Six scorebugs to draw: only while they're looked at.
+        Loader {
+          id: looks
+          readonly property Flickable scroller: page
+          active: root.tab === "scorebug" && popup.visible
+          width: page.width - page.ring
+          sourceComponent: BugTab {
+            strings: catalog
+            feed: root.feed
+            page: looks.scroller
+            maxScale: root.service ? root.service.maxScale : 3
+            onChanged: function(values) { root.saveSettings(values) }
+            onSizing: function(scale) { if (root.service) root.service.previewSize(scale) }
+            onSized: if (root.service) root.service.endPreview()
+          }
         }
       }
     }

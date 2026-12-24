@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Ui
+import "card"
 import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
@@ -122,18 +123,5 @@ Column {
       text: parent.abbrev
       font.bold: root.teams.indexOf(parent.abbrev) >= 0
     }
-  }
-
-  component Heading: PanelSectionHeader {
-    foreground: Commons.Color.popups.text
-    color: Commons.Color.accent
-    fontSize: Style.font.body
-  }
-
-  component Label: Text {
-    textFormat: Text.PlainText
-    color: Commons.Color.popups.text
-    font.family: Style.font.family
-    font.pixelSize: Style.font.body
   }
 }

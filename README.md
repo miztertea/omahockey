@@ -8,6 +8,8 @@ broadcast-style scorebug that floats over whatever you're doing.
 - **The scorebug**: score, period, clock and shots, with tabs for power plays,
   delayed penalties and empty nets, shootout attempts, and a list of the
   game's goals and penalties.
+- **Six designs** to pick from: Barn Burner, Top Shelf, Face-Off, Fresh Sheet,
+  Five-Hole and Bar Down.
 - **As many teams as you like**: when several play at once, the top one in your
   list is shown. A button on the scorebug lists the rest as mini scorebugs;
   click one to switch.
@@ -34,7 +36,7 @@ NHL.
 | | |
 |---|---|
 | Left click the bar | Show or hide the scorebug |
-| Right click the bar | Schedule and settings |
+| Right click the bar | Schedule, scorebug designs and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Resize it: drag either end, then click the middle |
@@ -52,14 +54,14 @@ For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
 ```
 
-Other commands: `tray`, `list`, `resize`, `card schedule`, `card settings`, `refresh`,
+Other commands: `tray`, `list`, `resize`, `card schedule`, `card scorebug`, `card settings`, `refresh`,
 `state`, and `demo <name>` to see any situation without waiting for it
 (`demo list`, `demo pp`, `demo win`; `demo off` to stop). `notify <kind>` sends
 a sample notification: `soon`, `start`, `goal`, `against` or `final`.
 
 ## Settings
 
-All in the card's Settings tab. They're kept in the widget's entry in
+All in the card's Scorebug and Settings tabs. They're kept in the widget's entry in
 `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 
 | Key | Default | |
@@ -77,6 +79,7 @@ All in the card's Settings tab. They're kept in the widget's entry in
 | `notifyFinal` | `true` | Final score |
 | `autoRefresh` | `true` | Update in the background |
 | `barText` | `always` | Beside the puck in the bar: the score or next game `always`, only while a game is on (`live`), or `never` |
+| `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
@@ -113,8 +116,16 @@ Needs `node` and `quickshell` for the tests, nothing beyond Omarchy to run.
 node tests/model.test.js    # parsing the feeds
 node tests/league.test.js   # teams, schedule, picking a game, cache
 node tests/feed.test.js     # the real thing against a pretend NHL
+sh tests/looks.sh out.png    # every scorebug design in every situation
 sh tests/install.sh         # copy into the running shell and restart it
 ```
+
+### Adding a scorebug design
+
+A design is one file in `bugs/`, built on `Look.qml` from the pieces beside it.
+The banners, tabs, lists, clicks and resizing come with it. Add it to `STYLES`
+in `League.js` and name it in `i18n/en.json` (`bug.<id>` and `bugAbout.<id>`),
+then run `tests/looks.sh` to see it in every situation.
 
 ## License
 

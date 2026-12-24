@@ -172,6 +172,7 @@ Item {
       // A size picked on a big screen still has to fit a small one.
       unit: win.dragging ? win.dragUnit : Math.min(win.maxUnit, win.mediumUnit * League.sizeFactor(league.config))
       room: win.screen ? win.screen.height * 0.92 : 100000
+      look: league.config.style
       sizing: conductor.sizing
       onResizeBegan: { win.dragFrom = unit; win.dragUnit = unit; conductor.sizingBusy(true) }
       onSizingToggled: conductor.toggleSizing()

@@ -3,6 +3,7 @@ import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
 import "League.js" as League
+import "bugs"
 
 // The broadcast scorebug. It draws whatever `game` holds (a parsed landing
 // from Model.parseLanding) or, in "next" mode, the upcoming matchup. It does
@@ -48,7 +49,13 @@ Item {
   readonly property Item trayHitItem: panelHit
 
   readonly property real u: unit
-  readonly property real h: Math.round(52 * u)
+  // The design in use, and how tall it is.
+  property string look: "barnburner"
+  readonly property var shape: strip.item
+  readonly property real h: strip.height
+  // A picture of itself: no lists, no clicks.
+  property bool still: false
+  readonly property bool listHover: listMouse.containsMouse
   // Type and inner heights were drawn for a 72px strip; scale them to fit.
   readonly property real fu: u * 0.74
   readonly property bool nextMode: mode === "next" && !!nextGame
@@ -75,11 +82,14 @@ Item {
   readonly property color gold: "#F5C542"
 
   readonly property bool hasList: board.length > 1
-  // The strip ends in the button when there is one, else in the home logo.
-  readonly property real endRadius: hasList ? 0 : Math.round(8 * u)
+  // The lists need their room, however narrow the strip.
+  readonly property real trayW: still ? 0 : Math.max(strip.width, Math.round(620 * u))
+  readonly property real listW: Math.max(strip.width, Math.round(440 * u))
+  // Down to the end of the strip, or of the tab under it.
+  readonly property real foot: tab.shown && shape ? Math.max(h, shape.tabY + tab.height) : h
 
-  implicitWidth: strip.width
-  implicitHeight: h + (tab.shown ? tab.height : 0)
+  implicitWidth: Math.max(strip.width, trayW)
+  implicitHeight: foot
     + Math.max(tray.visible ? tray.gap + tray.height : 0, list.visible ? tray.gap + list.height : 0)
 
   readonly property var events: !nextMode && game && Array.isArray(game.events) ? game.events : []
@@ -119,6 +129,10 @@ Item {
     return periodName()
   }
 
+  // For designs without room for the long one.
+  readonly property string shortPeriod: shootout ? t("period.so")
+    : intermission ? t("intermission").arg(periodName()) : periodLabel
+
   readonly property string clockLabel: {
     if (nextMode) {
       var loc = Qt.locale(Commons.I18n.formatLocale)
@@ -151,6 +165,9 @@ Item {
   // ---- Win celebration --------------------------------------------------
 
   property string winSide: ""
+  readonly property bool winOn: winAnim.running
+  property real winReveal: 0
+  property real winPulse: 1
   property bool winPending: false
   // At the final horn of a win. An overtime winner's GOAL! plays out
   // first, then this.
@@ -163,8 +180,9 @@ Item {
     winPending = false
     winAnim.restart()
     shine.sweep()
-    var mine = winSide === "home" ? homeScore : awayScore
-    var other = winSide === "home" ? awayScore : homeScore
+    if (!shape) return
+    var mine = winSide === "home" ? shape.homeScore : shape.awayScore
+    var other = winSide === "home" ? shape.awayScore : shape.homeScore
     mine.startGlow(90000)
     other.fadeGlow()
   }
@@ -180,6 +198,9 @@ Item {
   // ---- Goal celebration -------------------------------------------------
 
   property string goalSide: ""
+  readonly property bool goalOn: goalAnim.running
+  property real goalReveal: 0
+  property real goalPulse: 1
   property bool goalBig: false
   function celebrate(side, big, both) {
     goalSide = side
@@ -189,9 +210,9 @@ Item {
     // The scoring side's score keeps a slow gold pulse for a while after.
     // Gold marks the latest goal: the other side's glow fades, unless both
     // scored between the same two polls.
-    var mine = side === "home" ? homeScore : (side === "away" ? awayScore : null)
-    var other = side === "home" ? awayScore : (side === "away" ? homeScore : null)
-    if (!mine) return
+    if (!shape || (side !== "home" && side !== "away")) return
+    var mine = side === "home" ? shape.homeScore : shape.awayScore
+    var other = side === "home" ? shape.awayScore : shape.homeScore
     mine.startGlow()
     if (both) other.startGlow()
     else other.fadeGlow()
@@ -199,174 +220,20 @@ Item {
 
   // ---- The strip --------------------------------------------------------
 
-  Row {
+  // The chosen design. See bugs/Look.qml.
+  Loader {
     id: strip
-    height: bug.h
-    spacing: 0
-
-    // Away logo
-    Rectangle {
-      id: awayLogoBox
-      width: Math.round(bug.h * 1.3); height: bug.h
-      clip: true
-      topLeftRadius: Math.round(8 * u); bottomLeftRadius: Math.round(8 * u)
-      color: Qt.darker(bug.awayColors.p, 1.45)
-      TeamLogo { anchors.centerIn: parent; abbrev: bug.awayAbbrev }
-    }
-    // Away name
-    Rectangle {
-      id: awayName
-      width: Math.round(118 * u); height: bug.h
-      color: bug.awayColors.p
-      TeamName { anchors.centerIn: parent; abbrev: bug.awayAbbrev; record: bug.awayRecord; fill: bug.awayColors.p }
-    }
-    // Away score
-    ScoreBox {
-      id: awayScore
-      side: "away"
-      visible: !bug.nextMode
-      value: bug.game ? bug.game.away.score : 0
-      gameId: bug.game ? bug.game.id : ""
-      accent: bug.awayColors.a
-      flashing: goalAnim.running && bug.goalSide === "away"
-    }
-    // Center: period and clock on top, shots underneath. In "next" mode it
-    // holds the date and the puck-drop time.
-    Rectangle {
-      id: centerSeg
-      width: Math.max(Math.round(124 * u), centerCol.width + Math.round(20 * u))
-      height: bug.h
-      color: bug.dark
-      Behavior on width {
-        NumberAnimation { duration: Style.duration(200); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut }
-      }
-      Column {
-        id: centerCol
-        anchors.centerIn: parent
-        spacing: Math.round(3 * u)
-        Row {
-          anchors.horizontalCenter: parent.horizontalCenter
-          spacing: Math.round(6 * u)
-          BugText {
-            id: periodText
-            visible: text !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            text: bug.periodLabel; color: "#FFFFFF"; size: 27
-          }
-          Rectangle {
-            id: clockBox
-            visible: bug.clockLabel !== ""
-            anchors.verticalCenter: parent.verticalCenter
-            // Sized for "00:00" so the box doesn't twitch as digits change.
-            width: Math.max(clockText.width, clockMetrics.width) + Math.round(14 * u)
-            height: Math.round(22 * u)
-            radius: Math.round(3 * u)
-            color: bug.paper
-            TextMetrics { id: clockMetrics; font: clockText.font; text: "00:00" }
-            // Centered on the ink of the digits, not the line box: the line
-            // box leaves room for descenders, which sat the time high.
-            BugText {
-              id: clockText
-              anchors.horizontalCenter: parent.horizontalCenter
-              y: Math.round(parent.height / 2 - baselineOffset
-                - (clockMetrics.tightBoundingRect.y + clockMetrics.tightBoundingRect.height / 2))
-              text: bug.clockLabel; color: bug.ink; size: 27
-            }
-          }
-        }
-        // Same height as the shot tabs, so the top line doesn't move.
-        Item {
-          visible: bug.intermission
-          anchors.horizontalCenter: parent.horizontalCenter
-          width: intText.width; height: Math.round(19 * u)
-          BugText {
-            id: intText
-            anchors.centerIn: parent
-            text: bug.t("intermissionLong"); color: "#E8E8E8"; size: 17
-            font.letterSpacing: Math.round(1.5 * u)
-          }
-        }
-        // Shootout: one dot per attempt, gold for a goal; the first three
-        // rounds show as dim slots until they're taken.
-        Row {
-          visible: bug.shootout
-          anchors.horizontalCenter: parent.horizontalCenter
-          height: Math.round(19 * u)
-          spacing: Math.round(10 * u)
-          SoDots { anchors.verticalCenter: parent.verticalCenter; attempts: bug.soAway }
-          SoDots { anchors.verticalCenter: parent.verticalCenter; attempts: bug.soHome }
-        }
-        Row {
-          visible: !bug.nextMode && !bug.intermission && !bug.shootout
-          anchors.horizontalCenter: parent.horizontalCenter
-          spacing: Math.round(5 * u)
-          ShotTab { value: bug.game ? bug.game.away.sog : 0; fill: bug.awayColors.a }
-          BugText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: bug.t("shots"); color: "#BDBDBD"; size: 13; bold: false
-          }
-          ShotTab { value: bug.game ? bug.game.home.sog : 0; fill: bug.homeColors.a }
-        }
-      }
-    }
-    ScoreBox {
-      id: homeScore
-      side: "home"
-      visible: !bug.nextMode
-      value: bug.game ? bug.game.home.score : 0
-      gameId: bug.game ? bug.game.id : ""
-      accent: bug.homeColors.a
-      flashing: goalAnim.running && bug.goalSide === "home"
-    }
-    Rectangle {
-      id: homeName
-      width: Math.round(118 * u); height: bug.h
-      color: bug.homeColors.p
-      TeamName { anchors.centerIn: parent; abbrev: bug.homeAbbrev; record: bug.homeRecord; fill: bug.homeColors.p }
-    }
-    Rectangle {
-      id: homeLogoBox
-      width: Math.round(bug.h * 1.3); height: bug.h
-      clip: true
-      topRightRadius: bug.endRadius; bottomRightRadius: bug.endRadius
-      color: Qt.darker(bug.homeColors.p, 1.45)
-      TeamLogo { anchors.centerIn: parent; abbrev: bug.homeAbbrev }
-    }
-    // The other games
-    Rectangle {
-      id: listButton
-      visible: bug.hasList
-      width: Math.round(40 * u); height: bug.h
-      topRightRadius: Math.round(8 * u); bottomRightRadius: Math.round(8 * u)
-      color: listMouse.containsMouse || bug.listOpen ? "#2C2C2C" : bug.dark
-      Column {
-        anchors.centerIn: parent
-        spacing: 0
-        BugText {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: String(bug.board.length); size: 24
-          color: bug.listAlert ? bug.gold : "#FFFFFF"
-        }
-        BugText {
-          anchors.horizontalCenter: parent.horizontalCenter
-          text: bug.listOpen ? "\u{F0143}" : "\u{F0140}"; size: 24
-          color: bug.listAlert ? bug.gold : "#BDBDBD"
-        }
-      }
-      SequentialAnimation on opacity {
-        running: bug.listAlert && bug.hasList
-        loops: 6
-        alwaysRunToEnd: true
-        NumberAnimation { to: 0.45; duration: Style.duration(280); easing.type: Easing.InOutSine }
-        NumberAnimation { to: 1; duration: Style.duration(280); easing.type: Easing.InOutSine }
-      }
-    }
+    x: Math.round((bug.width - width) / 2)
+    function load() { setSource("bugs/" + League.STYLES[bug.look] + ".qml", { bug: bug }) }
+    Component.onCompleted: load()
+    onLoaded: { bug.winPending = false; goalAnim.stop(); winAnim.stop(); sweepAnim.stop() }
   }
+  onLookChanged: strip.load()
 
   // A light sweep across the whole strip for a big goal.
   Item {
     id: shine
-    x: strip.x; y: strip.y; width: strip.width; height: strip.height
+    x: strip.x; y: bug.shape ? bug.shape.bodyY : 0; width: strip.width; height: bug.shape ? bug.shape.bodyH : 0
     clip: true
     property real pos: -0.3
     function sweep() { sweepAnim.restart() }
@@ -390,95 +257,20 @@ Item {
     }
   }
 
-  // GOAL! covering the scoring team's logo and name.
-  Item {
-    id: goalCover
-    readonly property bool homeSide: bug.goalSide === "home"
-    x: homeSide ? homeName.x : awayLogoBox.x
-    width: homeSide ? homeName.width + homeLogoBox.width : awayLogoBox.width + awayName.width
-    height: bug.h
-    clip: true
-    visible: goalAnim.running
-    property real reveal: 0
-    property real pulse: 1
-    Rectangle {
-      width: parent.width; height: parent.height
-      x: (goalCover.homeSide ? -1 : 1) * (1 - goalCover.reveal) * width
-      color: bug.goalSide === "home" ? bug.homeColors.a : bug.awayColors.a
-      topLeftRadius: goalCover.homeSide ? 0 : Math.round(8 * u)
-      bottomLeftRadius: topLeftRadius
-      topRightRadius: goalCover.homeSide ? bug.endRadius : 0
-      bottomRightRadius: topRightRadius
-      Rectangle {
-        anchors.fill: parent
-        anchors.margins: Math.round(4 * u)
-        color: "transparent"
-        border.color: "#FFFFFF"; border.width: Math.max(2, Math.round(3 * u))
-        radius: Math.round(3 * u)
-        opacity: 0.85
-      }
-      BugText {
-        anchors.centerIn: parent
-        text: bug.t("goal")
-        color: Model.textOn(bug.goalSide === "home" ? bug.homeColors.a : bug.awayColors.a)
-        size: 46
-        scale: goalCover.pulse
-      }
-    }
-  }
-
-  // The win banner over the winner's logo and name: its color, a gold frame.
-  Item {
-    id: winCover
-    readonly property bool homeSide: bug.winSide === "home"
-    readonly property color fill: homeSide ? bug.homeColors.p : bug.awayColors.p
-    x: homeSide ? homeName.x : awayLogoBox.x
-    width: homeSide ? homeName.width + homeLogoBox.width : awayLogoBox.width + awayName.width
-    height: bug.h
-    clip: true
-    visible: winAnim.running
-    property real reveal: 0
-    property real pulse: 1
-    Rectangle {
-      width: parent.width; height: parent.height
-      x: (winCover.homeSide ? -1 : 1) * (1 - winCover.reveal) * width
-      color: winCover.fill
-      topLeftRadius: winCover.homeSide ? 0 : Math.round(8 * u)
-      bottomLeftRadius: topLeftRadius
-      topRightRadius: winCover.homeSide ? bug.endRadius : 0
-      bottomRightRadius: topRightRadius
-      Rectangle {
-        anchors.fill: parent
-        anchors.margins: Math.round(4 * u)
-        color: "transparent"
-        border.color: bug.gold; border.width: Math.max(2, Math.round(3 * u))
-        radius: Math.round(3 * u)
-      }
-      BugText {
-        id: winText
-        anchors.centerIn: parent
-        text: bug.winText
-        color: Model.textOn(String(winCover.fill))
-        size: 40
-        scale: Math.min(1, (parent.width - Math.round(26 * u)) / Math.max(1, implicitWidth)) * winCover.pulse
-      }
-    }
-  }
-
   SequentialAnimation {
     id: winAnim
     NumberAnimation {
-      target: winCover; property: "reveal"; from: 0; to: 1
+      target: bug; property: "winReveal"; from: 0; to: 1
       duration: Style.duration(300); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut
     }
     SequentialAnimation {
       loops: 3
-      NumberAnimation { target: winCover; property: "pulse"; from: 1; to: 1.08; duration: Style.duration(420); easing.type: Easing.InOutSine }
-      NumberAnimation { target: winCover; property: "pulse"; from: 1.08; to: 1; duration: Style.duration(420); easing.type: Easing.InOutSine }
+      NumberAnimation { target: bug; property: "winPulse"; from: 1; to: 1.08; duration: Style.duration(420); easing.type: Easing.InOutSine }
+      NumberAnimation { target: bug; property: "winPulse"; from: 1.08; to: 1; duration: Style.duration(420); easing.type: Easing.InOutSine }
     }
     PauseAnimation { duration: 6000 }
     NumberAnimation {
-      target: winCover; property: "reveal"; from: 1; to: 0
+      target: bug; property: "winReveal"; from: 1; to: 0
       duration: Style.duration(220); easing.type: Easing.OutCubic
     }
   }
@@ -486,17 +278,17 @@ Item {
   SequentialAnimation {
     id: goalAnim
     NumberAnimation {
-      target: goalCover; property: "reveal"; from: 0; to: 1
+      target: bug; property: "goalReveal"; from: 0; to: 1
       duration: Style.duration(240); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut
     }
     SequentialAnimation {
       loops: bug.goalBig ? 4 : 2
-      NumberAnimation { target: goalCover; property: "pulse"; from: 1; to: 1.12; duration: Style.duration(260); easing.type: Easing.OutCubic }
-      NumberAnimation { target: goalCover; property: "pulse"; from: 1.12; to: 1; duration: Style.duration(260); easing.type: Easing.OutCubic }
+      NumberAnimation { target: bug; property: "goalPulse"; from: 1; to: 1.12; duration: Style.duration(260); easing.type: Easing.OutCubic }
+      NumberAnimation { target: bug; property: "goalPulse"; from: 1.12; to: 1; duration: Style.duration(260); easing.type: Easing.OutCubic }
     }
     PauseAnimation { duration: bug.goalBig ? 1400 : 500 }
     NumberAnimation {
-      target: goalCover; property: "reveal"; from: 1; to: 0
+      target: bug; property: "goalReveal"; from: 1; to: 0
       duration: Style.duration(160); easing.type: Easing.OutCubic
     }
   }
@@ -504,6 +296,7 @@ Item {
   // Power play / empty net tab that drops from under the team with the edge.
   Rectangle {
     id: tab
+    readonly property var owner: bug
     readonly property bool shown: bug.tabLabel !== ""
     readonly property string side: bug.situation ? bug.situation.side : ""
     property string label: ""
@@ -511,14 +304,15 @@ Item {
     Connections { target: bug; function onTabLabelChanged() { if (bug.tabLabel !== "") tab.label = bug.tabLabel } }
 
     z: -1
-    width: side === "home" ? homeName.width + homeLogoBox.width
-      : side === "away" ? awayLogoBox.width + awayName.width
-      : tabText.implicitWidth + Math.round(28 * u)
+    readonly property var on: bug.shape
+    readonly property real natural: tabText.implicitWidth + Math.round(28 * u)
+    readonly property real part: !on ? 0 : side === "home" ? on.homeW : side === "away" ? on.awayW : 0
+    width: !on ? 0 : part === 0 ? natural : on.tabGrows ? Math.max(part, Math.min(natural, strip.width)) : part
     height: Math.round(26 * u)
-    x: side === "home" ? homeName.x
-      : side === "away" ? awayLogoBox.x
-      : Math.round(centerSeg.x + (centerSeg.width - width) / 2)
-    y: shown ? bug.h : bug.h - height
+    // Grows in toward the middle.
+    x: strip.x + (!on ? 0 : side === "home" ? Math.max(0, on.homeX === on.awayX ? on.homeX : on.homeX + part - width)
+      : side === "away" ? on.awayX : Math.round(on.middle - width / 2))
+    y: !on ? 0 : shown ? on.tabY : on.tabY - height
     opacity: shown ? 1 : 0
     color: bug.ppColor
     bottomLeftRadius: Math.round(6 * u); bottomRightRadius: Math.round(6 * u)
@@ -531,10 +325,10 @@ Item {
     }
     BugText {
       id: tabText
+      bug: tab.owner
       anchors.centerIn: parent
       text: tab.label; color: "#1A1A1A"; size: 24
-      // Shrink rather than spill past the team block.
-      scale: Math.min(1, (tab.width - Math.round(12 * u)) / Math.max(1, implicitWidth))
+      most: tab.width - Math.round(12 * u)
     }
   }
 
@@ -550,7 +344,7 @@ Item {
   }
   MouseArea {
     id: listMouse
-    x: listButton.x; y: strip.y; width: listButton.width; height: strip.height
+    x: strip.x + strip.width - width; y: strip.y; width: bug.shape ? bug.shape.listW : 0; height: strip.height
     z: 11
     enabled: bug.hasList
     visible: bug.hasList
@@ -567,11 +361,13 @@ Item {
   MouseArea {
     x: strip.x; y: strip.y; width: strip.width; height: strip.height
     z: 13
+    enabled: !bug.still
     acceptedButtons: Qt.RightButton
     onClicked: bug.sizingToggled()
   }
   Item {
     id: grips
+    readonly property var owner: bug
     x: strip.x; y: strip.y; width: strip.width; height: strip.height
     z: 12
     visible: bug.sizing
@@ -624,13 +420,13 @@ Item {
       width: hint.width + Math.round(20 * u); height: Math.round(24 * u)
       radius: Math.round(6 * u)
       color: bug.gold
-      BugText { id: hint; anchors.centerIn: parent; text: bug.t("resizeHint"); color: bug.ink; size: 19 }
+      BugText { id: hint; bug: grips.owner; anchors.centerIn: parent; text: bug.t("resizeHint"); color: bug.ink; size: 19 }
     }
   }
 
   // Rows a panel has room for on this screen, ten at most.
   function rowsFor(count, row, gap) {
-    var free = bug.room - h - (tab.shown ? tab.height : 0) - tray.gap - 2 * Math.round(8 * u)
+    var free = bug.room - foot - tray.gap - 2 * Math.round(8 * u)
     return Math.min(count, 10, Math.max(2, Math.floor((free + gap) / (row + gap))))
   }
 
@@ -650,7 +446,8 @@ Item {
     id: list
     readonly property bool shown: bug.listOpen && bug.hasList
     visible: opacity > 0
-    width: strip.width
+    x: Math.round((bug.width - width) / 2)
+    width: bug.listW
     height: listRows.height + 2 * Math.round(8 * u)
     y: tray.y + (tray.shown === shown ? 0 : shown ? Math.round(8 * u) : 0)
     opacity: shown ? 1 : 0
@@ -689,15 +486,17 @@ Item {
 
   Rectangle {
     id: tray
+    readonly property var owner: bug
     readonly property bool shown: bug.trayOpen && !bug.nextMode && !!bug.game
     readonly property real gap: Math.round(6 * u)
     readonly property real pad: Math.round(12 * u)
     visible: opacity > 0
-    width: strip.width
+    x: Math.round((bug.width - width) / 2)
+    width: bug.trayW
     height: trayList.height + 2 * Math.round(8 * u)
     // Opens at the top: the newest events.
     onShownChanged: if (shown) trayList.positionViewAtBeginning()
-    y: bug.h + (tab.shown ? tab.height : 0) + gap + (shown ? 0 : -Math.round(8 * u))
+    y: bug.foot + gap + (shown ? 0 : -Math.round(8 * u))
     opacity: shown ? 1 : 0
     radius: Math.round(8 * u)
     color: Qt.rgba(0.078, 0.078, 0.078, 0.97)
@@ -737,6 +536,7 @@ Item {
       }
     }
     BugText {
+      bug: tray.owner
       visible: bug.events.length === 0
       x: tray.pad; y: Math.round(8 * u)
       height: trayList.rowH
@@ -811,7 +611,7 @@ Item {
         color: row.colors.p
         border.color: Qt.lighter(row.colors.p, 1.6)
         border.width: Model.luminance(String(row.colors.p)) < 0.03 ? 1 : 0
-        BugText { anchors.centerIn: parent; text: row.ev.team || ""; color: Model.textOn(String(row.colors.p)); size: 17 }
+        BugText { bug: tray.owner; anchors.centerIn: parent; text: row.ev.team || ""; color: Model.textOn(String(row.colors.p)); size: 17 }
       }
       Cell {
         width: Math.round(34 * bug.u); horizontalAlignment: Text.AlignRight
@@ -839,6 +639,7 @@ Item {
           border.width: Math.max(1, Math.round(1.5 * bug.u))
           BugText {
             id: pillText
+            bug: tray.owner
             anchors.centerIn: parent
             text: (row.ev.mins || "") + " " + (row.ev.tag || "MIN")
             color: bug.ppColor; size: 16
@@ -859,189 +660,5 @@ Item {
     font.weight: bold ? Font.DemiBold : Font.Normal
     font.features: { "tnum": 1 }
     renderType: Text.QtRendering
-  }
-
-  component BugText: Text {
-    property real size: 40
-    property bool bold: true
-    textFormat: Text.PlainText
-    font.family: Style.font.family
-    font.pixelSize: Math.round(size * bug.fu)
-    font.weight: bold ? Font.DemiBold : Font.Normal
-    font.features: { "tnum": 1 }
-    renderType: Text.QtRendering
-  }
-
-  // NHL logo SVGs are 960x640 with the mark padded in the middle: draw the
-  // whole 3:2 canvas as tall as the strip so the mark itself fills the box,
-  // and rasterize at the window's pixel density (x2) so edges stay crisp.
-  component TeamLogo: Image {
-    property string abbrev: ""
-    height: bug.h * 0.98
-    width: Math.round(height * 1.5)
-    sourceSize.width: Math.round(width * 2)
-    sourceSize.height: Math.round(height * 2)
-    mipmap: true
-    fillMode: Image.PreserveAspectFit
-    asynchronous: true
-    cache: true
-    smooth: true
-    source: bug.logoFor(abbrev)
-    opacity: status === Image.Ready ? 1 : 0
-    Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
-  }
-
-  // Abbreviation with the season record (W-L-OT) tucked underneath.
-  component TeamName: Column {
-    property string abbrev: ""
-    property string record: ""
-    property color fill: "#333333"
-    spacing: Math.round(-3 * bug.u)
-    BugText {
-      anchors.horizontalCenter: parent.horizontalCenter
-      text: parent.abbrev
-      color: Model.textOn(String(parent.fill))
-      size: parent.record ? 38 : 44
-    }
-    BugText {
-      visible: parent.record !== ""
-      anchors.horizontalCenter: parent.horizontalCenter
-      text: parent.record
-      color: Model.textOn(String(parent.fill))
-      opacity: 0.85
-      size: 17
-      bold: false
-    }
-  }
-
-  component SoDots: Row {
-    property var attempts: []
-    spacing: Math.round(4 * bug.u)
-    Repeater {
-      // At least the three regulation rounds; the latest five after that.
-      model: Math.min(5, Math.max(3, attempts.length))
-      delegate: Rectangle {
-        required property int index
-        readonly property int at: Math.max(0, attempts.length - Math.min(5, Math.max(3, attempts.length))) + index
-        readonly property bool taken: at < attempts.length
-        readonly property bool scored: taken && attempts[at] === true
-        width: Math.round(11 * bug.u); height: width; radius: width / 2
-        color: scored ? bug.gold : "transparent"
-        border.width: scored ? 0 : Math.max(1, Math.round(1.5 * bug.u))
-        border.color: taken ? "#BDBDBD" : "#555555"
-      }
-    }
-  }
-
-  component ShotTab: Rectangle {
-    property int value: 0
-    property color fill: "#CE1126"
-    width: Math.max(Math.round(28 * bug.u), shotText.width + Math.round(8 * bug.u))
-    height: Math.round(19 * bug.u)
-    radius: Math.round(3 * bug.u)
-    color: fill
-    border.color: Qt.lighter(fill, 1.6)
-    border.width: Model.luminance(String(fill)) < 0.03 ? 1 : 0
-    BugText { id: shotText; anchors.centerIn: parent; text: String(parent.value); color: Model.textOn(String(parent.fill)); size: 21 }
-  }
-
-  component ScoreBox: Rectangle {
-    id: box
-    property int value: 0
-    property string gameId: ""
-    property string side: ""
-    property color accent: "#CE1126"
-    property bool flashing: false
-    property int shown: 0
-    property int previous: 0
-    property real roll: 1
-    width: Math.round(62 * bug.u); height: bug.h
-    clip: true
-    // 0 = paper white, 1 = gold.
-    property real glow: 0
-    color: flashing && flashTick.on ? accent
-      : Qt.rgba(bug.paper.r + (bug.gold.r - bug.paper.r) * glow,
-                bug.paper.g + (bug.gold.g - bug.paper.g) * glow,
-                bug.paper.b + (bug.gold.b - bug.paper.b) * glow, 1)
-
-    function startGlow(ms) {
-      glowFade.stop()
-      glowEnd.interval = ms || 30000
-      glowPulse.restart()
-      glowEnd.restart()
-    }
-    function fadeGlow() {
-      if (!glowPulse.running && glow === 0) return
-      glowPulse.stop(); glowEnd.stop()
-      glowFade.start()
-    }
-    function stopGlow() {
-      glowPulse.stop(); glowEnd.stop(); glowFade.stop()
-      glow = 0
-    }
-    SequentialAnimation {
-      id: glowPulse
-      loops: Animation.Infinite
-      NumberAnimation { target: box; property: "glow"; to: 1; duration: Style.duration(1200); easing.type: Easing.InOutSine }
-      NumberAnimation { target: box; property: "glow"; to: 0.2; duration: Style.duration(1200); easing.type: Easing.InOutSine }
-    }
-    Timer {
-      id: glowEnd
-      interval: 30000
-      onTriggered: { glowPulse.stop(); glowFade.start() }
-    }
-    NumberAnimation { id: glowFade; target: box; property: "glow"; to: 0; duration: Style.duration(900); easing.type: Easing.OutCubic }
-
-    // Another game on the strip isn't a goal. Which of gameId and value
-    // updates first isn't fixed, so go by the game itself.
-    property string lastGame: ""
-    function settle() {
-      if (!bug.game || bug.game.id === lastGame) return false
-      lastGame = bug.game.id
-      stopGlow()
-      rollAnim.stop()
-      shown = bug.game[side].score
-      roll = 1
-      return true
-    }
-    onGameIdChanged: settle()
-    onValueChanged: {
-      if (settle()) return
-      // A goal taken back on review: drop its glow.
-      if (value < shown) fadeGlow()
-      if (value === shown) return
-      previous = shown
-      shown = value
-      rollAnim.restart()
-    }
-    Component.onCompleted: settle()
-
-    Timer {
-      id: flashTick
-      property bool on: false
-      interval: 260; repeat: true
-      running: box.flashing
-      onRunningChanged: on = running
-      onTriggered: on = !on
-    }
-
-    BugText {
-      anchors.horizontalCenter: parent.horizontalCenter
-      y: (box.height - height) / 2 - box.roll * box.height
-      visible: box.roll < 1
-      text: String(box.previous); color: bug.ink; size: 50
-    }
-    BugText {
-      anchors.horizontalCenter: parent.horizontalCenter
-      y: (box.height - height) / 2 + (1 - box.roll) * box.height
-      text: String(box.shown)
-      color: box.flashing && flashTick.on ? Model.textOn(String(box.accent)) : bug.ink
-      size: 50
-    }
-    NumberAnimation {
-      id: rollAnim
-      target: box; property: "roll"; from: 0; to: 1
-      duration: Style.duration(260); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut
-    }
   }
 }

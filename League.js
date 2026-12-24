@@ -69,6 +69,13 @@ function cleanTeams(v) {
   return out
 }
 
+// The scorebug designs, in the order they're offered: the setting, and the
+// file in bugs/.
+var STYLES = {
+  barnburner: "BarnBurner", topshelf: "TopShelf", faceoff: "FaceOff",
+  freshsheet: "FreshSheet", fivehole: "FiveHole", bardown: "BarDown"
+}
+
 var SIZES = { small: 0.85, medium: 1, large: 1.25, custom: 1 }
 
 function cleanScale(v) {
@@ -93,6 +100,7 @@ function readSettings(raw) {
     showAtPuckDrop: s.showAtPuckDrop !== false,
     showGoals: s.showGoals !== false,
     celebrateWins: s.celebrateWins !== false,
+    style: STYLES.hasOwnProperty(String(s.style)) ? String(s.style) : "barnburner",
     // Desktop notifications, for favorites: all of them, then each kind.
     notifications: s.notifications === true,
     notifySoon: s.notifySoon !== false,
