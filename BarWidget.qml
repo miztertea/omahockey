@@ -4,6 +4,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
+import "League.js" as League
 
 // The score or the next game in the bar. Left click shows or hides the
 // scorebug, right click opens a card with the games and the settings.
@@ -76,7 +77,7 @@ BarWidget {
       - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000)
     var date = days === 0 ? catalog.t("today") : days === 1 ? catalog.t("tomorrow")
       : d.toLocaleDateString(loc, days < 7 ? "ddd" : "ddd MMM d")
-    return date + " " + (g.tbd ? catalog.t("tbd") : d.toLocaleTimeString(loc, Locale.ShortFormat))
+    return date + " " + (g.tbd ? catalog.t("tbd") : League.plainSpaces(d.toLocaleTimeString(loc, Locale.ShortFormat)))
   }
 
   // With one team it goes without saying which one.
@@ -108,6 +109,11 @@ BarWidget {
     return catalog.t("matchup").arg(m.away.abbrev).arg(m.home.abbrev) + " · " + catalog.t("pregame")
   }
 
+  readonly property bool gameOn: !!director && (director.demoActive || (!!feed && !!feed.current))
+  // Nobody to follow yet: always say so.
+  readonly property bool showText: !vertical && (previewText !== "" || !teams.length
+    || feed.config.barText === "always" || (feed.config.barText === "live" && gameOn))
+
   readonly property string label: {
     if (previewText !== "") return previewText
     if (!feed || !director) return ""
@@ -129,10 +135,11 @@ BarWidget {
     id: button
     anchors.fill: parent
     bar: root.bar
-    // A bar down the side has room for the puck; the rest is in its tooltip.
-    text: "\u{F0879}" + (root.label && !root.vertical ? "  " + root.label : "")
+    // With the puck alone, which is all a bar down the side has room for, the
+    // rest is in the tooltip.
+    text: "\u{F0879}" + (root.label && root.showText ? "  " + root.label : "")
     active: !!root.director && root.director.goalFlash
-    tooltipText: (root.vertical && root.teams.length && root.label ? root.label + "\n" : "")
+    tooltipText: (!root.showText && root.label ? root.label + "\n" : "")
       + catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
     onPressed: function(mouseButton) {
       if (root.popupOpen) root.popupOpen = false

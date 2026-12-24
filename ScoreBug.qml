@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
+import "League.js" as League
 
 // The broadcast scorebug. It draws whatever `game` holds (a parsed landing
 // from Model.parseLanding) or, in "next" mode, the upcoming matchup. It does
@@ -119,7 +120,7 @@ Item {
   readonly property string clockLabel: {
     if (nextMode) {
       var loc = Qt.locale(Commons.I18n.formatLocale)
-      return new Date(nextGame.start).toLocaleTimeString(loc, Locale.ShortFormat)
+      return League.plainSpaces(new Date(nextGame.start).toLocaleTimeString(loc, Locale.ShortFormat))
     }
     if (!game || shootout) return ""
     // FINAL, FINAL/OT, FINAL/2OT in the playoffs, FINAL/SO.
@@ -128,7 +129,7 @@ Item {
         ? t("finalExtra").arg(periodName()) : t("final")).toUpperCase()
     if (pregame) {
       if (!game.start) return ""
-      return new Date(game.start).toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)
+      return League.plainSpaces(new Date(game.start).toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat))
     }
     return Model.mmss(clockSeconds)
   }

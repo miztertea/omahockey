@@ -129,6 +129,12 @@ Column {
   Switch { label: root.strings.t("settings.background"); key: "autoRefresh" }
 
   Choice {
+    label: root.strings.t("settings.barText")
+    value: root.config.barText
+    options: ["always", "live", "never"].map(function(s) { return { value: s, label: root.strings.t("barText." + s) } })
+    onPicked: function(v) { root.changed({ barText: v }) }
+  }
+  Choice {
     label: root.config.size === "custom"
       ? root.strings.t("settings.sizeCustom").arg(Commons.I18n.formatNumber(Math.round(root.config.scale * 100)))
       : root.strings.t("settings.size")

@@ -36,6 +36,13 @@ NHL.
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Resize it: drag either end, then click the middle |
 
+To move it, drag it along the bar like any other widget, or name a section
+(`left`, `centerBegin`, `centerEnd`, `right` or `tray`):
+
+```bash
+omarchy bar move miztertea.omahockey --section right
+```
+
 For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 
 ```lua
@@ -59,6 +66,7 @@ All in the card's Settings tab. They're kept in the widget's entry in
 | `showGoals` | `true` | Pop up when a favorite scores |
 | `celebrateWins` | `true` | Celebrate a win; pops up for favorites |
 | `autoRefresh` | `true` | Update in the background |
+| `barText` | `always` | Beside the puck in the bar: the score or next game `always`, only while a game is on (`live`), or `never` |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. Resizing sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |

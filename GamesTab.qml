@@ -3,6 +3,7 @@ import qs.Ui
 import qs.Commons
 import qs.Commons as Commons
 import "Model.js" as Model
+import "League.js" as League
 
 // The card's first tab: tonight as mini scorebugs, then what's coming up.
 Column {
@@ -82,7 +83,7 @@ Column {
           anchors.verticalCenter: parent.verticalCenter
           opacity: 0.75
           text: row.modelData.tbd ? root.strings.t("tbd")
-            : new Date(row.modelData.start).toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)
+            : League.plainSpaces(new Date(row.modelData.start).toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat))
         }
       }
     }

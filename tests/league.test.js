@@ -21,6 +21,7 @@ eq(lists({ teams: ["CAR", "BOS"], favorites: ["BOS", "TOR"], autoRefresh: false 
 eq(L.readSettings({ teams: ["CAR"], favorites: [] }).favorites, [])
 const cfg = L.readSettings({ size: "huge", monitor: "<b>", showGoals: false })
 eq([cfg.size, cfg.monitor, cfg.showGoals, cfg.showAtPuckDrop], ["medium", "", false, true])
+eq(["live", "never", "<b>", null].map(v => L.readSettings({ barText: v }).barText), ["live", "never", "always", "always"])
 eq([undefined, null, "x", -1, 0.1, 9, "1.234"].map(L.cleanScale), [1, 1, 1, 1, 0.5, 3, 1.23])
 eq([{}, { size: "large" }, { size: "custom", scale: 1.6 }, { size: "large", scale: 2 }].map(s => L.sizeFactor(L.readSettings(s))), [1, 1.25, 1.6, 1.25])
 const C = (teams, favorites) => ({ teams, favorites })
@@ -33,6 +34,8 @@ eq(L.toggleFavorite(C(["BOS", "CAR"], ["BOS"]), "BOS"), C(["BOS", "CAR"], []))
 eq(L.moveUp(C(["BOS", "CAR"], ["BOS"]), "CAR"), C(["CAR", "BOS"], ["BOS"]))
 eq(L.moveUp(C(["BOS", "CAR"], []), "BOS"), C(["BOS", "CAR"], []))
 eq(["DET", "CAR", "STL", "VGK"].map(L.nickname), ["Red Wings", "Canes", "Blues", "Golden Knights"])
+
+assert.equal(L.plainSpaces("7:00\u202fPM"), "7:00 PM")
 
 // Schedule
 const raw = (id, away, home, hours, state, more) => Object.assign({ id, startTimeUTC: new Date(now + hours * H).toISOString(),

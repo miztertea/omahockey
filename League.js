@@ -42,6 +42,10 @@ function nickname(abbrev) {
   return two ? two[1] : t.name.split(" ").pop()
 }
 
+// Qt puts a narrow no-break space before AM and PM. Fonts that lack it borrow
+// one, and the whole line shifts.
+function plainSpaces(s) { return String(s).replace(/[\u202f\u2009\u00a0]/g, " ") }
+
 // ---- Settings ------------------------------------------------------------
 
 // A list, or "CAR, BOS" as typed after `omarchy bar set`: known teams only,
@@ -80,6 +84,9 @@ function readSettings(raw) {
     showAtPuckDrop: s.showAtPuckDrop !== false,
     showGoals: s.showGoals !== false,
     celebrateWins: s.celebrateWins !== false,
+    // The words beside the puck in the bar: always, only while a game is on,
+    // or never.
+    barText: /^(live|never)$/.test(String(s.barText || "")) ? String(s.barText) : "always",
     size: SIZES[s.size] ? String(s.size) : "medium",
     // How big "custom" is, next to medium.
     scale: cleanScale(s.scale),

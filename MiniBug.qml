@@ -64,7 +64,7 @@ Item {
     }
     if (entry.state === "PRE") return t("pregame")
     if (entry.tbd) return t("tbd")
-    return new Date(entry.start).toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)
+    return League.plainSpaces(new Date(entry.start).toLocaleTimeString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat))
   }
 
   Rectangle {
