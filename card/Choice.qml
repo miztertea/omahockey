@@ -26,7 +26,8 @@ Item {
     anchors.right: parent.right
     spacing: Style.space(4)
     foreground: Commons.Color.popups.text
-    background: Commons.Color.popups.background
+    // The hover color, unseen: from a solid one, the fade to it would flash.
+    background: Util.alpha(Style.hoverFillFor(foreground, accent), 0)
     options: choice.options
     value: choice.value
     onChanged: function(v) { choice.picked(v) }

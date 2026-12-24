@@ -290,7 +290,8 @@ BarWidget {
   component Tabs: ButtonGroup {
     property var names: []
     foreground: Commons.Color.popups.text
-    background: Commons.Color.popups.background
+    // The hover color, unseen: from a solid one, the fade to it would flash.
+    background: Util.alpha(Style.hoverFillFor(foreground, accent), 0)
     options: names.map(function(n) { return { value: n, label: catalog.t("tab." + n) } })
     value: root.tab
     onChanged: function(value) {
