@@ -1,0 +1,301 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "Model.js" as Model
+import "League.js" as League
+
+// Everything OmaHockey knows about the league, for the scorebug and the bar.
+//
+// Network, all from the NHL: the league schedule every 30 minutes, records
+// every 6 hours and after a tracked game ends, and logos once a month. While
+// a tracked game is on, its play-by-play every 10 seconds; when several are,
+// one scores request every 20 covers the others. Nothing is fetched until a
+// team is picked, or in the background when autoRefresh is off.
+//
+// The schedule, records and logos are kept in cacheDir, so there's something
+// to show at login before the network is up.
+Item {
+  id: root
+
+  property var settings: ({})
+  property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache")
+    + "/omarchy/miztertea.omahockey"
+  // Only the tests point these elsewhere.
+  property string api: Model.API
+  property string logoBase: Model.LOGO_BASE
+  property string protocols: "=https"
+  property int beat: 10000
+
+  readonly property var config: League.readSettings(settings)
+  readonly property string teamsKey: config.teams.join(",")
+
+  property var schedule: []
+  property var records: ({})
+  property var readings: ({})   // game id -> latest reading from either feed
+  property var logos: ({})
+  property string pinned: ""
+  property real now: Date.now()
+  property bool ready: false
+
+  readonly property var games: League.withReadings(schedule, readings)
+  readonly property var activeGames: League.active(games, config.teams, now)
+  readonly property var current: League.pick(activeGames, pinned)
+  readonly property string currentId: current ? current.id : ""
+  readonly property var nextGames: League.upcoming(games, config.teams, now, 20)
+  readonly property var finals: League.finals(games, config.teams, now)
+
+  // sides: "away", "home" or both. reading: the game after the goal.
+  signal goal(var reading, var sides)
+  signal finished(var reading)
+
+  function select(id) {
+    for (var i = 0; i < activeGames.length; i++)
+      if (activeGames[i].id === String(id)) { pinned = activeGames[i].id; return true }
+    return false
+  }
+
+  function logo(abbrev) {
+    var a = Model.cleanAbbrev(abbrev)
+    if (!a) return ""
+    return logos[a] ? "file://" + encodeURI(cacheDir) + "/logos/" + a + ".svg" : logoBase + a + "_dark.svg"
+  }
+
+  function refresh() {
+    if (!config.teams.length) return
+    now = Date.now()
+    fetchSchedule()
+    fetchRecords()
+    fetchGame()
+    fetchScores()
+  }
+
+  function curl(path) {
+    return ["curl", "-fsSL", "--compressed", "--proto", protocols, "--max-time", "9",
+      "--max-filesize", String(Model.MAX_BYTES), api + path]
+  }
+
+  // ---- Heartbeat --------------------------------------------------------
+
+  // One timer against the wall clock, so waking from suspend catches up on
+  // the next beat instead of waiting out a long timer.
+  property int beats: 0
+  property real scheduleDue: 0
+  property real recordsDue: 0
+  property real logosDue: 0
+  property int failures: 0
+
+  Timer {
+    interval: root.activeGames.length ? root.beat : 60000
+    repeat: true
+    running: root.ready && root.config.teams.length > 0
+    onTriggered: root.pulse()
+  }
+
+  function pulse() {
+    now = Date.now()
+    if (!config.autoRefresh || !config.teams.length) return
+    if (now >= scheduleDue) fetchSchedule()
+    if (now >= recordsDue) fetchRecords()
+    if (now >= logosDue) fetchLogos()
+    beats++
+    // Before the puck drops, a look every half minute is enough.
+    if (current && (Model.isLive(current.state) || beats % 3 === 0)) fetchGame()
+    if (beats % 2 === 0) fetchScores()
+  }
+
+  onTeamsKeyChanged: if (ready) Qt.callLater(pulse)
+  // Don't leave a newly shown game waiting for the next beat.
+  onCurrentIdChanged: if (ready && currentId && config.autoRefresh) Qt.callLater(fetchGame)
+
+  Component.onCompleted: {
+    var saved = League.readCache(cacheFile.text(), Date.now())
+    if (saved) {
+      schedule = saved.games
+      records = saved.records
+    }
+    ready = true
+    pulse()
+  }
+
+  // ---- Schedule ---------------------------------------------------------
+
+  property var pages: []
+
+  // Follow the weeks until there's enough ahead to list. A summer or a long
+  // break is skipped by the league's own "next" date.
+  function fetchSchedule() {
+    if (scheduleProc.running) return
+    pages = []
+    scheduleProc.command = curl("schedule/now")
+    scheduleProc.running = true
+  }
+
+  function scheduleFailed() {
+    failures = Math.min(failures + 1, 8)
+    // The heartbeat is a minute, so that's the shortest retry.
+    scheduleDue = Date.now() + Math.min(30, Math.pow(2, failures - 1)) * 60000 - 5000
+  }
+
+  Process {
+    id: scheduleProc
+    property string body: ""
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: scheduleProc.body = text }
+    onExited: function(code) {
+      var week = code === 0 ? League.parseWeek(body) : null
+      body = ""
+      if (!week) { root.scheduleFailed(); return }
+      root.pages = root.pages.concat([week.games])
+      if (week.next && root.pages.length < 3) {
+        command = root.curl("schedule/" + week.next)
+        // A process can't restart itself from inside its own exit.
+        Qt.callLater(function() { scheduleProc.running = true })
+        return
+      }
+      root.failures = 0
+      root.schedule = League.joinWeeks(root.pages)
+      root.pages = []
+      root.now = Date.now()
+      root.scheduleDue = root.now + 30 * 60000
+      root.dropOldReadings()
+      root.save()
+    }
+  }
+
+  // ---- Records ----------------------------------------------------------
+
+  function fetchRecords() {
+    if (recordsProc.running) return
+    recordsDue = Date.now() + 10 * 60000
+    recordsProc.command = curl("standings/now")
+    recordsProc.running = true
+  }
+
+  Process {
+    id: recordsProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var r = Model.parseStandings(text)
+        if (!r) return
+        root.records = r
+        root.recordsDue = Date.now() + 6 * 3600000
+        root.save()
+      }
+    }
+  }
+
+  // ---- Live games -------------------------------------------------------
+
+  function fetchGame() {
+    if (!currentId || gameProc.running) return
+    gameProc.command = curl("gamecenter/" + currentId + "/play-by-play")
+    gameProc.running = true
+  }
+
+  Process {
+    id: gameProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var g = Model.parseLanding(text)
+        if (g) root.take([g], "game")
+      }
+    }
+  }
+
+  // The other games on now. The league files a game under its own day, which
+  // near midnight isn't always ours; two days at once take turns.
+  function fetchScores() {
+    if (scoresProc.running || activeGames.length < 2) return
+    var days = []
+    activeGames.forEach(function(g) { if (g.id !== currentId && days.indexOf(g.day) < 0) days.push(g.day) })
+    if (!days.length) return
+    scoresProc.turn++
+    scoresProc.command = curl("score/" + days[scoresProc.turn % days.length])
+    scoresProc.running = true
+  }
+
+  Process {
+    id: scoresProc
+    property int turn: 0
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var list = League.parseScores(text)
+        // The one on the scorebug has the better feed.
+        if (list) root.take(list.filter(function(s) { return s.id !== root.currentId }), "scores")
+      }
+    }
+  }
+
+  function take(list, feed) {
+    var next = {}
+    for (var id in readings) next[id] = readings[id]
+    var goals = [], ends = []
+    list.forEach(function(s) {
+      if (League.rank({ away: s.away.abbrev, home: s.home.abbrev }, config.teams) >= config.teams.length) return
+      var prev = next[s.id]
+      if (League.isStale(prev, s, !!prev && prev.feed === feed)) return
+      s.feed = feed
+      s.taken = Date.now()
+      next[s.id] = s
+      var sides = League.goalsBetween(prev, s)
+      if (sides.length) goals.push([s, sides])
+      if (prev && Model.isFinal(s.state) && !Model.isFinal(prev.state)) ends.push(s)
+    })
+    now = Date.now()
+    readings = next
+    goals.forEach(function(g) { root.goal(g[0], g[1]) })
+    ends.forEach(function(s) { root.finished(s) })
+    // Give the league a few minutes to post the result.
+    if (ends.length) recordsDue = Math.min(recordsDue, now + 5 * 60000)
+  }
+
+  function dropOldReadings() {
+    var keep = {}
+    schedule.forEach(function(g) { if (readings[g.id]) keep[g.id] = readings[g.id] })
+    readings = keep
+  }
+
+  // ---- Logos and cache --------------------------------------------------
+
+  function fetchLogos() {
+    if (logosProc.running) return
+    logosDue = Date.now() + 10 * 60000
+    logosProc.command = ["sh", Qt.resolvedUrl("scripts/logos.sh").toString().replace(/^file:\/\//, ""),
+      cacheDir, logoBase, protocols].concat(League.TEAMS.map(function(t) { return t.abbrev }))
+    logosProc.running = true
+  }
+
+  Process {
+    id: logosProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var have = {}, n = 0
+        text.split("\n").forEach(function(line) { if (League.team(line)) { have[line] = true; n++ } })
+        root.logos = have
+        if (n === League.TEAMS.length) root.logosDue = Date.now() + 24 * 3600000
+      }
+    }
+  }
+
+  function save() { saveLater.restart() }
+
+  Timer { id: saveLater; interval: 1000; onTriggered: if (!cacheDirProc.running) cacheDirProc.running = true }
+
+  Process {
+    id: cacheDirProc
+    command: ["mkdir", "-p", root.cacheDir]
+    onExited: function(code) {
+      if (code === 0) cacheFile.setText(League.writeCache(root.games, root.records, Date.now()))
+    }
+  }
+
+  FileView {
+    id: cacheFile
+    path: root.cacheDir + "/league.json"
+    blockLoading: true
+    printErrors: false
+  }
+}
