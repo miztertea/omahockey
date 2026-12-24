@@ -47,6 +47,10 @@ Item {
   // sides: "away", "home" or both. reading: the game after the goal.
   signal goal(var reading, var sides)
   signal finished(var reading)
+  // After every round of readings: after finished, before goal, so the
+  // scorebug can hold on to a game that just ended, and has the new score up
+  // by the time a goal is celebrated.
+  signal updated()
 
   function select(id) {
     for (var i = 0; i < activeGames.length; i++)
@@ -245,8 +249,9 @@ Item {
     })
     now = Date.now()
     readings = next
-    goals.forEach(function(g) { root.goal(g[0], g[1]) })
     ends.forEach(function(s) { root.finished(s) })
+    updated()
+    goals.forEach(function(g) { root.goal(g[0], g[1]) })
     // Give the league a few minutes to post the result.
     if (ends.length) recordsDue = Math.min(recordsDue, now + 5 * 60000)
   }

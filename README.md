@@ -1,23 +1,93 @@
+![OmaHockey](preview.png)
+
 # OmaHockey
 
-Follow your hockey teams on [Omarchy](https://omarchy.org): a live
-broadcast-style scorebug, scores in the bar, and what's on next.
+Follow your hockey teams on [Omarchy](https://omarchy.org), with a live
+broadcast-style scorebug that floats over whatever you're doing.
 
-**In development: not ready to install yet.**
+- **The scorebug**: score, period, clock and shots, with tabs for power plays,
+  delayed penalties and empty nets, shootout attempts, and a list of the
+  game's goals and penalties.
+- **As many teams as you like**: when several play at once, the top one in your
+  list is shown. A button on the scorebug lists the rest as mini scorebugs;
+  click one to switch.
+- **In the bar**: the live score, or your teams' next game.
+- **Pop-ups only for your favorites**: star the teams that may come up on
+  screen for puck drop, goals and wins.
 
-## Data
+## Install
+
+```bash
+omarchy plugin add https://github.com/miztertea/omahockey.git --enable
+```
+
+Then click the puck in the bar and pick your teams.
+
+## Use
+
+| | |
+|---|---|
+| Left click the bar | Show or hide the scorebug |
+| Right click the bar | Games and settings |
+| Click the scorebug | Goals and penalties |
+| Click the button on its end | Your teams' other games |
+
+For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
+
+```lua
+o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
+```
+
+Other commands: `tray`, `list`, `card games`, `card settings`, `refresh`,
+`state`, and `demo <name>` to see any situation without waiting for it
+(`demo list`, `demo pp`, `demo win`; `demo off` to stop).
+
+## Settings
+
+All in the card's Settings tab. They're kept in the widget's entry in
+`~/.config/omarchy/shell.json`, so the widget has to be on the bar.
+
+| Key | Default | |
+|---|---|---|
+| `teams` | none | Followed teams, highest priority first |
+| `favorites` | the first team | Teams that may pop up |
+| `showAtPuckDrop` | `true` | Show the scorebug when a favorite's game starts |
+| `showGoals` | `true` | Pop up when a favorite scores |
+| `celebrateWins` | `true` | Celebrate a win; pops up for favorites |
+| `autoRefresh` | `true` | Update in the background |
+| `size` | `medium` | `small`, `medium` or `large` |
+| `monitor` | focused | A screen's name, such as `DP-1` |
+
+## Data and network use
 
 Everything comes from the NHL's public web services (`api-web.nhle.com`, and
 logos from `assets.nhle.com`), fetched with `curl`. No account, ads or
-tracking. The schedule, team records and logos are cached in
-`~/.cache/omarchy/miztertea.omahockey/`, which is safe to delete.
+tracking. Nothing is fetched until you pick a team.
 
-## Tests
+- The league schedule every 30 minutes, and team records every 6 hours.
+- While one of your games is on: that game every 10 seconds, and your other
+  games every 20.
+- Logos once a month.
+
+The schedule, records and logos are cached in
+`~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login.
+
+## Remove
+
+```bash
+omarchy plugin remove miztertea.omahockey
+rm -r ~/.cache/omarchy/miztertea.omahockey
+```
+
+## Development
+
+Needs `node` and `quickshell` for the tests, nothing beyond Omarchy to run.
 
 ```bash
 node tests/model.test.js    # parsing the feeds
 node tests/league.test.js   # teams, schedule, picking a game, cache
-node tests/feed.test.js     # the real thing against a pretend NHL (needs quickshell)
+node tests/feed.test.js     # the real thing against a pretend NHL
+sh tests/install.sh         # copy into the running shell and restart it
 ```
 
 ## License

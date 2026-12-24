@@ -2,10 +2,20 @@
   "schemaVersion": 1,
   "id": "miztertea.omahockey",
   "name": "OmaHockey",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "miztertea",
   "description": "Follow your hockey teams: a live broadcast-style scorebug, scores and upcoming games",
-  "kinds": ["service"],
+  "kinds": ["service", "bar-widget"],
   "keepLoaded": true,
-  "entryPoints": { "service": "Service.qml" }
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "OmaHockey",
+    "description": "Live score or next game for your teams; opens the scorebug",
+    "category": "Sports",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  }
 }

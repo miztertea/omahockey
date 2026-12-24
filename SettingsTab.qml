@@ -1,0 +1,225 @@
+import QtQuick
+import Quickshell
+import qs.Commons
+import qs.Commons as Commons
+import qs.Ui
+import "Model.js" as Model
+import "League.js" as League
+
+// The card's second tab. It changes nothing itself: every edit goes out as
+// changed(values), to be saved.
+Column {
+  id: root
+
+  property var strings: null
+  property var feed: null
+  signal changed(var values)
+
+  readonly property var config: feed ? feed.config : League.readSettings(null)
+
+  spacing: Style.space(8)
+
+  Label { text: root.strings.t("settings.teams"); font.bold: true }
+  Label {
+    width: parent.width
+    wrapMode: Text.WordWrap
+    opacity: 0.7
+    font.pixelSize: Style.font.caption
+    text: root.strings.t(root.config.teams.length ? "settings.order" : "settings.pick")
+  }
+
+  // Followed teams, in order
+  Column {
+    width: parent.width
+    spacing: Style.space(2)
+    Repeater {
+      model: root.config.teams
+      delegate: Item {
+        id: row
+        required property string modelData
+        required property int index
+        width: parent.width
+        height: Style.space(28)
+        Label { id: place; anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; width: Style.space(20); text: String(row.index + 1); opacity: 0.6 }
+        Label {
+          anchors.left: place.right; anchors.right: buttons.left
+          anchors.verticalCenter: parent.verticalCenter
+          elide: Text.ElideRight
+          text: League.team(row.modelData).name
+        }
+        Row {
+          id: buttons
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          Glyph {
+            text: "\u{F005D}"
+            dim: row.index === 0
+            onClicked: root.changed(League.moveUp(root.config, row.modelData))
+          }
+          Glyph {
+            readonly property bool on: root.config.favorites.indexOf(row.modelData) >= 0
+            text: on ? "\u{F04CE}" : "\u{F04D2}"
+            color: on ? Commons.Color.accent : Commons.Color.popups.text
+            onClicked: root.changed(League.toggleFavorite(root.config, row.modelData))
+          }
+          Glyph {
+            text: "\u{F0156}"
+            onClicked: root.changed(League.toggleTeam(root.config, row.modelData))
+          }
+        }
+      }
+    }
+  }
+
+  // Everyone, by division
+  Repeater {
+    model: ["Atlantic", "Metropolitan", "Central", "Pacific"]
+    delegate: Column {
+      id: division
+      required property string modelData
+      width: root.width
+      spacing: Style.space(3)
+      Label { text: root.strings.t("division." + division.modelData); font.pixelSize: Style.font.caption; opacity: 0.7 }
+      Row {
+        id: tiles
+        spacing: Style.space(4)
+        readonly property real tile: (division.width - 7 * spacing) / 8
+        Repeater {
+          model: League.TEAMS.filter(function(t) { return t.division === division.modelData })
+          delegate: Rectangle {
+            id: tile
+            required property var modelData
+            readonly property bool on: root.config.teams.indexOf(modelData.abbrev) >= 0
+            width: tiles.tile; height: Math.round(width * 0.72)
+            radius: Math.min(Style.cornerRadius, Style.space(6))
+            color: Qt.darker(Model.colorsFor(modelData.abbrev).p, 1.45)
+            opacity: on || tileMouse.containsMouse ? 1 : 0.45
+            border.color: Commons.Color.accent
+            border.width: on ? Math.max(2, Style.space(2)) : 0
+            Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
+            Image {
+              anchors.centerIn: parent
+              height: parent.height * 0.95; width: height * 1.5
+              sourceSize.width: Math.round(width * 2); sourceSize.height: Math.round(height * 2)
+              fillMode: Image.PreserveAspectFit
+              asynchronous: true; mipmap: true
+              source: root.feed ? root.feed.logo(tile.modelData.abbrev) : ""
+            }
+            MouseArea {
+              id: tileMouse
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.changed(League.toggleTeam(root.config, tile.modelData.abbrev))
+            }
+          }
+        }
+      }
+    }
+  }
+
+  Item { width: 1; height: Style.space(2) }
+
+  Switch { label: root.strings.t("settings.puckDrop"); key: "showAtPuckDrop" }
+  Switch { label: root.strings.t("settings.goals"); key: "showGoals" }
+  Switch { label: root.strings.t("settings.wins"); key: "celebrateWins" }
+  Switch { label: root.strings.t("settings.background"); key: "autoRefresh" }
+
+  Choice {
+    label: root.strings.t("settings.size")
+    value: root.config.size
+    options: ["small", "medium", "large"].map(function(s) { return { value: s, label: root.strings.t("size." + s) } })
+    onPicked: function(v) { root.changed({ size: v }) }
+  }
+  Choice {
+    visible: Quickshell.screens.length > 1
+    label: root.strings.t("settings.monitor")
+    value: root.config.monitor
+    options: [{ value: "", label: root.strings.t("monitor.focused") }].concat(
+      Array.from(Quickshell.screens).map(function(s) { return { value: s.name, label: s.name } }))
+    onPicked: function(v) { root.changed({ monitor: v }) }
+  }
+
+  component Label: Text {
+    textFormat: Text.PlainText
+    color: Commons.Color.popups.text
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+  }
+
+  component Glyph: Text {
+    id: glyph
+    property bool dim: false
+    signal clicked()
+    width: Style.space(28); height: Style.space(28)
+    horizontalAlignment: Text.AlignHCenter
+    verticalAlignment: Text.AlignVCenter
+    textFormat: Text.PlainText
+    color: Commons.Color.popups.text
+    opacity: dim ? 0.2 : glyphMouse.containsMouse ? 1 : 0.7
+    font.family: Style.font.family
+    font.pixelSize: Style.font.subtitle
+    MouseArea {
+      id: glyphMouse
+      anchors.fill: parent
+      enabled: !glyph.dim
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: glyph.clicked()
+    }
+  }
+
+  component Switch: Item {
+    id: line
+    property string label: ""
+    property string key: ""
+    function flip() { var v = {}; v[key] = !root.config[key]; root.changed(v) }
+    width: root.width
+    height: Style.space(26)
+    Text {
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: line.label
+      color: Commons.Color.popups.text
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+    }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: line.flip() }
+    ToggleSwitch {
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      checked: root.config[line.key] === true
+      onToggled: line.flip()
+    }
+  }
+
+  component Choice: Item {
+    id: choice
+    property string label: ""
+    property string value: ""
+    property var options: []
+    signal picked(string value)
+    width: root.width
+    height: chips.implicitHeight
+    Text {
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: choice.label
+      color: Commons.Color.popups.text
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+    }
+    ButtonGroup {
+      id: chips
+      anchors.right: parent.right
+      spacing: Style.space(4)
+      foreground: Commons.Color.popups.text
+      background: Commons.Color.popups.background
+      options: choice.options
+      value: choice.value
+      onChanged: function(v) { choice.picked(v) }
+    }
+  }
+}

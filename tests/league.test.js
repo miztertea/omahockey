@@ -13,11 +13,24 @@ assert.equal(L.TEAMS.length, 32)
 L.TEAMS.forEach(t => assert.ok(M.COLORS[t.abbrev], t.abbrev))
 
 // Settings
-eq(L.readSettings(null), { teams: [], favorites: [], autoRefresh: true })
-eq(L.readSettings({ teams: "car, bos BOS xyz" }), { teams: ["CAR", "BOS"], favorites: ["CAR"], autoRefresh: true })
-eq(L.readSettings({ teams: ["CAR", "BOS"], favorites: ["BOS", "TOR"], autoRefresh: false }),
+const lists = raw => { const s = L.readSettings(raw); return { teams: s.teams, favorites: s.favorites, autoRefresh: s.autoRefresh } }
+eq(lists(null), { teams: [], favorites: [], autoRefresh: true })
+eq(lists({ teams: "car, bos BOS xyz" }), { teams: ["CAR", "BOS"], favorites: ["CAR"], autoRefresh: true })
+eq(lists({ teams: ["CAR", "BOS"], favorites: ["BOS", "TOR"], autoRefresh: false }),
   { teams: ["CAR", "BOS"], favorites: ["BOS"], autoRefresh: false })
 eq(L.readSettings({ teams: ["CAR"], favorites: [] }).favorites, [])
+const cfg = L.readSettings({ size: "huge", monitor: "<b>", showGoals: false })
+eq([cfg.size, cfg.monitor, cfg.showGoals, cfg.showAtPuckDrop], ["medium", "", false, true])
+const C = (teams, favorites) => ({ teams, favorites })
+eq(L.toggleTeam(C([], []), "BOS"), C(["BOS"], ["BOS"]))
+eq(L.toggleTeam(C(["BOS"], ["BOS"]), "CAR"), C(["BOS", "CAR"], ["BOS"]))
+eq(L.toggleTeam(C(["BOS", "CAR"], ["BOS"]), "BOS"), C(["CAR"], []))
+eq(L.toggleTeam(C(["BOS"], []), "ZZZ"), C(["BOS"], []))
+eq(L.toggleFavorite(C(["BOS", "CAR"], ["BOS"]), "CAR"), C(["BOS", "CAR"], ["BOS", "CAR"]))
+eq(L.toggleFavorite(C(["BOS", "CAR"], ["BOS"]), "BOS"), C(["BOS", "CAR"], []))
+eq(L.moveUp(C(["BOS", "CAR"], ["BOS"]), "CAR"), C(["CAR", "BOS"], ["BOS"]))
+eq(L.moveUp(C(["BOS", "CAR"], []), "BOS"), C(["BOS", "CAR"], []))
+eq(["DET", "CAR", "STL", "VGK"].map(L.nickname), ["Red Wings", "Canes", "Blues", "Golden Knights"])
 
 // Schedule
 const raw = (id, away, home, hours, state, more) => Object.assign({ id, startTimeUTC: new Date(now + hours * H).toISOString(),
@@ -45,6 +58,10 @@ eq(ids(L.active(pre, T, now)), [1, 2])
 // A repeat on a later page replaces the first
 assert.equal(L.joinWeeks([w.games, [Object.assign({}, w.games[0], { state: "OFF" })]]).length, 7)
 
+// At the same time, the higher ranked team comes first
+const tie = L.joinWeeks([L.parseWeek(week([raw(2026020001, "NYI", "BOS", 48, "FUT"), raw(2026020002, "PIT", "CAR", 48, "FUT")])).games])
+eq(ids(L.upcoming(tie, T, now, 5)), [2, 1]); eq(ids(L.upcoming(tie, ["BOS", "CAR"], now, 5)), [1, 2])
+
 // Picking
 const act = L.active(games, T, now)
 assert.equal(L.pick(act, "").id, "2026020002"); assert.equal(L.pick(act, "2026020001").id, "2026020001")
@@ -69,6 +86,12 @@ const over = L.withReadings(games, { 2026020002: read(score(4, 1, { gameState: "
 assert.equal(over.find(g => g.id === "2026020002").state, "FINAL"); assert.equal(over.find(g => g.id === "2026020002").awayScore, 4)
 assert.equal(over.find(g => g.id === "2026020005").state, "PPD")
 assert.equal(games.find(g => g.id === "2026020002").state, "LIVE")   // the schedule isn't touched
+
+// The board: on now, later tonight, finished
+const bd = L.board(games, T, { 2026020002: Object.assign(a, { taken: now }) }, now)
+eq(ids(bd), [2, 1, 8, 6])
+assert.equal(L.clockNow(bd[0], now + 5000), 595); assert.equal(L.clockNow(Object.assign({}, bd[0], { running: false }), now + 5000), 600)
+assert.equal(L.clockNow(bd[0], now - 5000), 600)
 
 // Cache
 const back = L.readCache(L.writeCache(games, { CAR: "22-4-3", BOS: "<b>", XXX: "1-1-1" }, now), now + H)

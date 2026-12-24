@@ -33,6 +33,15 @@ function team(abbrev) {
   return null
 }
 
+// What a team's called in lights: the nickname, "Red Wings", "Canes".
+function nickname(abbrev) {
+  var t = team(abbrev)
+  if (!t) return abbrev
+  if (abbrev === "CAR") return "Canes"
+  var two = /(Red Wings|Maple Leafs|Blue Jackets|Golden Knights)$/.exec(t.name)
+  return two ? two[1] : t.name.split(" ").pop()
+}
+
 // ---- Settings ------------------------------------------------------------
 
 // A list, or "CAR, BOS" as typed after `omarchy bar set`: known teams only,
@@ -57,8 +66,44 @@ function readSettings(raw) {
     teams: teams,
     favorites: chosen ? cleanTeams(s.favorites).filter(function(a) { return teams.indexOf(a) >= 0 })
       : teams.slice(0, 1),
-    autoRefresh: s.autoRefresh !== false
+    autoRefresh: s.autoRefresh !== false,
+    showAtPuckDrop: s.showAtPuckDrop !== false,
+    showGoals: s.showGoals !== false,
+    celebrateWins: s.celebrateWins !== false,
+    size: /^(small|large)$/.test(String(s.size || "")) ? String(s.size) : "medium",
+    // A screen's name, or "" for whichever has the focus.
+    monitor: /^[A-Za-z0-9._-]{1,40}$/.test(String(s.monitor || "")) ? String(s.monitor) : ""
   }
+}
+
+// Changes to the lists, as the settings to save.
+function toggleTeam(config, abbrev) {
+  var teams = config.teams.slice(), favorites = config.favorites.slice()
+  var i = teams.indexOf(abbrev)
+  if (i >= 0) {
+    teams.splice(i, 1)
+    favorites = favorites.filter(function(a) { return a !== abbrev })
+  } else if (team(abbrev)) {
+    if (!teams.length) favorites = [abbrev]
+    teams.push(abbrev)
+  }
+  return { teams: teams, favorites: favorites }
+}
+
+function toggleFavorite(config, abbrev) {
+  var on = config.favorites.indexOf(abbrev) >= 0
+  return {
+    teams: config.teams.slice(),
+    favorites: config.teams.filter(function(a) {
+      return a === abbrev ? !on : config.favorites.indexOf(a) >= 0
+    })
+  }
+}
+
+function moveUp(config, abbrev) {
+  var teams = config.teams.slice(), i = teams.indexOf(abbrev)
+  if (i > 0) { teams.splice(i, 1); teams.splice(i - 1, 0, abbrev) }
+  return { teams: teams, favorites: config.favorites.slice() }
 }
 
 // ---- Schedule ------------------------------------------------------------
@@ -89,7 +134,8 @@ function parseWeek(text) {
       var c = cleanGame({
         id: g.id, day: day, start: Model.cleanTime(g.startTimeUTC), state: stateOf(g),
         tbd: g.gameScheduleState === "TBD",
-        away: away.abbrev, home: home.abbrev, awayScore: away.score, homeScore: home.score
+        away: away.abbrev, home: home.abbrev, awayScore: away.score, homeScore: home.score,
+        extra: g.gameOutcome && g.gameOutcome.lastPeriodType
       })
       if (c) games.push(c)
     })
@@ -104,7 +150,9 @@ function cleanGame(g) {
     start: typeof g.start === "number" && isFinite(g.start) && g.start > 0 ? g.start : 0,
     state: Model.cleanState(g.state), tbd: g.tbd === true,
     away: Model.cleanAbbrev(g.away), home: Model.cleanAbbrev(g.home),
-    awayScore: Model.cleanInt(g.awayScore, 99), homeScore: Model.cleanInt(g.homeScore, 99)
+    awayScore: Model.cleanInt(g.awayScore, 99), homeScore: Model.cleanInt(g.homeScore, 99),
+    // How a finished game was settled past regulation.
+    extra: /^(OT|SO)$/.test(String(g.extra || "")) ? String(g.extra) : ""
   }
   return out.id && out.day && out.start && out.away && out.home ? out : null
 }
@@ -212,7 +260,8 @@ function pick(activeGames, pinned) {
 }
 
 function upcoming(games, teams, now, count) {
-  return tracked(Model.upcoming(games, now, games.length), teams).slice(0, count)
+  return tracked(Model.upcoming(games, now, games.length), teams)
+    .sort(function(a, b) { return a.start - b.start || rank(a, teams) - rank(b, teams) }).slice(0, count)
 }
 
 // Finished in the last hours, newest first.
@@ -220,6 +269,33 @@ function finals(games, teams, now) {
   return tracked(games, teams).filter(function(g) {
     return Model.isFinal(g.state) && now >= g.start && now - g.start < 12 * 3600000
   }).reverse()
+}
+
+// One line of the games list: the schedule's game and its latest reading, if
+// there is one.
+function mini(g, r) {
+  return {
+    id: g.id, state: g.state, start: g.start, tbd: g.tbd,
+    away: { abbrev: g.away, score: g.awayScore }, home: { abbrev: g.home, score: g.homeScore },
+    period: r ? r.period : 0, periodType: r ? r.periodType : g.extra || "REG",
+    maxRegulation: r ? r.maxRegulation : 3,
+    seconds: r ? r.seconds : -1, running: !!r && r.running && !r.intermission,
+    intermission: !!r && r.intermission, taken: r ? r.taken || 0 : 0
+  }
+}
+
+// Tonight for the tracked teams: on now, then later, then finished.
+function board(games, teams, readings, now) {
+  var on = active(games, teams, now)
+  var later = upcoming(games, teams, now, 40).filter(function(g) {
+    return g.start - now < 12 * 3600000 && on.indexOf(g) < 0
+  })
+  return on.concat(later, finals(games, teams, now)).map(function(g) { return mini(g, readings[g.id]) })
+}
+
+// Seconds left, counted on from when the reading was taken.
+function clockNow(m, now) {
+  return Math.max(0, m.running ? m.seconds - Math.max(0, now - m.taken) / 1000 : m.seconds)
 }
 
 // ---- Cache ---------------------------------------------------------------

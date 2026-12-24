@@ -1,6 +1,7 @@
 // node tests/feed.test.js
 // Runs the real Feed.qml in its own offscreen Quickshell against a pretend
-// NHL with three games on, then again with the NHL gone, from the cache.
+// NHL with three games on, then again with the NHL gone, from the cache. And
+// Director.qml on top of it: with the scorebug up, and put away.
 const http = require("http"), fs = require("fs"), os = require("os"), path = require("path"), assert = require("assert")
 const { spawn } = require("child_process")
 const root = path.join(__dirname, "..")
@@ -9,7 +10,6 @@ process.on("exit", () => fs.rmSync(tmp, { recursive: true, force: true }))
 
 const t0 = Date.now(), H = 3600000, day = "2026-12-26"
 const IDS = { car: 2026020001, bos: 2026020002, dal: 2026020003, next: 2026020004 }
-const hits = {}
 const game = (id, away, home, hours, state, as, hs, secs) => ({ id, startTimeUTC: new Date(t0 + hours * H).toISOString(),
   gameState: state, gameScheduleState: "OK", awayTeam: { id: 1, abbrev: away, score: as, sog: 9 }, homeTeam: { id: 2, abbrev: home, score: hs, sog: 9 },
   periodDescriptor: { number: 3, periodType: "REG" }, clock: { secondsRemaining: secs, running: true } })
@@ -18,7 +18,7 @@ const car = n => game(IDS.car, "NYR", "CAR", -2, n >= 8 ? "FINAL" : "LIVE", 1, n
 const bos = n => game(IDS.bos, "BOS", "TOR", -2, "LIVE", n >= 3 ? 1 : 0, 0, 500 - n)
 const dal = () => game(IDS.dal, "DAL", "STL", -2, "LIVE", 5, 5, 400)
 
-const server = http.createServer((req, res) => {
+const makeServer = hits => http.createServer((req, res) => {
   const u = req.url, n = hits[u] = (hits[u] || 0) + 1
   const json = o => res.end(JSON.stringify(o))
   if (u === "/v1/schedule/now") return json({ nextStartDate: "2027-01-02", gameWeek: [{ date: day, games: [car(1), bos(1), dal()] }] })
@@ -32,7 +32,7 @@ const server = http.createServer((req, res) => {
   res.statusCode = 404; res.end()
 })
 
-const run = (base, ms) => new Promise(done => {
+const run = (base, ms, cache, more = "") => new Promise(done => {
   const dir = fs.mkdtempSync(path.join(tmp, "run-"))
   fs.writeFileSync(path.join(dir, "shell.qml"), `
 import QtQuick
@@ -45,12 +45,13 @@ ShellRoot {
   App.Feed {
     id: feed
     settings: ({ teams: ["CAR", "BOS"] })
-    cacheDir: "${tmp}/cache dir"
+    cacheDir: "${tmp}/${cache}"
     api: "${base}/v1/"; logoBase: "${base}/logo/"; protocols: "=http"; beat: 400
     onGoal: (r, sides) => parent.say("goal", [r.id, sides])
     onFinished: r => parent.say("finished", r.id)
     onCurrentIdChanged: parent.say("current", currentId)
   }
+  ${more}
   // Completion order between items is undefined: look once all are done.
   Component.onCompleted: Qt.callLater(() => look("start"))
   Timer { interval: ${ms}; running: true; onTriggered: { look("end"); Qt.quit() } }
@@ -68,10 +69,27 @@ ShellRoot {
   })
 })
 
-server.listen(0, "127.0.0.1", async () => {
-  const base = "http://127.0.0.1:" + server.address().port
-  const S = Object.fromEntries(Object.entries(IDS).map(([k, v]) => [k, String(v)]))
-  let get = await run(base, 9000)
+const listen = async () => {
+  const hits = {}, server = makeServer(hits)
+  await new Promise(r => server.listen(0, "127.0.0.1", r))
+  return { hits, base: "http://127.0.0.1:" + server.address().port, stop() { server.close(); server.closeAllConnections() } }
+}
+const S = Object.fromEntries(Object.entries(IDS).map(([k, v]) => [k, String(v)]))
+const director = script => `
+  function see(k) { say(k, { shown: d.bugShown, live: d.live ? d.live.id : "", score: d.live ? d.live.home.score : -1, alert: d.listAlert, board: d.board.length }) }
+  App.Director {
+    id: d
+    feed: feed; finalHold: 1500
+    onBugShownChanged: { root.say("bug", bugShown); ${script} }
+    onCelebrate: (side, big, both) => { root.say("celebrate", [side, big]); root.see("atGoal") }
+    onCelebrateWin: (side, abbrev) => { root.say("win", [side, abbrev]); root.see("atWin") }
+    onListAlertChanged: if (listAlert) root.say("alert", live.id)
+  }
+  Timer { interval: 8500; running: true; onTriggered: see("late") }`
+
+async function feedTest() {
+  const s = await listen()
+  let get = await run(s.base, 9000, "cache dir")
   assert.deepEqual(get("current").filter(Boolean), [S.car, S.bos], "the top team, then the next one on")
   assert.deepEqual(get("goal").map(String).sort(), [[S.car, "home"], [S.bos, "away"]].map(String).sort(), "each goal once")
   assert.deepEqual(get("finished"), [S.car])
@@ -80,14 +98,44 @@ server.listen(0, "127.0.0.1", async () => {
   assert.deepEqual(end.records, { CAR: "22-4-3" })
   assert.ok(end.logo.startsWith("file://") && end.logo.includes("cache%20dir"), end.logo)
   assert.ok(end.badLogo.startsWith("http"), "a page that isn't a logo is not kept")
-  assert.ok(!hits[`/v1/gamecenter/${IDS.dal}/play-by-play`], "untracked games aren't fetched")
-  server.close(); server.closeAllConnections()
+  assert.ok(!s.hits[`/v1/gamecenter/${IDS.dal}/play-by-play`], "untracked games aren't fetched")
+  s.stop()
 
-  get = await run(base, 1500)
+  get = await run(s.base, 1500, "cache dir")
   const start = get("start")[0]
   assert.deepEqual(start.next, [S.next], "the next game shows before any request")
   assert.deepEqual(start.records, { CAR: "22-4-3" })
   assert.deepEqual(get("goal"), []); assert.deepEqual(get("end")[0].next, [S.next])
   assert.ok(get("end")[0].logo.startsWith("file://"), "logos offline")
   console.log("feed ok")
-})
+}
+
+// Up from puck drop to the horn, then on to the other game.
+async function watching() {
+  const s = await listen()
+  const get = await run(s.base, 9000, "watching", director(""))
+  s.stop()
+  assert.deepEqual(get("bug"), [true], "comes up once and stays")
+  assert.deepEqual(get("celebrate"), [["home", true]], "only the goal in the game shown")
+  assert.equal(get("atGoal")[0].score, 3, "the score is up by the time it's celebrated")
+  assert.deepEqual(get("alert"), [S.car], "Boston's goal marks the button, and doesn't switch games")
+  assert.deepEqual(get("win"), [["home", "CAR"]])
+  assert.equal(get("atWin")[0].live, S.car, "the finished game stays up for its win")
+  const late = get("late")[0]
+  assert.deepEqual([late.shown, late.live], [true, S.bos], "then the next game on")
+  console.log("watching ok")
+}
+
+// Put away as soon as it comes up: back for the favorite's goal and win only.
+async function away() {
+  const s = await listen()
+  const get = await run(s.base, 9000, "away", director("if (bugShown && !d.put) { d.put = true; Qt.callLater(d.toggle) }").replace("id: d\n", "id: d\n    property bool put: false\n"))
+  s.stop()
+  assert.deepEqual(get("celebrate"), [["home", true]])
+  assert.deepEqual(get("win"), [["home", "CAR"]])
+  assert.deepEqual(get("bug").slice(0, 3), [true, false, true], "put away, back for the goal")
+  assert.equal(get("late")[0].shown, false, "and gone after the win, not on to another game")
+  console.log("away ok")
+}
+
+Promise.all([feedTest(), watching(), away()]).catch(e => { console.error(e); process.exit(1) })
