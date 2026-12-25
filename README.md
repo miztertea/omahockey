@@ -127,8 +127,22 @@ node tests/playoffs.test.js # who is in the bracket, and where
 node tests/feed.test.js     # the real thing against a pretend NHL
 sh tests/looks.sh out.png    # every scorebug design in every situation
 sh tests/bracket.sh out.png # the playoff bracket, projected to won
+node tests/record.test.js   # recording a game, and playing it back
 sh tests/install.sh         # copy into the running shell and restart it
 ```
+
+To test against a real game, record one and play it back:
+
+```sh
+node tests/record.js recordings CAR BOS    # each team's next game, start to finish
+node tests/replay.js recordings/<file>             # a whole evening in minutes: every goal and final must come up
+node tests/replay.js recordings/<file> --screen --from 30   # watch it on the scorebug, from 30 minutes in
+node tests/replay.js recordings/<file> --stats     # how often the league published, and how late
+```
+
+The recorder waits for the first game, and stops 10 minutes after the last one
+ends. It keeps every reply with its time and headers. Recordings stay out of
+the repo: the data is the NHL's.
 
 ### Adding a scorebug design
 
