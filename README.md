@@ -44,7 +44,10 @@ menu's colors and text size from your Omarchy theme.
 omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 ```
 
-Then click the puck in the bar and pick your teams.
+Then click the puck in the bar and pick your teams. Put them in order, star the
+ones that may pop up on screen, and turn on notifications if you want them:
+
+<p align="center"><img src="docs/teams.gif" alt="Picking three teams, moving one up, starring another and turning on notifications" width="580"></p>
 
 No game on? This plays you the end of one:
 
@@ -70,6 +73,13 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
+
+Everything else is in the menu:
+
+| Schedule | Scorebug | Settings |
+|---|---|---|
+| Tonight's games and the week ahead | The designs, with your own teams, and where and when they show | Your teams, notifications and the bar |
+| <img src="docs/schedule.png" alt="The schedule page"> | <img src="docs/scorebug.png" alt="The scorebug page"> | <img src="docs/settings.png" alt="The settings page"> |
 
 For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 
