@@ -252,16 +252,20 @@ Item {
   function scored(g, sides) {
     if (demoing) return
     noticeGoals(g, sides)
-    const ours = sides.filter(side => isFollowed(g[side].abbrev))
-    const favorite = sides.find(side => isFavorite(g[side].abbrev))
-    if (ours.length) flash()
-    if (favorite && !shown && config.showGoals) popUp(g.id, 12000)
+    if (!shown && config.showGoals && sides.some(side => isFavorite(g[side].abbrev))) popUp(g.id, 12000)
     if (shown && mode === "game" && game && game.id === g.id) {
-      const side = favorite || ours[0] || sides[0]
-      goalSoon.play(side, ours.includes(side), sides.length > 1)
-    } else if (ours.length) {
+      celebrate(g, sides)
+    } else if (sides.some(side => isFollowed(g[side].abbrev))) {
+      flash()
       listAlert = true
     }
+  }
+
+  function celebrate(g, sides) {
+    const ours = sides.filter(side => isFollowed(g[side].abbrev))
+    const side = sides.find(s => isFavorite(g[s].abbrev)) || ours[0] || sides[0]
+    if (ours.length) flash()
+    goalSoon.play(side, ours.includes(side), sides.length > 1)
   }
 
   // The final horn. The game stays a minute and a half. A favorite's win comes
@@ -334,16 +338,11 @@ Item {
 
   property bool demoing: false
   property var demoBoard: []
+  property var demoSteps: []
   property int demos: 0
 
-  // Each with an id of its own, so nothing carries over from the last one.
-  function demoGame(name) {
-    const g = Demo.game(name)
-    return g ? Object.assign(g, { id: String(2099020000 + demos) }) : null
-  }
-
   function demo(name) {
-    demoHorn.stop()
+    demoTimer.stop()
     if (name === "off") {
       if (demoing) game = null
       hide()
@@ -354,42 +353,40 @@ Item {
       show("next", 10000)
       return nextGame ? "ok" : "no next game"
     }
-    demos = demos % 900 + 1
-    const g = demoGame(name === "win" ? "horn" : name)
-    if (!g) return "one of: " + Demo.NAMES.join(" ")
+    const steps = Demo.story(name)
+    if (!steps) return "one of: " + Demo.NAMES.join(" ")
 
     demoing = true
     held = ""
     trayOpen = false
     listOpen = name === "list"
     listAlert = name === "alert"
-    demoBoard = Demo.board(g, Date.now())
-    const goal = /^goal/.test(name)
-    // These are about the change from the score before.
-    if (goal || name === "overturn") setGame(demoGame("live"))
-    show("game")
-    setGame(g)
-    if (goal) {
-      const ours = name !== "goalaway"
-      goalSoon.play(ours ? "home" : "away", ours, name === "goalboth")
-      if (ours) flash()
-    }
-    if (name === "win") demoHorn.restart()
+    // Each with an id of its own, so nothing carries over from the last one.
+    demos = demos % 900 + 1
+    steps.forEach(step => { step.game.id = String(2099020000 + demos) })
+    demoSteps = steps
+    playDemo()
     return "ok"
   }
 
-  // The last two seconds of a win, then the horn.
-  Timer {
-    id: demoHorn
-    interval: 2000
-    onTriggered: {
-      if (!root.demoing) return
-      const won = root.demoGame("won")
-      root.demoBoard = Demo.board(won, Date.now())
-      root.setGame(won)
-      root.show("game", 90000)
-      root.flash()
-      winSoon.play("home", "CAR")
+  function playDemo() {
+    if (!demoing) return
+    const { game: next } = demoSteps.shift(), sides = Game.goalsBetween(game, next)
+    const wasOn = !!game && game.id === next.id && Game.isLive(game.state)
+    next.taken = Date.now()
+    demoBoard = Demo.board(next, Date.now())
+    setGame(next)
+    show("game", wasOn && Game.isFinal(next.state) ? finalHold : 0)
+    if (sides.length) celebrate(next, sides)
+    // A win is for the horn, not for a game that was over already.
+    if (wasOn && Game.isFinal(next.state)) {
+      flash()
+      winSoon.play("home", next.home.abbrev)
     }
+    if (!demoSteps.length) return
+    if (demoSteps[0].after) { demoTimer.interval = demoSteps[0].after; demoTimer.restart() }
+    else playDemo()
   }
+
+  Timer { id: demoTimer; onTriggered: root.playDemo() }
 }

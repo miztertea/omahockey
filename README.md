@@ -1,28 +1,42 @@
-![OmaHockey](preview.png)
+<p align="center"><img src="docs/logo.png" alt="OmaHockey" width="720"></p>
 
-# OmaHockey
+<p align="center"><b>The game, on top of whatever you're doing.</b><br>
+A live broadcast scorebug for your NHL teams, made for <a href="https://omarchy.org">Omarchy</a>.</p>
 
-Follow your hockey teams on [Omarchy](https://omarchy.org), with a live
-broadcast-style scorebug that floats over whatever you're doing.
+<p align="center"><img src="preview.gif" alt="Carolina scores on the power play, Toronto pulls its goalie, and the Canes win" width="960"></p>
+
+You can't always watch, but you can always know. OmaHockey floats a scorebug over
+your desktop like the one on TV: it comes up at puck drop, celebrates when your
+team scores, and stays out of the way of everything under it.
+
+## What you get
+
+**A scorebug that knows hockey.** Score, period, clock and shots, updated as fast
+as the league publishes them. Tabs slide out for power plays, delayed penalties
+and pulled goalies. Shootouts go attempt by attempt. Click it for every goal and
+penalty so far.
+
+**Six designs.** Barn Burner, Top Shelf, Face-Off, Fresh Sheet, Five-Hole and Bar
+Down. Drag it anywhere along the top or bottom of the screen, at any size.
 
 ![The six designs, on a power play](docs/designs.png)
 
-- **The scorebug**: score, period, clock and shots, with tabs for power plays,
-  delayed penalties and empty nets, shootout attempts, and a list of the
-  game's goals and penalties.
-- **Six designs** to pick from: Barn Burner, Top Shelf, Face-Off, Fresh Sheet,
-  Five-Hole and Bar Down.
-- **As many teams as you like**: when several play at once, the top one in your
-  list is shown. A button on the scorebug lists the rest as mini scorebugs;
-  click one to switch.
-- **The playoff bracket**: as it would be if the season ended today, with a lock
-  on the teams that have clinched, then the real thing, series by series.
-- **In the bar**: the live score, or your teams' next game.
-- **Pop-ups only for your favorites**: star the teams that may come up on
-  screen for puck drop, goals and wins.
-- **Notifications** if you want them: 15 minutes before the game, puck drop,
-  goals, goals against and the final score, each with its own switch. Click one
-  to bring up the game.
+**All of your teams.** Follow as many as you like, in order. When several play at
+once, the top one gets the scorebug, and the rest are a click away as mini
+scorebugs.
+
+**The road to the Cup.** The playoff bracket as it would be if the season ended
+today, with a lock on the teams that have clinched. Come spring it's the real one,
+series by series.
+
+![The playoff bracket, with the Canes winning the Cup](docs/playoffs.png)
+
+**The rest of your day.** The score or your next game sits in the bar, with the
+schedule a right click away. Only the teams you star may pop up, and notifications
+for puck drop, goals and finals are there if you want them.
+
+**Nothing else.** No account, no ads, no tracking. It's free, and it takes its
+menu's colors and text size from your Omarchy theme.
 
 ## Install
 
@@ -32,25 +46,30 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 Then click the puck in the bar and pick your teams.
 
-It needs nothing beyond what Omarchy comes with; it uses `curl` to reach the
-NHL.
+No game on? This plays you the end of one:
+
+```bash
+omarchy-shell omahockey demo game
+```
+
+There's nothing else to install: it needs only what Omarchy comes with.
+
+To remove it, and what it has cached:
+
+```bash
+omarchy plugin remove miztertea.omahockey
+rm -r ~/.cache/omarchy/miztertea.omahockey
+```
 
 ## Use
 
 | | |
 |---|---|
-| Left click the bar | Show or hide the scorebug |
-| Right click the bar | The menu: schedule, playoffs, designs and settings |
+| Left click the puck | Show or hide the scorebug |
+| Right click the puck | The menu: schedule, playoffs, designs and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
-| Right click the scorebug | Arrange it: drag it along the top or bottom of the screen, drag either end to resize, then click it when done |
-
-To move it, drag it along the bar like any other widget, or name a section
-(`left`, `centerBegin`, `centerEnd`, `right` or `tray`):
-
-```bash
-omarchy bar move miztertea.omahockey --section right
-```
+| Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 
@@ -58,18 +77,16 @@ For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
 ```
 
-`omarchy-shell omahockey <command>` also takes:
+The puck moves along the bar like any other widget: drag it, or name a section
+(`left`, `centerBegin`, `centerEnd`, `right` or `tray`):
 
-| | |
-|---|---|
-| `toggle`, `tray`, `list` | The scorebug, its goals and penalties, the other games |
-| `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `playoffs`, `scorebug` or `settings` |
-| `demo pp` | Any situation without waiting for it: `list`, `pp`, `win`, `so`... An unknown name lists them all, and `off` stops |
-| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against` or `final` |
-| `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
+```bash
+omarchy bar move miztertea.omahockey --section right
+```
 
-## Settings
+## Details
+
+### Settings
 
 All in the menu, under Scorebug and Settings. They're kept in the widget's entry
 in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
@@ -99,11 +116,24 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 The menu takes its colors from your Omarchy theme; the scorebug keeps its
 broadcast look on every theme. Both follow `omarchy display text size`.
 
-## Data and network use
+### Commands
+
+`omarchy-shell omahockey <command>` takes:
+
+| | |
+|---|---|
+| `toggle`, `tray`, `list` | The scorebug, its goals and penalties, the other games |
+| `resize` | Arrange it, as a right click does |
+| `card schedule` | The menu, at `schedule`, `playoffs`, `scorebug` or `settings` |
+| `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`... An unknown name lists them all, and `off` stops |
+| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against` or `final` |
+| `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
+
+## Your data and the network
 
 Everything comes from the NHL's public web services (`api-web.nhle.com`, and
-logos from `assets.nhle.com`), fetched with `curl`. No account, ads or
-tracking. Nothing is fetched until you pick a team.
+logos from `assets.nhle.com`), fetched with `curl`. Nothing is fetched until you
+pick a team.
 
 - The league schedule every 30 minutes, and team records every 6 hours.
 - While one of your games is on: that game, and one request for all your
@@ -115,13 +145,6 @@ tracking. Nothing is fetched until you pick a team.
 
 The schedule, records, bracket and logos are cached in
 `~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login.
-
-## Remove
-
-```bash
-omarchy plugin remove miztertea.omahockey
-rm -r ~/.cache/omarchy/miztertea.omahockey
-```
 
 ## Development
 
