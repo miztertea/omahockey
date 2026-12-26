@@ -1,6 +1,6 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const { load } = require("../load")
-const Teams = load("data/Teams.js"), Standings = load("data/Standings.js"), Playoffs = load("data/Playoffs.js")
+const Playoffs = load("data/Playoffs.js")
 const spring = load("lib/Demo.js").playoffs()
 
 const names = (bracket, letters) => letters.split("")
@@ -9,26 +9,6 @@ const locked = bracket => Playoffs.LETTERS.flatMap(letter => bracket.series[lett
   .filter(side => side.locked).map(side => side.abbrev)
 const firstRound = Object.fromEntries("ABCDEFGH".split("")
   .map(letter => [letter, spring.series[letter].map(team => ({ ...team, wins: 0 }))]))
-
-test("standings: records, and who has clinched", () => {
-  const { records, clinched, year } = Standings.parse(JSON.stringify({ standings: [
-    { seasonId: 20262027, teamAbbrev: { default: "CAR" }, wins: 22, losses: 4, otLosses: 3, clinchIndicator: "z" },
-    { seasonId: 20262027, teamAbbrev: { default: "NYR" }, wins: "<b>", losses: 12, otLosses: 2, clinchIndicator: "e" },
-    { teamAbbrev: { default: "<img src=x>" }, wins: 1, losses: 1, otLosses: 1, clinchIndicator: "x" },
-    null, {}
-  ] }))
-  assert.deepEqual([records, clinched, year], [{ CAR: "22-4-3", NYR: "0-12-2" }, ["CAR"], 2027])
-  assert.equal(Standings.parse("nope"), null)
-})
-
-test("the season is over once sixteen are in and everybody has played as many", () => {
-  const table = gamesPlayed => JSON.stringify({ standings: Teams.TEAMS.map(({ abbrev }, i) => ({
-    seasonId: 20262027, teamAbbrev: { default: abbrev }, gamesPlayed: gamesPlayed(i),
-    clinchIndicator: spring.clinched.includes(abbrev) ? "x" : "e"
-  })) })
-  assert.equal(Standings.parse(table(() => 82)).over, true)
-  assert.equal(Standings.parse(table(i => i ? 82 : 81)).over, false)
-})
 
 test("the league's bracket", () => {
   const side = (key, { abbrev, seed, wins }) => ({

@@ -38,12 +38,13 @@ Item {
 
   property var schedule: []
   property var readings: ({})   // by game id, the latest from either live feed
-  property var records: ({})    // by team, see Standings.js
+  property var standings: []    // every team, see Standings.js
   property var playoffs: null   // see Playoffs.js
   property var logos: ({})      // the ones on disk, by team
   property string pinned: ""    // the game picked by hand
   property real now: Date.now()
 
+  readonly property var records: Standings.records(standings)
   readonly property var games: Schedule.withReadings(schedule, readings)
   readonly property var activeGames: Schedule.active(games, config.teams, now)
   readonly property var nextGames: Schedule.upcoming(games, config.teams, now)
@@ -121,7 +122,7 @@ Item {
     const saved = Cache.read(cacheFile.text(), Date.now())
     if (saved) {
       schedule = saved.games
-      records = saved.records
+      standings = saved.standings
       playoffs = saved.playoffs
     }
     ready = true
@@ -195,30 +196,30 @@ Item {
     standingsFetch.get("standings/now")
   }
 
-  // For whoever is looking at the bracket.
-  function freshenPlayoffs() { if (Date.now() - standingsAt > 5 * minute - 5000) fetchStandings() }
+  // For whoever is looking at the table or the bracket.
+  function freshenStandings() { if (Date.now() - standingsAt > 5 * minute - 5000) fetchStandings() }
 
   Fetch {
     id: standingsFetch
     onDone: output => {
-      const standings = Standings.parse(output)
-      if (!standings) return
-      root.records = standings.records
+      const latest = Standings.parse(output)
+      if (!latest) return
+      root.standings = latest.teams
       root.standingsAt = Date.now()
       root.standingsDue = root.standingsAt + 6 * root.hour
       root.save()
       // Kept until the bracket is here too, so the two always match.
-      if (!standings.year || bracketFetch.running) return
-      bracketFetch.standings = standings
-      bracketFetch.get("playoff-bracket/" + standings.year)
+      if (!latest.year || bracketFetch.running) return
+      bracketFetch.season = latest
+      bracketFetch.get("playoff-bracket/" + latest.year)
     }
   }
 
   Fetch {
     id: bracketFetch
-    property var standings: null
+    property var season: null
     onDone: output => {
-      const { year, clinched, over } = standings
+      const { year, clinched, over } = season
       const series = Playoffs.parse(output)
       if (!series) {
         // Again in an hour, not six, or when somebody looks. Meanwhile a new
@@ -337,7 +338,7 @@ Item {
   Timer {
     id: saveTimer
     interval: 1000
-    onTriggered: cacheFile.setText(Cache.write(root.games, root.records, root.playoffs, Date.now()))
+    onTriggered: cacheFile.setText(Cache.write(root.games, root.standings, root.playoffs, Date.now()))
   }
   FileView {
     id: cacheFile

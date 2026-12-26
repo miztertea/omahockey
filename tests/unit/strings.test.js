@@ -2,7 +2,9 @@ const test = require("node:test"), assert = require("node:assert/strict")
 const fs = require("node:fs"), path = require("node:path")
 const { catalog, root } = require("../load")
 
-const sources = ["", "data", "lib", "menu", "menu/controls", "scorebug", "scorebug/designs", "scorebug/parts"]
+const folders = ["", "data", "lib", "menu", "menu/controls", "menu/settings",
+  "scorebug", "scorebug/designs", "scorebug/parts"]
+const sources = folders
   .flatMap(dir => fs.readdirSync(path.join(root, dir)).map(file => path.join(root, dir, file)))
   .filter(file => /\.(qml|js)$/.test(file))
 const code = sources.map(file => fs.readFileSync(file, "utf8")).join("\n")

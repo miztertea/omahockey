@@ -6,9 +6,10 @@ import qs.Ui
 import "../lib"
 import "../lib/Demo.js" as Demo
 import "controls"
+import "settings"
 
-// The menu under the bar widget: the schedule, playoffs, scorebug designs and
-// settings, in Omarchy's colors and text size.
+// The menu under the bar widget, in Omarchy's colors and text size: what there
+// is to see about the league, and on pages of their own, the settings.
 //
 // It's a window that stays put with the card drawn inside it, so the card can
 // change size from tab to tab. A popup is resized by the compositor, which shows
@@ -21,15 +22,22 @@ KeyboardPanel {
   readonly property var feed: service.feed
   readonly property var director: service.director
 
-  readonly property var tabs: ["schedule", "playoffs", "scorebug", "settings"]
-  property string tab: "schedule"
+  readonly property var views: ["schedule", "standings", "playoffs"]
+  readonly property var settings: ["teams", "scorebug", "alerts", "general"]
+  property string page: "schedule"
+  property string lastSetting: "teams"
+  readonly property bool inSettings: settings.includes(page)
   signal dismissed()
 
-  // "" for the one that's likely wanted.
+  // A page, "settings" for the last one of those, or "" for what's likely
+  // wanted.
   function goTo(name) {
-    const next = tabs.includes(name) ? name : feed.config.teams.length ? "schedule" : "settings"
-    if (next === tab) return
-    tab = next
+    const next = name === "settings" ? lastSetting
+      : views.concat(settings).includes(name) ? name
+      : feed.config.teams.length ? "schedule" : "teams"
+    if (next === page) return
+    page = next
+    if (inSettings) lastSetting = next
     view.contentY = 0
     arriving.restart()
   }
@@ -38,11 +46,13 @@ KeyboardPanel {
   focusTarget: layout
   padding: Style.spacing.popupPadding + Style.space(10)
 
-  readonly property int targetW: fittedContentWidth(Style.space(tab === "playoffs" ? 1050 : 490))
+  readonly property int targetW: fittedContentWidth(Style.space(["standings", "playoffs"].includes(page) ? 1050 : 490))
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
   Behavior on contentWidth { enabled: menu.heightLive; EaseOut {} }
-  contentHeight: fittedContentHeight(header.height + layout.spacing + view.contentHeight)
+  contentHeight: fittedContentHeight(aboveView + view.contentHeight)
+  readonly property real aboveView: header.height + layout.spacing
+    + (inSettings ? subTabs.height + layout.spacing : 0)
 
   Column {
     id: layout
@@ -53,9 +63,16 @@ KeyboardPanel {
     // What there is to see on the left, the settings off to the right.
     Item {
       id: header
-      width: parent.width; height: views.height
-      TabButtons { id: views; names: menu.tabs.slice(0, 3) }
-      TabButtons { anchors.right: parent.right; names: menu.tabs.slice(3) }
+      width: parent.width; height: viewButtons.height
+      TabButtons { id: viewButtons; names: menu.views }
+      TabButtons { anchors.right: parent.right; names: ["settings"] }
+    }
+    SubTabs {
+      id: subTabs
+      visible: menu.inSettings
+      options: menu.named(menu.settings)
+      value: menu.page
+      onPicked: name => menu.goTo(name)
     }
 
     // Scrolls on a screen too short for it.
@@ -63,7 +80,7 @@ KeyboardPanel {
       id: view
       // Room for the switches' hover ring, which would be cut off.
       readonly property real ring: Style.space(8)
-      width: parent.width + ring; height: parent.height - header.height - parent.spacing
+      width: parent.width + ring; height: parent.height - menu.aboveView
       contentHeight: current.item ? current.item.implicitHeight : 0
       clip: true
       interactive: contentHeight > height
@@ -92,17 +109,18 @@ KeyboardPanel {
         width: layout.width + menu.targetW - menu.contentWidth
         x: Math.round((layout.width - width) / 2)
         active: menu.visible
-        sourceComponent: menu[menu.tab + "Page"]
+        sourceComponent: menu[menu.page + "Page"]
       }
     }
   }
 
   component TabButtons: Buttons {
     property var names: []
-    options: names.map(value => ({ value, label: menu.strings.t("tab." + value) }))
-    value: menu.tab
+    options: menu.named(names)
+    value: menu.inSettings ? "settings" : menu.page
     onChanged: name => menu.goTo(name)
   }
+  function named(pages) { return pages.map(value => ({ value, label: strings.t("tab." + value) })) }
 
   // ---- Pages ---------------------------------------------------------------
 
@@ -114,17 +132,31 @@ KeyboardPanel {
     onPicked: id => { if (menu.director.select(id)) menu.dismissed() }
   }
 
+  readonly property Component standingsPage: StandingsTab {
+    strings: menu.strings
+    feed: menu.feed
+    KeepFresh {}
+  }
+
   readonly property Component playoffsPage: PlayoffsTab {
     strings: menu.strings
     feed: menu.feed
     playoffs: menu.service.playoffsDemo ? Demo.playoffs() : menu.feed.playoffs
-    Timer {
-      interval: 5 * 60000
-      repeat: true
-      triggeredOnStart: true
-      running: true
-      onTriggered: menu.feed.freshenPlayoffs()
-    }
+    KeepFresh {}
+  }
+
+  component KeepFresh: Timer {
+    interval: 5 * 60000
+    repeat: true
+    triggeredOnStart: true
+    running: true
+    onTriggered: menu.feed.freshenStandings()
+  }
+
+  readonly property Component teamsPage: TeamsTab {
+    strings: menu.strings
+    feed: menu.feed
+    onChanged: values => menu.service.saveSettings(values)
   }
 
   readonly property Component scorebugPage: ScorebugTab {
@@ -137,7 +169,13 @@ KeyboardPanel {
     onSized: menu.service.window.endPreview()
   }
 
-  readonly property Component settingsPage: SettingsTab {
+  readonly property Component alertsPage: AlertsTab {
+    strings: menu.strings
+    feed: menu.feed
+    onChanged: values => menu.service.saveSettings(values)
+  }
+
+  readonly property Component generalPage: GeneralTab {
     strings: menu.strings
     feed: menu.feed
     onChanged: values => menu.service.saveSettings(values)

@@ -31,6 +31,11 @@ series by series.
 
 ![The playoff bracket, with the Canes winning the Cup](docs/playoffs.png)
 
+**The standings.** Every division at a glance: points, goal difference, the last
+ten and the streak, with your teams picked out.
+
+![The standings, with the Canes on top of the Metropolitan](docs/standings.png)
+
 **The rest of your day.** The score or your next game sits in the bar, with the
 schedule a right click away. Only the teams you star may pop up, and notifications
 for puck drop, goals and finals are there if you want them.
@@ -45,9 +50,10 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 ```
 
 Then click the puck in the bar and pick your teams. Put them in order, star the
-ones that may pop up on screen, and turn on notifications if you want them:
+ones that may pop up on screen, and turn on notifications under Alerts if you
+want them:
 
-<p align="center"><img src="docs/teams.gif" alt="Picking three teams, moving one up, starring another and turning on notifications" width="580"></p>
+<p align="center"><img src="docs/teams.gif" alt="Picking three teams, moving one up, starring another, and turning on notifications under Alerts" width="580"></p>
 
 No game on? This plays you the end of one:
 
@@ -69,23 +75,24 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 | | |
 |---|---|
 | Left click the puck | Show or hide the scorebug |
-| Right click the puck | The menu: schedule, playoffs, designs and settings |
+| Right click the puck | The menu: schedule, standings, playoffs and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
-Everything else is in the menu:
+Everything else is in the menu. What there is to see is on the left, and the
+settings are on the right, on pages of their own:
 
 <table>
 <tr>
 <td width="33%" valign="top"><b>Schedule</b><br>Tonight's games and the week ahead</td>
-<td width="33%" valign="top"><b>Scorebug</b><br>The designs with your own teams, and where and when they show</td>
-<td width="33%" valign="top"><b>Settings</b><br>Your teams, notifications and the bar</td>
+<td width="33%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, and how big and where</td>
+<td width="33%" valign="top"><b>Settings: Alerts</b><br>What a starred team sets off, on screen and as notifications</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/schedule.png" alt="The schedule page"></td>
-<td valign="top"><img src="docs/scorebug.png" alt="The scorebug page"></td>
-<td valign="top"><img src="docs/settings.png" alt="The settings page"></td>
+<td valign="top"><img src="docs/schedule.png" alt="Schedule"></td>
+<td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
+<td valign="top"><img src="docs/alerts.png" alt="Settings: Alerts"></td>
 </tr>
 </table>
 
@@ -106,7 +113,7 @@ omarchy bar move miztertea.omahockey --section right
 
 ### Settings
 
-All in the menu, under Scorebug and Settings. They're kept in the widget's entry
+All in the menu, under Settings. They're kept in the widget's entry
 in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 
 | Key | Default | |
@@ -142,7 +149,7 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 |---|---|
 | `toggle`, `tray`, `list` | The scorebug, its goals and penalties, the other games |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `playoffs`, `scorebug` or `settings` |
+| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `alerts` or `general` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
@@ -153,15 +160,15 @@ Everything comes from the NHL's public web services (`api-web.nhle.com`, and
 logos from `assets.nhle.com`), fetched with `curl`. Nothing is fetched until you
 pick a team.
 
-- The league schedule every 30 minutes, and team records every 6 hours.
+- The league schedule every 30 minutes, and the standings every 6 hours.
 - While one of your games is on: that game, and one request for all your
   others, each time the league publishes a new copy. It says when the next one
   is due (every 20 seconds, last we looked), so there's no asking in between.
-- The playoff bracket along with the records. Opening the Playoffs tab brings
-  both up to date, and every 5 minutes while it's open.
+- The playoff bracket along with the standings. Opening either tab brings both
+  up to date, and every 5 minutes while it's open.
 - Logos once a month.
 
-The schedule, records, bracket and logos are cached in
+The schedule, standings, bracket and logos are cached in
 `~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login.
 
 ## Development
@@ -174,7 +181,7 @@ The schedule, records, bracket and logos are cached in
 | `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches; the `.js` files parse, and check everything on the way in |
 | `lib/` | Settings, times and scores in words, demo games |
 | `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/` |
-| `menu/` | A file for each tab |
+| `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
 | `i18n/` | Every string. Another language is another file |
 | `tests/` | None of it ships |
 
@@ -185,7 +192,8 @@ node --test tests/unit/*.test.js            # parsing, schedule, bracket, settin
 node --test tests/shell/*.test.js           # the real feed and director against a pretend NHL
 sh tests/render.sh Designs out.png   # every design in every situation, in one picture
 sh tests/render.sh Brackets out.png  # the playoffs, from projected to won
-sh tests/render.sh Pages out.png     # the rest of the menu
+sh tests/render.sh Standings out.png # the league table
+sh tests/render.sh Pages out.png     # the schedule and the settings
 sh tests/install.sh                  # put this checkout in the running shell
 ```
 

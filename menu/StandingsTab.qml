@@ -1,0 +1,125 @@
+import QtQuick
+import qs.Commons
+import qs.Commons as Commons
+import "../data/Teams.js" as Teams
+import "controls"
+
+// The league table by division, best first: west on the left and east on the
+// right, as in the bracket.
+Column {
+  id: root
+
+  required property var strings
+  required property var feed
+
+  readonly property string lockGlyph: "\u{F033E}"
+  // The columns of numbers, from the left, and how wide each is.
+  readonly property var stats: [
+    ["played", 28], ["wins", 28], ["losses", 28], ["overtime", 33], ["points", 36],
+    ["goals", 42], ["lastTen", 54], ["streak", 42]
+  ]
+
+  spacing: Style.space(12)
+
+  Row {
+    id: conferences
+    visible: root.feed.standings.length > 0
+    spacing: Style.space(28)
+    Repeater {
+      model: [["Central", "Pacific"], ["Metropolitan", "Atlantic"]]
+      delegate: Column {
+        required property var modelData
+        width: (root.width - conferences.spacing) / 2
+        spacing: Style.space(20)
+        Repeater { model: modelData; delegate: Division { width: parent.width } }
+      }
+    }
+  }
+  About {
+    visible: root.feed.standings.some(team => team.clinched)
+    horizontalAlignment: Text.AlignHCenter
+    text: root.strings.t("standings.clinched").arg(root.lockGlyph)
+  }
+  About {
+    visible: root.feed.standings.length === 0
+    text: root.strings.t(root.feed.config.teams.length ? "standings.none" : "standings.noTeams")
+  }
+
+  component Division: Column {
+    id: division
+    required property string modelData
+
+    Item {
+      width: parent.width; height: Style.space(28)
+      Heading { anchors.verticalCenter: parent.verticalCenter; text: root.strings.t("division." + division.modelData) }
+      Stats { dim: true; valueOf: name => root.strings.t("stat." + name) }
+    }
+    Repeater {
+      model: root.feed.standings.filter(({ abbrev }) => Teams.find(abbrev).division === division.modelData)
+      delegate: TeamRow { width: division.width }
+    }
+  }
+
+  component TeamRow: Rectangle {
+    id: row
+    required property var modelData
+    readonly property bool followed: root.feed.config.teams.includes(modelData.abbrev)
+
+    height: Style.space(28)
+    radius: Math.min(Style.cornerRadius, Style.space(6))
+    color: followed ? Util.alpha(Commons.Color.accent, 0.14) : "transparent"
+
+    Label {
+      id: rank
+      anchors.verticalCenter: parent.verticalCenter
+      width: Style.space(20)
+      horizontalAlignment: Text.AlignHCenter
+      text: Commons.I18n.formatNumber(row.modelData.rank)
+      opacity: 0.6
+    }
+    TeamBadge {
+      id: badge
+      anchors.left: rank.right; anchors.leftMargin: Style.space(4)
+      anchors.verticalCenter: parent.verticalCenter
+      width: Style.space(30); height: Style.space(21)
+      abbrev: row.modelData.abbrev
+      logoFor: root.feed.logo
+    }
+    Label {
+      anchors.left: badge.right; anchors.leftMargin: Style.space(8)
+      anchors.right: numbers.left
+      anchors.verticalCenter: parent.verticalCenter
+      elide: Text.ElideRight
+      text: Teams.nickname(row.modelData.abbrev) + (row.modelData.clinched ? " " + root.lockGlyph : "")
+      font.bold: row.followed
+    }
+    Stats { id: numbers; valueOf: name => root.written(name, row.modelData[name]) }
+  }
+
+  // A row of the table's numbers, or of the names over them.
+  component Stats: Row {
+    id: line
+    property bool dim: false
+    required property var valueOf
+    anchors.right: parent.right; anchors.rightMargin: Style.space(8)
+    anchors.verticalCenter: parent.verticalCenter
+    Repeater {
+      model: root.stats
+      delegate: Label {
+        required property var modelData
+        readonly property bool points: modelData[0] === "points"
+        width: Style.space(modelData[1])
+        horizontalAlignment: Text.AlignRight
+        text: line.valueOf(modelData[0])
+        font.pixelSize: line.dim ? Style.font.caption : Style.font.body
+        font.bold: points && !line.dim
+        opacity: line.dim ? 0.6 : points ? 1 : 0.8
+      }
+    }
+  }
+
+  function written(name, value) {
+    if (typeof value === "string") return value
+    return (name === "goals" && value > 0 ? "+" : "") + Commons.I18n.formatNumber(value)
+  }
+}

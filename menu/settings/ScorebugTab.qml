@@ -3,22 +3,17 @@ import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
-import "../lib/Demo.js" as Demo
-import "../lib/Settings.js" as Settings
-import "../scorebug"
-import "controls"
+import "../../lib/Demo.js" as Demo
+import "../../lib/Settings.js" as Settings
+import "../../scorebug"
+import "../controls"
 
-// Which scorebug, how big, where, and when it shows. Like the settings, it only
-// says what to change.
-Column {
+// Which scorebug, how big, and where.
+SettingsPage {
   id: root
 
-  required property var strings
-  required property var feed
   required property Flickable page      // what it scrolls in
   property real maxScale: 3
-  readonly property var config: feed.config
-  signal changed(var values)
   // The size slider on its way, then let go.
   signal sizing(real scale)
   signal sized()
@@ -30,8 +25,6 @@ Column {
     game.away.abbrev = away
     return game
   }
-
-  spacing: Style.space(22)
 
   Section {
     title: root.strings.t("scorebug.pick")
@@ -79,22 +72,6 @@ Column {
         .concat(Array.from(Quickshell.screens).map(({ name }) => ({ value: name, label: name })))
       value: root.config.monitor
       onPicked: monitor => root.changed({ monitor })
-    }
-  }
-
-  Divider {}
-
-  Section {
-    title: root.strings.t("scorebug.when")
-    about: root.strings.t("scorebug.whenAbout")
-    Repeater {
-      model: ["showAtPuckDrop", "showGoals", "celebrateWins"]
-      delegate: Switch {
-        required property string modelData
-        label: root.strings.t("scorebug." + modelData)
-        checked: root.config[modelData]
-        onToggled: on => root.changed({ [modelData]: on })
-      }
     }
   }
 

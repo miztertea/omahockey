@@ -88,10 +88,10 @@ test("the board: on now, later tonight, finished, with a clock that runs", () =>
 })
 
 test("the cache comes back, with live games to be asked about again", () => {
-  const text = Cache.write(games, { CAR: "22-4-3", BOS: "<b>", XXX: "1-1-1" }, null, now)
+  const text = Cache.write(games, [{ abbrev: "CAR", wins: 22, streak: "<b>" }, { abbrev: "XXX" }, null], null, now)
   const back = Cache.read(text, now + HOUR)
   assert.equal(back.games.length, games.length)
-  assert.deepEqual(back.records, { CAR: "22-4-3" })
+  assert.deepEqual(back.standings.map(({ abbrev, wins, streak }) => [abbrev, wins, streak]), [["CAR", 22, ""]])
   assert.deepEqual([byId(back.games, LIVE_CAR).state, byId(back.games, LIVE_CAR).homeScore], ["FUT", 0])
   assert.deepEqual(ids(Schedule.active(back.games, TEAMS, now + HOUR)), [LIVE_CAR, LIVE_BOS])
 })
@@ -99,7 +99,7 @@ test("the cache comes back, with live games to be asked about again", () => {
 test("a cache that's broken or old is no use", () => {
   assert.equal(Cache.read("", now), null)
   assert.equal(Cache.read("{", now), null)
-  assert.equal(Cache.read(Cache.write(games, {}, null, now - 40 * 24 * HOUR), now), null)
+  assert.equal(Cache.read(Cache.write(games, [], null, now - 40 * 24 * HOUR), now), null)
   const junk = JSON.stringify({ version: 1, saved: now, games: [{ id: "x" }, null, 5] })
   assert.deepEqual(Cache.read(junk, now).games, [])
 })

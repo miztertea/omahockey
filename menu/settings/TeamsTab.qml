@@ -2,38 +2,34 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
-import "../data/Teams.js" as Teams
-import "../lib/Settings.js" as Settings
-import "controls"
+import "../../data/Teams.js" as Teams
+import "../../lib/Settings.js" as Settings
+import "../controls"
 
-// The teams, notifications and the rest. It changes nothing itself: every edit
-// goes out as changed(values), to be saved.
-Column {
+// Who to follow. The list decides who gets the scorebug, and the stars who may
+// come up by themselves.
+SettingsPage {
   id: root
 
-  required property var strings
-  required property var feed
-  readonly property var config: feed.config
-  signal changed(var values)
-
-  spacing: Style.space(22)
-
   Section {
-    title: root.strings.t("settings.teams")
-    about: root.strings.t(root.config.teams.length ? "settings.teamsAbout" : "settings.pick")
-
-    // The followed ones, in order.
+    visible: root.config.teams.length > 0
+    title: root.strings.t("teams.mine")
+    about: root.strings.t("teams.mineAbout")
     Column {
       width: parent.width
-      visible: root.config.teams.length > 0
       spacing: Style.space(2)
       Repeater {
         model: root.config.teams
         delegate: TeamRow { width: parent.width }
       }
     }
+  }
 
-    // Everyone, by division.
+  Divider { visible: root.config.teams.length > 0 }
+
+  Section {
+    title: root.strings.t("teams.all")
+    about: root.strings.t("teams.allAbout")
     Column {
       width: parent.width
       spacing: Style.space(8)
@@ -42,49 +38,6 @@ Column {
         delegate: Division { width: parent.width }
       }
     }
-  }
-
-  Divider {}
-
-  Section {
-    title: root.strings.t("settings.notifications")
-    about: root.strings.t("settings.notificationsAbout")
-
-    Option { key: "notifications"; label: root.strings.t("settings.notify") }
-    Column {
-      visible: root.config.notifications
-      x: Style.space(16)
-      width: parent.width - x
-      spacing: parent.spacing
-      Repeater {
-        model: ["notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyFinal"]
-        delegate: Option {
-          required property string modelData
-          key: modelData
-          label: root.strings.t("settings." + modelData)
-        }
-      }
-    }
-  }
-
-  Divider {}
-
-  Section {
-    title: root.strings.t("settings.general")
-
-    Choice {
-      label: root.strings.t("settings.barText")
-      options: ["always", "live", "never"].map(value => ({ value, label: root.strings.t("barText." + value) }))
-      value: root.config.barText
-      onPicked: barText => root.changed({ barText })
-    }
-    Option { key: "autoRefresh"; label: root.strings.t("settings.background") }
-  }
-
-  component Option: Switch {
-    required property string key
-    checked: root.config[key]
-    onToggled: on => root.changed({ [key]: on })
   }
 
   component TeamRow: Item {
