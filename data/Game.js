@@ -1,0 +1,178 @@
+.pragma library
+.import "Clean.js" as Clean
+.import "Events.js" as Events
+
+// One game as the league last reported it. A reading, from either feed:
+//   { id, state, start, away: { abbrev, score, shots }, home: {...},
+//     period, periodType, maxRegulation, seconds, running, intermission,
+//     situation, shootout, events }
+// seconds is what's left on the clock. situation, shootout and events come
+// only from the play-by-play.
+
+const MAX_PLAYS = 1500
+const PERIOD_SECONDS = 1200
+
+function isLive(state) { return state === "LIVE" || state === "CRIT" }
+function isFinal(state) { return state === "FINAL" || state === "OFF" }
+function isAhead(state) { return state === "FUT" || state === "PRE" }
+function isCalledOff(state) { return state === "PPD" || state === "SUSP" || state === "CNCL" }
+
+// A postponed game keeps gameState "FUT": the schedule state says it's off.
+function stateOf(raw) {
+  const schedule = Clean.gameState(raw.gameScheduleState)
+  return isCalledOff(schedule) ? schedule : Clean.gameState(raw.gameState)
+}
+
+// ---- Parsing ---------------------------------------------------------------
+
+// gamecenter/<id>/play-by-play
+function parsePlayByPlay(text) { return read(Clean.parseJson(text)) }
+
+// score/<day>: every game that day, without what only the play-by-play has.
+function parseScores(text) {
+  const data = Clean.parseJson(text)
+  return data && Array.isArray(data.games) ? Clean.list(data.games, 40).map(read).filter(Boolean) : null
+}
+
+function read(raw) {
+  if (!raw) return null
+  const team = t => ({ id: t.id, abbrev: Clean.abbrev(t.abbrev) })
+  const away = raw.awayTeam || {}, home = raw.homeTeam || {}
+  const teams = { away: team(away), home: team(home) }
+  const id = Clean.id(raw.id)
+  if (!id || !teams.away.abbrev || !teams.home.abbrev) return null
+
+  const clock = raw.clock || {}, period = raw.periodDescriptor || {}
+  const maxRegulation = Clean.integer(period.maxRegulationPeriods, 5) || 3
+  const plays = Array.isArray(raw.plays) ? raw.plays.slice(-MAX_PLAYS).filter(Boolean) : []
+  const side = (t, abbrev) => ({ abbrev, score: Clean.integer(t.score, 99), shots: Clean.integer(t.sog, 199) })
+  return {
+    id, maxRegulation,
+    state: stateOf(raw),
+    start: Clean.time(raw.startTimeUTC),
+    away: side(away, teams.away.abbrev),
+    home: side(home, teams.home.abbrev),
+    period: Clean.integer(period.number, 20),
+    periodType: Clean.periodType(period.periodType),
+    seconds: Clean.integer(clock.secondsRemaining, 3600),
+    running: clock.running === true,
+    intermission: clock.inIntermission === true,
+    situation: delayedPenalty(plays, teams, raw.situation) || situation(plays, teams, raw.situation),
+    shootout: shootout(plays, teams),
+    events: Events.fromPlays(plays, raw.rosterSpots, teams, maxRegulation)
+  }
+}
+
+// ---- The situation on the ice ----------------------------------------------
+
+// { side, kind, abbrev, strength, seconds }, or null at even strength. kind:
+//   "PP"  a power play for side, with seconds left or -1
+//   "EN"  side pulled its goalie for an extra attacker
+//   "DP"  a delayed penalty is coming to the other side
+//   ""    neither side's: four on four
+
+function situation(plays, teams, raw) {
+  const live = raw && typeof raw === "object" ? raw : {}
+  // The feed's own, when it has one; otherwise the one on the latest play,
+  // which is how a pulled goalie at even strength shows.
+  const ice = live.situationCode ? Events.onIce(live.situationCode) : latestOnIce(plays)
+  if (!ice) return null
+  const away = ice.away.skaters, home = ice.home.skaters
+  const strength = side => side === "away" ? away + "v" + home : home + "v" + away
+  const make = (kind, side, seconds) => ({
+    kind, side, seconds, abbrev: side ? teams[side].abbrev : "", strength: strength(side)
+  })
+
+  if (!ice.away.goalie || !ice.home.goalie) return make("EN", ice.away.goalie ? "home" : "away", -1)
+  const called = side => {
+    const descriptions = (live[side + "Team"] || {}).situationDescriptions
+    return Clean.list(descriptions, 4).some(d => String(d).toUpperCase() === "PP")
+  }
+  const seconds = Clean.integer(live.secondsRemaining, 600) || -1
+  // Full strength, and overtime's three on three.
+  if (away === home && (away === 5 || away === 3)) return null
+  if (called("home") || home > away) return make("PP", "home", seconds)
+  if (called("away") || away > home) return make("PP", "away", seconds)
+  return make("", "", -1)
+}
+
+function latestOnIce(plays) {
+  const last = plays[plays.length - 1]
+  for (let i = plays.length - 1; i >= 0; i--) {
+    const ice = Events.onIce(plays[i].situationCode)
+    if (!ice) continue
+    // After a penalty call or a goal the goalie goes straight back in, but
+    // the whistle's play still has the extra attacker on.
+    if (last.typeDescKey === "penalty" || last.typeDescKey === "goal") {
+      [ice.away, ice.home].filter(side => !side.goalie).forEach(side => {
+        side.goalie = 1
+        side.skaters = Math.max(3, side.skaters - 1)
+      })
+    }
+    return ice
+  }
+  return null
+}
+
+// On from the referee's raised arm until the whistle.
+const WHISTLES = ["stoppage", "penalty", "goal", "faceoff", "period-end", "game-end"]
+
+function delayedPenalty(plays, teams, raw) {
+  for (let i = plays.length - 1; i >= 0; i--) {
+    if (WHISTLES.includes(plays[i].typeDescKey)) return null
+    if (plays[i].typeDescKey !== "delayed-penalty") continue
+    const guilty = Events.sideOf((plays[i].details || {}).eventOwnerTeamId, teams)
+    if (!guilty) return null
+    const side = guilty === "away" ? "home" : "away", now = situation(plays, teams, raw)
+    return {
+      kind: "DP", side, seconds: -1, abbrev: teams[side].abbrev,
+      strength: now && now.kind === "EN" && now.side === side ? now.strength : ""
+    }
+  }
+  return null
+}
+
+const ATTEMPTS = ["goal", "shot-on-goal", "missed-shot", "failed-shot-attempt"]
+
+// Each side's attempts in order, true for a goal; null when there's been no
+// shootout.
+function shootout(plays, teams) {
+  const taken = plays.filter(play => (play.periodDescriptor || {}).periodType === "SO")
+  if (!taken.length) return null
+  const by = side => taken
+    .filter(play => ATTEMPTS.includes(play.typeDescKey)
+      && Events.sideOf((play.details || {}).eventOwnerTeamId, teams) === side)
+    .map(play => play.typeDescKey === "goal").slice(0, 30)
+  return { away: by("away"), home: by("home") }
+}
+
+// ---- One reading against another -------------------------------------------
+
+// Seconds of hockey played, to tell which of two readings is newer.
+function progress(game) {
+  if (isFinal(game.state)) return Infinity
+  if (!isLive(game.state)) return -1
+  // In an intermission the clock counts down the break: the period is over.
+  const left = game.intermission ? 0 : Math.min(PERIOD_SECONDS, game.seconds)
+  return (game.period + 1) * PERIOD_SECONDS - left
+}
+
+// The two feeds are cached apart, so going from one to the other can step back
+// in time, and would celebrate a goal twice. Within one feed a step back is
+// real: a clock put back after a review.
+function isStale(previous, next) {
+  return !!previous && previous.feed !== next.feed && progress(next) < progress(previous)
+}
+
+// The sides that scored in between. Not the point a shootout win adds.
+function goalsBetween(previous, next) {
+  if (!previous || previous.id !== next.id || next.periodType === "SO") return []
+  return ["away", "home"].filter(side => next[side].score > previous[side].score)
+}
+
+// Who scored a side's latest goal, or "" while the list of goals hasn't caught
+// up with the score.
+function lastScorer(game, side) {
+  const goals = game.events.filter(e => e.kind === "goal" && e.team === game[side].abbrev)
+  return goals.length && goals.length === game[side].score ? goals[goals.length - 1].who : ""
+}

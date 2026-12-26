@@ -1,0 +1,351 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "Cache.js" as Cache
+import "Game.js" as Game
+import "Playoffs.js" as Playoffs
+import "Reply.js" as Reply
+import "Schedule.js" as Schedule
+import "Standings.js" as Standings
+import "Teams.js" as Teams
+import "../lib/Settings.js" as Settings
+
+// Everything OmaHockey knows about the league.
+//
+// All of it comes from the NHL: the schedule every 30 minutes, the standings
+// and bracket every 6 hours and after a followed game, and logos once a month.
+// While a followed game is on, its play-by-play as each new copy is published;
+// when several are, one request for the scores covers the rest. Nothing is
+// fetched until a team is picked, or in the background with autoRefresh off.
+//
+// All but the live games is kept in cacheDir, so there's something to show at
+// login before the network is up.
+Item {
+  id: root
+
+  property var settings: ({})
+
+  // The tests point these elsewhere, and hurry the beat.
+  property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache")
+    + "/omarchy/miztertea.omahockey"
+  property string api: "https://api-web.nhle.com/v1/"
+  property string logoBase: "https://assets.nhle.com/logos/nhl/svg/"
+  property string protocols: "=https"
+  property int beat: 10000
+
+  readonly property var config: Settings.read(settings)
+
+  property var schedule: []
+  property var readings: ({})   // by game id, the latest from either live feed
+  property var records: ({})    // by team, see Standings.js
+  property var playoffs: null   // see Playoffs.js
+  property var logos: ({})      // the ones on disk, by team
+  property string pinned: ""    // the game picked by hand
+  property real now: Date.now()
+
+  readonly property var games: Schedule.withReadings(schedule, readings)
+  readonly property var activeGames: Schedule.active(games, config.teams, now)
+  readonly property var nextGames: Schedule.upcoming(games, config.teams, now)
+  // The game for the scorebug: the one picked, while it's on, or the top one.
+  readonly property var current: activeGames.find(g => g.id === pinned) || activeGames[0] || null
+  readonly property string currentId: current ? current.id : ""
+
+  // The puck has dropped, or the horn has gone, as it happened.
+  signal started(var game)
+  signal finished(var game)
+  // sides: "away", "home" or both, if they scored between two readings.
+  signal goal(var game, var sides)
+  // After every round of readings: after finished and before goal, so the
+  // scorebug can hold on to a game that just ended, and has the new score up
+  // by the time the goal is celebrated.
+  signal updated()
+
+  function select(id) {
+    if (!activeGames.some(g => g.id === id)) return false
+    pinned = id
+    return true
+  }
+
+  function logo(abbrev) {
+    if (!Teams.find(abbrev)) return ""
+    if (!logos[abbrev]) return logoBase + abbrev + "_dark.svg"
+    return "file://" + encodeURI(cacheDir) + "/logos/" + abbrev + ".svg"
+  }
+
+  function refresh() {
+    if (!config.teams.length) return
+    now = Date.now()
+    fetchSchedule()
+    fetchStandings()
+    fetchGame()
+    fetchScores()
+  }
+
+  // ---- When ----------------------------------------------------------------
+
+  property bool ready: false
+  property real scheduleDue: 0
+  property real standingsDue: 0
+  property real logosDue: 0
+
+  readonly property int minute: 60000
+  readonly property int hour: 60 * minute
+
+  // One timer against the wall clock, so waking from suspend catches up on the
+  // next beat instead of waiting out a long one.
+  Timer {
+    interval: root.activeGames.length ? root.beat : root.minute
+    repeat: true
+    running: root.ready && root.config.teams.length > 0
+    onTriggered: root.pulse()
+  }
+
+  function pulse() {
+    now = Date.now()
+    if (!config.autoRefresh || !config.teams.length) return
+    if (now >= scheduleDue) fetchSchedule()
+    if (now >= standingsDue) fetchStandings()
+    if (now >= logosDue) fetchLogos()
+    // The live feeds time themselves, once there's been a first look.
+    if (!gameTimer.running) fetchGame()
+    if (!scoresTimer.running) fetchScores()
+  }
+
+  readonly property string teamsKey: config.teams.join()
+  onTeamsKeyChanged: if (ready) Qt.callLater(pulse)
+  // A newly shown game doesn't wait for the next beat.
+  onCurrentIdChanged: if (ready && currentId && config.autoRefresh) Qt.callLater(fetchGame)
+
+  Component.onCompleted: {
+    const saved = Cache.read(cacheFile.text(), Date.now())
+    if (saved) {
+      schedule = saved.games
+      records = saved.records
+      playoffs = saved.playoffs
+    }
+    ready = true
+    pulse()
+  }
+
+  // ---- How -----------------------------------------------------------------
+
+  // Runs one command at a time, and hands over what it printed: "" if it
+  // failed. Asking again meanwhile does nothing.
+  component Fetch: Process {
+    id: fetch
+    property string output: ""
+    signal done(string output)
+    function get(path, options = []) {
+      run(["curl", "-fsSL", "--compressed", "--proto", root.protocols, "--max-time", "9",
+        "--max-filesize", "3000000", root.api + path].concat(options))
+    }
+    function run(argv) {
+      if (running) return
+      output = ""
+      command = argv
+      running = true
+    }
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: fetch.output = text }
+    // Later, as a process can't be started again from inside its own exit.
+    onExited: code => Qt.callLater(() => fetch.done(code === 0 ? fetch.output : ""))
+  }
+
+  // ---- Schedule ------------------------------------------------------------
+
+  property var pages: []
+  property int failures: 0
+
+  function fetchSchedule() {
+    if (weekFetch.running) return
+    pages = []
+    weekFetch.get("schedule/now")
+  }
+
+  // Follows the weeks until there's enough ahead to list. A summer or a long
+  // break is skipped by the league's own "next" date.
+  Fetch {
+    id: weekFetch
+    onDone: output => {
+      const week = Schedule.parseWeek(output)
+      root.now = Date.now()
+      if (!week) {
+        // A minute, two, four, up to half an hour; early, to catch that beat.
+        root.scheduleDue = root.now + Math.min(30, Math.pow(2, root.failures)) * root.minute - 5000
+        root.failures = Math.min(root.failures + 1, 8)
+        return
+      }
+      root.pages = root.pages.concat([week.games])
+      if (week.next && root.pages.length < 3) { get("schedule/" + week.next); return }
+      root.failures = 0
+      root.schedule = Schedule.join(root.pages)
+      root.scheduleDue = root.now + 30 * root.minute
+      root.dropOldReadings()
+      root.save()
+    }
+  }
+
+  // ---- Standings and playoffs ----------------------------------------------
+
+  property real standingsAt: 0
+
+  function fetchStandings() {
+    if (standingsFetch.running) return
+    standingsDue = Date.now() + 10 * minute
+    standingsFetch.get("standings/now")
+  }
+
+  // For whoever is looking at the bracket.
+  function freshenPlayoffs() { if (Date.now() - standingsAt > 5 * minute - 5000) fetchStandings() }
+
+  Fetch {
+    id: standingsFetch
+    onDone: output => {
+      const standings = Standings.parse(output)
+      if (!standings) return
+      root.records = standings.records
+      root.standingsAt = Date.now()
+      root.standingsDue = root.standingsAt + 6 * root.hour
+      root.save()
+      // Kept until the bracket is here too, so the two always match.
+      if (!standings.year || bracketFetch.running) return
+      bracketFetch.standings = standings
+      bracketFetch.get("playoff-bracket/" + standings.year)
+    }
+  }
+
+  Fetch {
+    id: bracketFetch
+    property var standings: null
+    onDone: output => {
+      const { year, clinched, over } = standings
+      const series = Playoffs.parse(output)
+      if (!series) {
+        // Again in an hour, not six, or when somebody looks. Meanwhile a new
+        // season doesn't show the last one's.
+        root.standingsDue = Math.min(root.standingsDue, Date.now() + root.hour)
+        root.standingsAt = 0
+        if (root.playoffs && root.playoffs.year === year) return
+      }
+      root.playoffs = { year, clinched, over, series: series || {} }
+      root.save()
+    }
+  }
+
+  // ---- Live games ----------------------------------------------------------
+
+  PublishTimer { id: gameTimer; beat: root.beat; onDue: if (root.config.autoRefresh) root.fetchGame() }
+  PublishTimer {
+    id: scoresTimer
+    beat: root.beat
+    fallback: 2 * root.beat
+    onDue: if (root.config.autoRefresh) root.fetchScores()
+  }
+
+  function fetchGame() {
+    if (!currentId || gameFetch.running) return
+    gameFetch.game = currentId
+    gameFetch.get("gamecenter/" + currentId + "/play-by-play", ["-w", Reply.HEADERS])
+  }
+
+  Fetch {
+    id: gameFetch
+    property string game: ""
+    onDone: output => {
+      const reply = Reply.parse(output)
+      const isNews = gameTimer.heard(reply)
+      // Another game was put up meanwhile.
+      if (game !== root.currentId) gameTimer.interval = 1
+      const reading = isNews ? Game.parsePlayByPlay(reply.body) : null
+      if (reading) root.take([reading], "game", reply.age)
+    }
+  }
+
+  // The other games on now. The league files a game under its own day, which
+  // near midnight isn't always ours; two days at once take turns.
+  function fetchScores() {
+    if (scoresFetch.running) return
+    const days = activeGames.filter(g => g.id !== currentId).map(g => g.day)
+      .filter((day, i, all) => all.indexOf(day) === i)
+    if (!days.length) return
+    scoresFetch.turn++
+    scoresFetch.get("score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
+  }
+
+  Fetch {
+    id: scoresFetch
+    property int turn: 0
+    onDone: output => {
+      const reply = Reply.parse(output)
+      const scores = scoresTimer.heard(reply) ? Game.parseScores(reply.body) : null
+      // The one on the scorebug has the better feed.
+      if (scores) root.take(scores.filter(g => g.id !== root.currentId), "scores", reply.age)
+    }
+  }
+
+  // New readings, from one of the two feeds, taken age seconds ago.
+  function take(list, feed, age) {
+    const latest = Object.assign({}, readings)
+    const starts = [], ends = [], goals = []
+    const followed = g => config.teams.includes(g.away.abbrev) || config.teams.includes(g.home.abbrev)
+    list.filter(followed).forEach(game => {
+      const previous = latest[game.id]
+      Object.assign(game, { feed, taken: Date.now() - age * 1000 })
+      if (Game.isStale(previous, game)) return
+      latest[game.id] = game
+      if (!previous) return
+      const sides = Game.goalsBetween(previous, game)
+      if (sides.length) goals.push({ game, sides })
+      if (Game.isAhead(previous.state) && Game.isLive(game.state)) starts.push(game)
+      if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
+    })
+    now = Date.now()
+    readings = latest
+    ends.forEach(game => finished(game))
+    updated()
+    starts.forEach(game => started(game))
+    goals.forEach(({ game, sides }) => goal(game, sides))
+    // The league needs a few minutes to post the result.
+    if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)
+  }
+
+  function dropOldReadings() {
+    const kept = {}
+    schedule.forEach(({ id }) => { if (readings[id]) kept[id] = readings[id] })
+    readings = kept
+  }
+
+  // ---- Logos and cache -----------------------------------------------------
+
+  function fetchLogos() {
+    logosDue = Date.now() + 10 * minute
+    const script = Qt.resolvedUrl("logos.sh").toString().replace("file://", "")
+    logosFetch.run(["sh", script, cacheDir, logoBase, protocols].concat(Teams.TEAMS.map(t => t.abbrev)))
+  }
+
+  Fetch {
+    id: logosFetch
+    onDone: output => {
+      const saved = {}
+      output.split("\n").filter(Teams.find).forEach(abbrev => { saved[abbrev] = true })
+      root.logos = saved
+      if (Object.keys(saved).length === Teams.TEAMS.length) root.logosDue = Date.now() + 24 * root.hour
+    }
+  }
+
+  function save() { saveTimer.restart() }
+
+  Timer { id: saveTimer; interval: 1000; onTriggered: folder.running = true }
+  Process {
+    id: folder
+    command: ["mkdir", "-p", root.cacheDir]
+    onExited: code => {
+      if (code === 0) cacheFile.setText(Cache.write(root.games, root.records, root.playoffs, Date.now()))
+    }
+  }
+  FileView {
+    id: cacheFile
+    path: root.cacheDir + "/league.json"
+    blockLoading: true
+    printErrors: false
+  }
+}

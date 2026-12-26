@@ -1,0 +1,105 @@
+const test = require("node:test"), assert = require("node:assert/strict")
+const { load } = require("../load")
+const Schedule = load("data/Schedule.js"), Cache = load("data/Cache.js")
+
+const HOUR = 3600000, now = Date.parse("2026-12-27T01:00:00Z")
+const TEAMS = ["CAR", "BOS"]
+
+const raw = (id, away, home, hours, gameState, more) => ({
+  id: 2026020000 + id, startTimeUTC: new Date(now + hours * HOUR).toISOString(), gameState, gameScheduleState: "OK",
+  awayTeam: { abbrev: away, score: 1 }, homeTeam: { abbrev: home, score: 2 }, ...more
+})
+const week = (games, nextStartDate) => JSON.stringify({ nextStartDate, gameWeek: [{ date: "2026-12-26", games }] })
+const schedule = (...games) => Schedule.join([Schedule.parseWeek(week(games)).games])
+const ids = games => games.map(game => Number(game.id) - 2026020000)
+const byId = (games, id) => games.find(game => ids([game])[0] === id)
+
+const LIVE_BOS = 1, LIVE_CAR = 2, LIVE_OTHERS = 3, FAR = 4, POSTPONED = 5, OVER = 6, TIME_UNKNOWN = 8
+const season = [
+  raw(LIVE_BOS, "BOS", "TOR", -1, "LIVE"), raw(LIVE_CAR, "CAR", "NYR", -1, "LIVE"),
+  raw(LIVE_OTHERS, "DAL", "STL", -1, "LIVE"), raw(FAR, "CAR", "BOS", 48, "FUT"),
+  raw(POSTPONED, "SEA", "CAR", 24, "FUT", { gameScheduleState: "PPD" }), raw(OVER, "VAN", "CAR", -5, "OFF"),
+  raw(7, "<img src=x>", "CAR", 1, "FUT"), raw(TIME_UNKNOWN, "VGK", "CAR", 0.1, "FUT", { gameScheduleState: "TBD" })
+]
+const games = schedule(...season)
+
+test("a week of the schedule", () => {
+  const page = Schedule.parseWeek(week(season, "2027-01-02"))
+  assert.equal(page.next, "2027-01-02")
+  assert.equal(page.games.length, 7, "all but the one with no real team")
+  assert.equal(Schedule.parseWeek("nope"), null)
+  assert.equal(Schedule.parseWeek(week([], "../x")).next, "")
+})
+
+test("a repeat on a later page replaces the first", () => {
+  const joined = Schedule.join([games, [{ ...games[0], state: "OFF" }]])
+  assert.equal(joined.length, games.length)
+  assert.equal(joined.find(game => game.id === games[0].id).state, "OFF")
+})
+
+test("active games: the top team's first, but a live one before one that hasn't begun", () => {
+  assert.deepEqual(ids(Schedule.active(games, TEAMS, now)), [LIVE_CAR, LIVE_BOS])
+  assert.deepEqual(ids(Schedule.active(games, ["BOS", "CAR"], now)), [LIVE_BOS, LIVE_CAR])
+  assert.deepEqual(Schedule.active(games, [], now), [])
+  const warmup = schedule(raw(1, "BOS", "TOR", -1, "LIVE"), raw(2, "CAR", "NYR", 0.1, "PRE"))
+  assert.deepEqual(ids(Schedule.active(warmup, TEAMS, now)), [1, 2])
+})
+
+test("upcoming games: not a postponed one, and by team at the same time", () => {
+  assert.deepEqual(ids(Schedule.upcoming(games, TEAMS, now)), [TIME_UNKNOWN, FAR])
+  const tie = schedule(raw(1, "NYI", "BOS", 48, "FUT"), raw(2, "PIT", "CAR", 48, "FUT"))
+  assert.deepEqual(ids(Schedule.upcoming(tie, TEAMS, now)), [2, 1])
+  assert.deepEqual(ids(Schedule.upcoming(tie, ["BOS", "CAR"], now)), [1, 2])
+})
+
+test("starting soon: within fifteen minutes, at a time that's known", () => {
+  const minutes = (id, m, more) => ({ ...games[0], id, away: "PIT", home: "CAR", state: "FUT", tbd: false,
+    start: now + m * 60000, ...more })
+  const soon = Schedule.startingSoon([minutes("a", 15), minutes("b", 16), minutes("c", -1),
+    minutes("d", 5, { state: "PPD" }), minutes("e", 5, { tbd: true }), minutes("f", 5, { away: "NYI", home: "BOS" }),
+    minutes("g", 1, { state: "PRE" })], ["CAR"], now)
+  assert.deepEqual(soon.map(game => game.id).sort(), ["a", "g"])
+})
+
+test("finals", () => assert.deepEqual(ids(Schedule.finals(games, TEAMS, now)), [OVER]))
+
+const reading = (state, away, home) => ({
+  state, away: { score: away }, home: { score: home }, period: 2, periodType: "REG", maxRegulation: 3,
+  seconds: 600, running: true, intermission: false, taken: now
+})
+
+test("readings are laid over the schedule, without touching it", () => {
+  const over = Schedule.withReadings(games, {
+    [2026020000 + LIVE_CAR]: reading("FINAL", 4, 1), [2026020000 + POSTPONED]: reading("LIVE", 0, 0)
+  })
+  assert.deepEqual([byId(over, LIVE_CAR).state, byId(over, LIVE_CAR).awayScore], ["FINAL", 4])
+  assert.equal(byId(over, POSTPONED).state, "PPD", "off stays off")
+  assert.equal(byId(games, LIVE_CAR).state, "LIVE")
+})
+
+test("the board: on now, later tonight, finished, with a clock that runs", () => {
+  const board = Schedule.board(games, TEAMS, { [2026020000 + LIVE_CAR]: reading("LIVE", 1, 1) }, now)
+  assert.deepEqual(ids(board), [LIVE_CAR, LIVE_BOS, TIME_UNKNOWN, OVER])
+  const [line, unheard] = board
+  assert.equal(Schedule.secondsLeft(line, now + 5000), 595)
+  assert.equal(Schedule.secondsLeft(line, now - 5000), 600)
+  assert.equal(Schedule.secondsLeft({ ...line, running: false }, now + 5000), 600)
+  assert.equal(unheard.seconds, -1)
+})
+
+test("the cache comes back, with live games to be asked about again", () => {
+  const text = Cache.write(games, { CAR: "22-4-3", BOS: "<b>", XXX: "1-1-1" }, null, now)
+  const back = Cache.read(text, now + HOUR)
+  assert.equal(back.games.length, games.length)
+  assert.deepEqual(back.records, { CAR: "22-4-3" })
+  assert.deepEqual([byId(back.games, LIVE_CAR).state, byId(back.games, LIVE_CAR).homeScore], ["FUT", 0])
+  assert.deepEqual(ids(Schedule.active(back.games, TEAMS, now + HOUR)), [LIVE_CAR, LIVE_BOS])
+})
+
+test("a cache that's broken or old is no use", () => {
+  assert.equal(Cache.read("", now), null)
+  assert.equal(Cache.read("{", now), null)
+  assert.equal(Cache.read(Cache.write(games, {}, null, now - 40 * 24 * HOUR), now), null)
+  const junk = JSON.stringify({ version: 1, saved: now, games: [{ id: "x" }, null, 5] })
+  assert.deepEqual(Cache.read(junk, now).games, [])
+})

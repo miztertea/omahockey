@@ -1,0 +1,60 @@
+.pragma library
+
+// Everything from the network or a file is untrusted. These turn a value into
+// what it should be, or into something empty: never an error, and never
+// anything longer or larger than the scorebug is ready for.
+
+const MAX_BYTES = 3000000
+
+function parseJson(text) {
+  const raw = String(text || "")
+  if (!raw || raw.length > MAX_BYTES) return null
+  try {
+    const value = JSON.parse(raw)
+    return value && typeof value === "object" ? value : null
+  } catch (e) {
+    return null
+  }
+}
+
+function list(value, max) {
+  return Array.isArray(value) ? value.slice(0, max) : []
+}
+
+function matching(value, pattern, fallback = "") {
+  const s = String(value === undefined || value === null ? "" : value)
+  return pattern.test(s) ? s : fallback
+}
+
+function abbrev(value) {
+  return matching(String(value || "").toUpperCase(), /^[A-Z]{2,3}$/)
+}
+
+function id(value) { return matching(value, /^\d{6,12}$/) }
+function day(value) { return matching(value, /^\d{4}-\d{2}-\d{2}$/) }
+function gameState(value) { return matching(value, /^(FUT|PRE|LIVE|CRIT|FINAL|OFF|PPD|SUSP|CNCL)$/) }
+function periodType(value) { return matching(value, /^(REG|OT|SO)$/, "REG") }
+
+// "7:05", as time elapsed in a period.
+function periodTime(value) { return matching(value, /^\d{1,2}:\d{2}$/) }
+
+function integer(value, max) {
+  const n = Number(value)
+  return isFinite(n) && n > 0 ? Math.min(Math.floor(n), max) : 0
+}
+
+// An ISO date as milliseconds, or 0.
+function time(value) {
+  const t = Date.parse(String(value || ""))
+  return isFinite(t) ? t : 0
+}
+
+function text(value, max) {
+  return String(value === undefined || value === null ? "" : value)
+    .replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, max)
+}
+
+// Names come as { default: "Aho", fi: ... }, or plain.
+function name(value) {
+  return text(value && typeof value === "object" ? value.default : value, 40)
+}

@@ -1,0 +1,155 @@
+.pragma library
+.import "Clean.js" as Clean
+
+// The goals and penalties in a game, from its play-by-play:
+//   { period, periodType, maxRegulation, time, kind, team, who, number, what, mins, major }
+// kind is "goal" or "penalty", who the player's last name, and what the
+// rulebook's name for it.
+
+const MAX_EVENTS = 150
+
+// Penalties that put a team a man down; misconducts don't. Fights count too,
+// even though they usually offset.
+const SHORTHANDED = ["MIN", "MAJ", "BEN", "MAT"]
+
+const GOALS = {
+  even: "Goal", powerPlay: "Power-Play Goal", shortHanded: "Short-Handed Goal", emptyNet: "Empty-Net Goal"
+}
+
+// The feed's names for penalties that don't simply read as the rulebook's.
+const INFRACTIONS = {
+  "broken-stick": "Playing with a Broken Stick",
+  "butt-ending": "Butt-Ending",
+  "cross-checking": "Cross-Checking",
+  "delaying-game": "Delay of Game",
+  "delaying-game-equipment": "Delay of Game",
+  "delaying-game-face-off-violation": "Delay of Game",
+  "delaying-game-puck-over-glass": "Delay of Game",
+  "delaying-game-smothering-puck": "Delay of Game",
+  "delaying-game-unsuccessful-challenge": "Delay of Game",
+  "goalkeeper-displaced-net": "Delay of Game",
+  "head-butting": "Head-Butting",
+  "high-sticking": "High-Sticking",
+  "illegal-check-to-head": "Illegal Check to the Head",
+  "instigator": "Instigating",
+  "interference-goalkeeper": "Goaltender Interference",
+  "leaving-penalty-box": "Leaving the Penalty Box",
+  "puck-thrown-forward-goalkeeper": "Delay of Game",
+  "roughing-removing-opponents-helmet": "Roughing"
+}
+
+const SMALL_WORDS = ["a", "an", "and", "for", "from", "of", "on", "the", "to", "with"]
+
+function titleCase(phrase) {
+  return phrase.split(" ")
+    .map((word, i) => i > 0 && SMALL_WORDS.includes(word) ? word : word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ")
+}
+
+// "holding-the-stick" -> "Holding the Stick".
+function infraction(key) {
+  const k = Clean.text(key, 60).toLowerCase().replace(/-double-minor$/, "")
+  if (/^fighting/.test(k)) return "Fighting"
+  return INFRACTIONS[k] || titleCase(k.replace(/-/g, " "))
+}
+
+// A situation code is four digits: the away goalie, away skaters, home
+// skaters and home goalie on the ice. null for anything else, such as the
+// ones for shootout attempts.
+function onIce(code) {
+  const digits = /^([01])([3-6])([3-6])([01])$/.exec(String(code || ""))
+  if (!digits) return null
+  const [awayGoalie, away, home, homeGoalie] = digits.slice(1).map(Number)
+  return { away: { goalie: awayGoalie, skaters: away }, home: { goalie: homeGoalie, skaters: home } }
+}
+
+// The code on a goal is the situation it was scored in.
+function goalName(code, side) {
+  const ice = onIce(code)
+  if (!ice) return GOALS.even
+  const us = ice[side], them = ice[side === "home" ? "away" : "home"]
+  if (!them.goalie) return GOALS.emptyNet
+  return us.skaters > them.skaters ? GOALS.powerPlay : us.skaters < them.skaters ? GOALS.shortHanded : GOALS.even
+}
+
+function sweater(value) {
+  const n = Number(value)
+  return isFinite(n) && n >= 0 && n < 100 ? String(Math.floor(n)) : ""
+}
+
+function rosterOf(spots) {
+  const players = {}
+  Clean.list(spots, 120).forEach(spot => {
+    const id = Clean.id(spot && spot.playerId)
+    if (id) players[id] = { who: Clean.name(spot.lastName), number: sweater(spot.sweaterNumber) }
+  })
+  return players
+}
+
+function penalty(details, player) {
+  const type = String(details.typeCode || "")
+  if (!SHORTHANDED.includes(type)) return null
+  return Object.assign({
+    kind: "penalty",
+    what: infraction(details.descKey),
+    mins: Clean.integer(details.duration, 10),
+    major: type === "MAJ" || type === "MAT"
+    // A bench minor goes against the bench, not a player.
+  }, type === "BEN" ? { who: "Bench", number: "" } : player)
+}
+
+// Equal time to both sides at the same moment is no power play, so it isn't
+// listed. Fights are, either way.
+function dropOffsetting(events) {
+  const minutes = {}
+  const moment = e => e.period + "/" + e.time
+  const counts = e => e.kind === "penalty" && e.what !== "Fighting"
+  events.filter(counts).forEach(e => {
+    const teams = minutes[moment(e)] = minutes[moment(e)] || {}
+    teams[e.team] = (teams[e.team] || 0) + e.mins
+  })
+  return events.filter(e => {
+    if (!counts(e)) return true
+    const totals = Object.values(minutes[moment(e)])
+    return totals.length !== 2 || totals[0] !== totals[1]
+  })
+}
+
+function secondsInto(time) {
+  const [minutes, seconds] = time.split(":").map(Number)
+  return minutes * 60 + seconds
+}
+
+// teams: { away: { id, abbrev }, home: { id, abbrev } }.
+function fromPlays(plays, rosterSpots, teams, maxRegulation) {
+  const players = rosterOf(rosterSpots)
+  const events = []
+  plays.forEach(play => {
+    if (!play || (play.typeDescKey !== "goal" && play.typeDescKey !== "penalty")) return
+    const details = play.details || {}, descriptor = play.periodDescriptor || {}
+    const side = sideOf(details.eventOwnerTeamId, teams)
+    const time = Clean.periodTime(play.timeInPeriod), periodType = Clean.periodType(descriptor.periodType)
+    if (!side || !time) return
+
+    const team = teams[side].abbrev
+    const player = id => players[Clean.id(id)] || { who: team, number: "" }
+    let event = null
+    if (play.typeDescKey === "penalty") event = penalty(details, player(details.committedByPlayerId))
+    // A shootout's goals are kept apart: see Game.js.
+    else if (periodType !== "SO") {
+      event = Object.assign({ kind: "goal", what: goalName(play.situationCode, side), mins: 0, major: false },
+        player(details.scoringPlayerId))
+    }
+    if (event) events.push(Object.assign(event, {
+      team, time, periodType, maxRegulation, period: Clean.integer(descriptor.number, 20)
+    }))
+  })
+  return dropOffsetting(events)
+    .sort((a, b) => a.period - b.period || secondsInto(a.time) - secondsInto(b.time))
+    .slice(-MAX_EVENTS)
+}
+
+function sideOf(teamId, teams) {
+  if (teamId === undefined || teamId === null) return ""
+  return ["away", "home"].find(side => String(teams[side].id) === String(teamId)) || ""
+}

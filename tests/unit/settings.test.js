@@ -1,0 +1,56 @@
+const test = require("node:test"), assert = require("node:assert/strict")
+const fs = require("node:fs"), path = require("node:path")
+const { load, root } = require("../load")
+const Settings = load("lib/Settings.js")
+
+const read = (raw, ...keys) => keys.map(key => Settings.read(raw)[key])
+
+test("teams, and which are favorites", () => {
+  const lists = raw => read(raw, "teams", "favorites")
+  assert.deepEqual(lists(null), [[], []])
+  assert.deepEqual(lists({ teams: "car, bos BOS xyz" }), [["CAR", "BOS"], ["CAR"]], "typed by hand")
+  assert.deepEqual(lists({ teams: ["CAR", "BOS"], favorites: ["BOS", "TOR"] }), [["CAR", "BOS"], ["BOS"]])
+  assert.deepEqual(lists({ teams: ["CAR"], favorites: [] }), [["CAR"], []])
+})
+
+test("anything odd falls back to the default", () => {
+  const odd = { size: "huge", monitor: "<b>", showGoals: false }
+  assert.deepEqual(read(odd, "size", "monitor", "showGoals", "autoRefresh"), ["medium", "", false, true])
+  assert.deepEqual(["faceoff", "nope", "constructor", null].map(style => Settings.read({ style }).style),
+    ["faceoff", "barnburner", "barnburner", "barnburner"])
+  assert.deepEqual(["live", "never", "<b>", null].map(barText => Settings.read({ barText }).barText),
+    ["live", "never", "always", "always"])
+})
+
+test("every design has its file", () => {
+  for (const name of Object.values(Settings.DESIGNS)) {
+    assert.ok(fs.existsSync(path.join(root, "scorebug/designs", name + ".qml")), name)
+  }
+})
+
+test("place and size are bounded", () => {
+  assert.deepEqual([{}, { x: -0.51239, edge: "bottom" }, { x: 7, edge: "left" }, { x: "<b>" }, { x: null }]
+    .map(raw => read(raw, "x", "edge")), [[0, "top"], [-0.512, "bottom"], [1, "top"], [0, "top"], [0, "top"]])
+  assert.deepEqual([undefined, null, "x", -1, 0.1, 9, "1.234"].map(Settings.cleanScale), [1, 1, 1, 1, 0.5, 3, 1.23])
+  assert.deepEqual([{}, { size: "large" }, { size: "custom", scale: 1.6 }, { size: "large", scale: 2 }]
+    .map(raw => Settings.sizeFactor(Settings.read(raw))), [1, 1.25, 1.6, 1.25])
+})
+
+test("notifications are off until asked for", () => {
+  const all = ["notifications", "notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyFinal"]
+  assert.deepEqual(read({}, ...all), [false, true, true, true, false, true])
+  assert.deepEqual(read({ notifications: "yes", notifySoon: false, notifyAgainst: true, notifyFinal: false }, ...all),
+    [false, false, true, true, true, false])
+})
+
+test("changing teams", () => {
+  const config = (teams, favorites) => ({ teams, favorites })
+  const { toggleTeam, toggleFavorite, moveUp } = Settings
+  assert.deepEqual(toggleTeam(config([], []), "BOS"), config(["BOS"], ["BOS"]), "the first one is a favorite")
+  assert.deepEqual(toggleTeam(config(["BOS"], ["BOS"]), "CAR"), config(["BOS", "CAR"], ["BOS"]))
+  assert.deepEqual(toggleTeam(config(["BOS", "CAR"], ["BOS"]), "BOS"), config(["CAR"], []))
+  assert.deepEqual(toggleFavorite(config(["BOS", "CAR"], ["BOS"]), "CAR"), config(["BOS", "CAR"], ["BOS", "CAR"]))
+  assert.deepEqual(toggleFavorite(config(["BOS", "CAR"], ["BOS"]), "BOS"), config(["BOS", "CAR"], []))
+  assert.deepEqual(moveUp(config(["BOS", "CAR"], ["BOS"]), "CAR"), config(["CAR", "BOS"], ["BOS"]))
+  assert.deepEqual(moveUp(config(["BOS", "CAR"], []), "BOS"), config(["BOS", "CAR"], []), "already at the top")
+})

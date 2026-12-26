@@ -1,12 +1,12 @@
 #!/bin/sh
-# Copy this checkout over the installed plugin and restart the shell, which
+# Put this checkout in place of the installed plugin and restart the shell, which
 # keeps a service's old QML until it does.
 set -e
 src=$(cd "$(dirname "$0")/.." && pwd)
 dst=$HOME/.config/omarchy/plugins/miztertea.omahockey
 omarchy plugin validate "$src"
 mkdir -p "$dst"
-cp -r "$src"/*.qml "$src"/*.js "$src"/manifest.json "$src"/bugs "$src"/card "$src"/i18n "$src"/scripts "$dst"/
+rsync -a --delete --exclude=/.git --exclude=/.github --exclude=/docs --exclude=/tests --exclude=/recordings "$src"/ "$dst"/
 since=$(date '+%Y-%m-%d %H:%M:%S')
 omarchy restart shell
 

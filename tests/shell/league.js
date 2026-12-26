@@ -1,0 +1,75 @@
+// A pretend NHL, for the tests: an evening that moves along each time you look.
+const http = require("node:http")
+
+const HOUR = 3600000, day = "2026-12-26", nextDay = "2027-01-02"
+const IDS = {
+  car: "2026020001", bos: "2026020002", dal: "2026020003", next: "2026020004", edm: "2026020005", van: "2026020006"
+}
+const opened = Date.now()
+
+function game(id, away, home, hours, gameState, awayScore, homeScore, secondsRemaining) {
+  return {
+    id: Number(id), startTimeUTC: new Date(opened + hours * HOUR).toISOString(), gameState, gameScheduleState: "OK",
+    awayTeam: { id: 1, abbrev: away, score: awayScore, sog: 9 },
+    homeTeam: { id: 2, abbrev: home, score: homeScore, sog: 9 },
+    periodDescriptor: { number: 3, periodType: "REG" }, clock: { secondsRemaining, running: true }
+  }
+}
+
+// On the nth look: CAR scores on the 3rd and wins on the 8th, BOS scores on the
+// 3rd, and EDM's game starts on the 3rd. VAN's is ten minutes off.
+const car = n => game(IDS.car, "NYR", "CAR", -2, n >= 8 ? "FINAL" : "LIVE", 1, n >= 3 ? 3 : 2, 500 - n)
+const bos = n => game(IDS.bos, "BOS", "TOR", -2, "LIVE", n >= 3 ? 1 : 0, 0, 500 - n)
+const dal = () => game(IDS.dal, "DAL", "STL", -2, "LIVE", 5, 5, 400)
+const edm = n => game(IDS.edm, "CGY", "EDM", n >= 3 ? 0 : 0.01, n >= 3 ? "LIVE" : "PRE", 0, 0, 1200)
+const van = () => game(IDS.van, "SEA", "VAN", 1 / 6, "FUT")
+
+const pages = {
+  "schedule/now": () => ({
+    nextStartDate: nextDay, gameWeek: [{ date: day, games: [car(1), bos(1), dal(), edm(1), van()] }]
+  }),
+  ["schedule/" + nextDay]: () => ({
+    gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
+  }),
+  ["score/" + day]: n => ({ games: [car(1), bos(n), dal(), edm(n), van()] }),
+  [`gamecenter/${IDS.car}/play-by-play`]: n => ({ ...car(n), plays: [] }),
+  [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
+  "standings/now": () => ({
+    standings: [{
+      seasonId: 20262027, clinchIndicator: "x", teamAbbrev: { default: "CAR" }, wins: 22, losses: 4, otLosses: 3
+    }]
+  }),
+  "playoff-bracket/2027": () => ({
+    series: [{
+      seriesLetter: "C", topSeedTeam: { abbrev: "CAR" }, topSeedRankAbbrev: "D1", topSeedWins: 0,
+      bottomSeedTeam: { abbrev: "BUF" }, bottomSeedRankAbbrev: "WC2", bottomSeedWins: 0
+    }]
+  })
+}
+
+// Any server on a port of its own: { base, stop }.
+async function listen(answer) {
+  const server = http.createServer(answer)
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
+  server.unref()                        // a failed test doesn't wait for it
+  return {
+    base: "http://127.0.0.1:" + server.address().port,
+    stop() { server.close(); server.closeAllConnections() }
+  }
+}
+
+// The evening above, with how often each page was asked for in looks.
+async function openLeague() {
+  const looks = {}
+  const server = await listen(({ url }, response) => {
+    const logo = /^\/logo\/([A-Z]{3})_dark\.svg$/.exec(url), page = url.replace("/v1/", "")
+    looks[page] = (looks[page] || 0) + 1
+    if (logo && logo[1] === "BOS") return response.end("<html>sorry</html>")
+    if (logo) return response.end("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    if (!pages[page]) return response.writeHead(404).end()
+    response.end(JSON.stringify(pages[page](looks[page])))
+  })
+  return { ...server, looks }
+}
+
+module.exports = { IDS, day, car, game, listen, openLeague }

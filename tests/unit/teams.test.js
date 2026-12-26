@@ -1,0 +1,30 @@
+const test = require("node:test"), assert = require("node:assert/strict")
+const Teams = require("../load").load("data/Teams.js")
+
+test("all 32 teams, eight to a division, each with colors", () => {
+  assert.equal(new Set(Teams.TEAMS.map(team => team.abbrev)).size, 32)
+  for (const division of Teams.DIVISIONS) {
+    assert.equal(Teams.TEAMS.filter(team => team.division === division).length, 8, division)
+  }
+  for (const { abbrev, primary, accent } of Teams.TEAMS) {
+    assert.match(primary, /^#[0-9A-F]{6}$/, abbrev)
+    assert.match(accent, /^#[0-9A-F]{6}$/, abbrev)
+  }
+})
+
+test("a team we've never heard of still gets colors", () => {
+  assert.equal(Teams.find("XYZ"), null)
+  assert.ok(Teams.colors("XYZ").primary)
+})
+
+test("nicknames", () => {
+  assert.deepEqual(["DET", "CAR", "STL", "VGK", "XYZ"].map(Teams.nickname),
+    ["Red Wings", "Canes", "Blues", "Golden Knights", "XYZ"])
+})
+
+test("text is readable on a team's color", () => {
+  assert.equal(Teams.textOn("#FFB81C"), "#111111")
+  assert.equal(Teams.textOn("#CE1126"), "#FFFFFF")
+  assert.ok(Teams.isDark("#111111"))
+  assert.ok(!Teams.isDark("#CE1126"))
+})

@@ -1,0 +1,395 @@
+import QtQuick
+import "../data/Game.js" as Game
+import "../data/Schedule.js" as Schedule
+import "../lib/Demo.js" as Demo
+
+// Decides what the scorebug shows and when: which game, popping up for
+// favorites, and celebrations. It has no window of its own, so the tests can
+// run it without a screen.
+Item {
+  id: root
+
+  required property var feed
+  readonly property var config: feed.config
+
+  property var game: null             // on the scorebug: a reading from the feed
+  property string mode: "game"        // or "next", for the next game's matchup
+  property bool shown: false
+  property bool trayOpen: false       // the goals and penalties
+  property bool listOpen: false       // the other games
+  property bool listAlert: false      // somebody scored in one of those
+  property bool goalFlash: false      // a followed team just did, for the bar
+  property bool arranging: false      // up to be moved and resized
+
+  readonly property alias clock: gameClock
+  readonly property var board: demoing ? demoBoard
+    : Schedule.board(feed.games, config.teams, feed.readings, feed.now)
+  readonly property var nextGame: feed.nextGames[0] || null
+  readonly property bool trayAvailable: !!game && mode === "game"
+
+  signal celebrateGoal(string side, bool big, bool both)
+  signal celebrateWin(string side, string abbrev)
+  // Something to send a notification about. side: who scored or won.
+  signal notice(string kind, var game, string side)
+
+  GameClock { id: gameClock; shown: root.shown; listShown: root.shown && root.listOpen }
+
+  function isFavorite(abbrev) { return demoing ? abbrev === "CAR" : config.favorites.includes(abbrev) }
+  function isFollowed(abbrev) { return demoing ? abbrev === "CAR" : config.teams.includes(abbrev) }
+  function hasFavorite(g) { return isFavorite(g.away.abbrev) || isFavorite(g.home.abbrev) }
+
+  // ---- Showing and hiding --------------------------------------------------
+
+  // A game kept up in place of the feed's current one: it just ended, or a
+  // favorite did something in it while the scorebug was away.
+  property string held: ""
+  property int finalHold: 90000
+  property bool poppedUp: false       // it came out by itself, for the held game
+  property bool passing: false        // up for a set time
+  property bool previewing: false     // up while its size is picked in the menu
+  property var dismissed: ({})        // by game id: put away by hand
+  property var dropped: ({})          // by game id: shown for its puck drop
+
+  function show(what, ms = 0) {
+    mode = what
+    afterHide.stop()
+    hideTimer.stop()
+    shown = true
+    passing = ms > 0
+    if (ms) { hideTimer.interval = ms; hideTimer.restart() }
+  }
+
+  function hide() {
+    hideTimer.stop()
+    shown = false
+    trayOpen = false
+    listOpen = false
+    passing = false
+    arranging = false
+    // The game under it changes only once it has faded.
+    afterHide.restart()
+  }
+
+  Timer {
+    id: afterHide
+    interval: 250
+    onTriggered: {
+      root.demoing = false
+      root.held = ""
+      root.sync()
+    }
+  }
+
+  Timer {
+    id: hideTimer
+    onTriggered: {
+      // Not from under someone reading.
+      if (root.trayOpen || root.listOpen || root.arranging || root.previewing) { interval = 10000; restart(); return }
+      // A finished game gives way to the next one on, if it was being
+      // watched; a pop-up just goes.
+      const next = root.feed.currentId
+      if (root.held && next && next !== root.held && !root.poppedUp) {
+        root.held = ""
+        root.passing = false
+        root.sync()
+      } else {
+        root.hide()
+      }
+    }
+  }
+
+  function popUp(id, ms) {
+    poppedUp = true
+    held = id
+    sync()
+    show("game", ms)
+  }
+
+  // ---- What the user can do ------------------------------------------------
+
+  // Each returns a word on what happened, for the command line.
+
+  function toggle() {
+    if (shown) {
+      if (game && !demoing) dismissed[game.id] = true
+      hide()
+      return "hidden"
+    }
+    demoing = false
+    poppedUp = false
+    held = ""
+    sync()
+    if (game && feed.currentId === game.id) {
+      delete dismissed[game.id]
+      show("game")
+    } else if (game && Game.isFinal(game.state) && Date.now() - game.start < 8 * 3600000) {
+      show("game", 20000)
+    } else if (nextGame) {
+      show("next", 10000)
+    } else {
+      return "nothing to show"
+    }
+    return "shown"
+  }
+
+  function toggleTray() {
+    if (!game) return "no game"
+    if (shown) trayOpen = !trayOpen && trayAvailable
+    else if (toggle() === "shown" && mode === "game") trayOpen = true
+    else return "no game"
+    if (trayOpen) listOpen = false
+    return trayOpen ? "tray open" : "tray closed"
+  }
+
+  function toggleList() {
+    if (board.length < 2) return "only one game"
+    if (!shown && toggle() !== "shown") return "nothing to show"
+    listOpen = !listOpen
+    listAlert = false
+    if (listOpen) trayOpen = false
+    return listOpen ? "list open" : "list closed"
+  }
+
+  // Puts one of the games on now up on the scorebug.
+  function select(id) {
+    if (demoing || !feed.select(id)) return false
+    delete dismissed[id]
+    poppedUp = false
+    held = ""
+    listOpen = false
+    listAlert = false
+    sync()
+    show("game")
+    return true
+  }
+
+  // From a notification: this game, on or just over. Never puts it away.
+  function showGame(id) {
+    if (demoing) { hide(); demoing = false }
+    if (feed.readings[id]) {
+      if (!select(id)) popUp(id, 20000)
+      return "shown"
+    }
+    return shown ? "shown" : toggle()
+  }
+
+  function toggleArranging() {
+    if (arranging) { arranging = false; return "done" }
+    // Brings something out to arrange if it has to.
+    if (!shown && toggle() !== "shown") { demo("live"); show("game", 10000) }
+    trayOpen = false
+    listOpen = false
+    arranging = true
+    arrangingTimer.restart()
+    return "arranging"
+  }
+
+  // It ends by itself when left alone, but not in the middle of a drag.
+  function dragging(on) { if (on) arrangingTimer.stop(); else arrangingTimer.restart() }
+  Timer { id: arrangingTimer; interval: 15000; onTriggered: root.arranging = false }
+
+  // Up for a look while its size is picked in the menu, and gone after.
+  function preview(on) {
+    if (on && !previewing && !shown) {
+      previewing = true
+      if (toggle() !== "shown") demo("live")
+    } else if (!on && previewing) {
+      previewing = false
+      show(mode, 1500)
+    }
+  }
+
+  // ---- Following the feed --------------------------------------------------
+
+  Connections {
+    target: root.feed
+    function onUpdated() { root.sync(); root.showPuckDrops() }
+    // Later, so a game that just ended can be held first.
+    function onCurrentIdChanged() { Qt.callLater(root.sync) }
+    function onNowChanged() { root.noticeSoon() }
+    function onStarted(game) {
+      if (root.notifies("notifyStart") && root.hasFavorite(game)) root.notice("start", game, "")
+    }
+    function onGoal(game, sides) { root.scored(game, sides) }
+    function onFinished(game) { root.ended(game) }
+  }
+
+  function setGame(next) {
+    gameClock.set(next)
+    game = next
+  }
+
+  function sync() {
+    if (demoing) return
+    const id = held || feed.currentId, latest = id ? feed.readings[id] : null
+    if (latest) {
+      if (latest !== game) setGame(latest)
+    } else if (game && !id && !Game.isFinal(game.state)) {
+      // Called off, or no longer a team of ours.
+      game = null
+      if (shown && mode === "game") hide()
+    }
+  }
+
+  function showPuckDrops() {
+    if (demoing || !config.showAtPuckDrop) return
+    feed.activeGames.forEach(({ id, state, away, home }) => {
+      if (!Game.isLive(state) || dropped[id] || !feed.readings[id]) return
+      if (!isFavorite(away) && !isFavorite(home)) return
+      dropped[id] = true
+      if (dismissed[id]) return
+      if (id === feed.currentId && !held) {
+        poppedUp = false
+        if (!shown || passing || mode === "next") show("game")
+      } else if (shown) {
+        listAlert = true
+      } else {
+        popUp(id, 12000)
+      }
+    })
+  }
+
+  function scored(g, sides) {
+    if (demoing) return
+    noticeGoals(g, sides)
+    const ours = sides.filter(side => isFollowed(g[side].abbrev))
+    const favorite = sides.find(side => isFavorite(g[side].abbrev))
+    if (ours.length) flash()
+    if (favorite && !shown && config.showGoals) popUp(g.id, 12000)
+    if (shown && mode === "game" && game && game.id === g.id) {
+      const side = favorite || ours[0] || sides[0]
+      goalSoon.play(side, ours.includes(side), sides.length > 1)
+    } else if (ours.length) {
+      listAlert = true
+    }
+  }
+
+  // The final horn. The game stays a minute and a half. A favorite's win comes
+  // out even if the scorebug was put away.
+  function ended(g) {
+    if (demoing) return
+    const side = g.home.score > g.away.score ? "home" : "away", winner = g[side].abbrev
+    if (notifies("notifyFinal") && hasFavorite(g)) notice("final", g, side)
+
+    const watching = shown && mode === "game" && !!game && game.id === g.id
+    const comesOut = !shown && isFavorite(winner) && config.celebrateWins
+    if (watching) {
+      held = g.id
+      sync()
+      show("game", finalHold)
+    } else if (comesOut) {
+      popUp(g.id, finalHold)
+    }
+
+    if (!isFollowed(winner)) return
+    flash()
+    if (!watching && !comesOut) listAlert = listAlert || shown
+    else if (config.celebrateWins) winSoon.play(side, winner)
+  }
+
+  function flash() { goalFlash = true; flashTimer.restart() }
+  Timer { id: flashTimer; interval: 8000; onTriggered: root.goalFlash = false }
+
+  // A moment for the new score to land first. The win waits its turn behind an
+  // overtime goal.
+  Timer {
+    id: goalSoon
+    property var goal: []
+    interval: 250
+    function play(side, big, both) { goal = [side, big, both]; restart() }
+    onTriggered: root.celebrateGoal(...goal)
+  }
+  Timer {
+    id: winSoon
+    property var win: []
+    interval: 350
+    function play(side, abbrev) { win = [side, abbrev]; restart() }
+    onTriggered: root.celebrateWin(...win)
+  }
+
+  // ---- Notifications -------------------------------------------------------
+
+  property var noticedSoon: ({})      // by game id
+
+  function notifies(kind) { return !demoing && config.notifications && config[kind] }
+
+  function noticeSoon() {
+    if (!notifies("notifySoon")) return
+    Schedule.startingSoon(feed.games, config.favorites, feed.now).filter(g => !noticedSoon[g.id]).forEach(g => {
+      noticedSoon[g.id] = true
+      notice("soon", g, "")
+    })
+  }
+
+  function noticeGoals(g, sides) {
+    // For a game over with the goal, the final says it all.
+    if (!hasFavorite(g) || (Game.isFinal(g.state) && notifies("notifyFinal"))) return
+    sides.forEach(side => {
+      const ours = isFavorite(g[side].abbrev)
+      if (notifies(ours ? "notifyGoals" : "notifyAgainst")) notice(ours ? "goal" : "against", g, side)
+    })
+  }
+
+  // ---- Demo ----------------------------------------------------------------
+
+  property bool demoing: false
+  property var demoBoard: []
+  property int demos: 0
+
+  // Each with an id of its own, so nothing carries over from the last one.
+  function demoGame(name) {
+    const g = Demo.game(name)
+    return g ? Object.assign(g, { id: String(2099020000 + demos) }) : null
+  }
+
+  function demo(name) {
+    demoHorn.stop()
+    if (name === "off") {
+      if (demoing) game = null
+      hide()
+      return "ok"
+    }
+    if (name === "next") {
+      demoing = false
+      show("next", 10000)
+      return nextGame ? "ok" : "no next game"
+    }
+    demos = demos % 900 + 1
+    const g = demoGame(name === "win" ? "horn" : name)
+    if (!g) return "one of: " + Demo.NAMES.join(" ")
+
+    demoing = true
+    held = ""
+    trayOpen = false
+    listOpen = name === "list"
+    listAlert = name === "alert"
+    demoBoard = Demo.board(g, Date.now())
+    const goal = /^goal/.test(name)
+    // These are about the change from the score before.
+    if (goal || name === "overturn") setGame(demoGame("live"))
+    show("game")
+    setGame(g)
+    if (goal) {
+      const ours = name !== "goalaway"
+      goalSoon.play(ours ? "home" : "away", ours, name === "goalboth")
+      if (ours) flash()
+    }
+    if (name === "win") demoHorn.restart()
+    return "ok"
+  }
+
+  // The last two seconds of a win, then the horn.
+  Timer {
+    id: demoHorn
+    interval: 2000
+    onTriggered: {
+      if (!root.demoing) return
+      const won = root.demoGame("won")
+      root.demoBoard = Demo.board(won, Date.now())
+      root.setGame(won)
+      root.show("game", 90000)
+      root.flash()
+      winSoon.play("home", "CAR")
+    }
+  }
+}

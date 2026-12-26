@@ -1,0 +1,158 @@
+const test = require("node:test"), assert = require("node:assert/strict")
+const { load } = require("../load")
+const Game = load("data/Game.js"), Events = load("data/Events.js")
+
+const parse = more => Game.parsePlayByPlay(JSON.stringify({
+  id: 2026020471, gameState: "LIVE", startTimeUTC: "2026-12-06T00:00:00Z",
+  awayTeam: { id: 6, abbrev: "BOS", score: 2, sog: 15 }, homeTeam: { id: 12, abbrev: "CAR", score: 2, sog: 30 },
+  periodDescriptor: { number: 2, periodType: "REG", maxRegulationPeriods: 3 },
+  clock: { secondsRemaining: 799, running: false, inIntermission: true },
+  ...more
+}))
+
+test("a reading", () => {
+  const game = parse()
+  assert.deepEqual([game.id, game.home, game.seconds, game.intermission, game.situation],
+    ["2026020471", { abbrev: "CAR", score: 2, shots: 30 }, 799, true, null])
+})
+
+test("nonsense makes no reading, or an empty value in it", () => {
+  assert.equal(Game.parsePlayByPlay("not json"), null)
+  assert.equal(parse({ awayTeam: { abbrev: '<img src="https://example.invalid/t">', score: 1 } }), null)
+  assert.equal(parse({ id: "1; rm -rf /" }), null)
+  const game = parse({
+    awayTeam: { abbrev: "BOS", score: "<b>9</b>", sog: -4 }, situation: { situationCode: "<i>" }, plays: [null, 5, {}]
+  })
+  assert.deepEqual([game.away.score, game.away.shots, game.situation, game.events], [0, 0, null, []])
+})
+
+test("a postponed game isn't ahead", () => {
+  assert.equal(Game.stateOf({ gameState: "FUT", gameScheduleState: "PPD" }), "PPD")
+  assert.equal(Game.stateOf({ gameState: "FUT", gameScheduleState: "OK" }), "FUT")
+})
+
+test("the situation on the ice", () => {
+  const on = situation => {
+    const now = parse({ situation }).situation
+    return now && [now.side, now.kind, now.abbrev, now.strength, now.seconds]
+  }
+  assert.deepEqual(on({ situationCode: "1451", secondsRemaining: 78, homeTeam: { situationDescriptions: ["PP"] } }),
+    ["home", "PP", "CAR", "5v4", 78])
+  assert.deepEqual(on({ situationCode: "1541" }), ["away", "PP", "BOS", "5v4", -1], "from the code alone")
+  assert.deepEqual(on({ situationCode: "0651" }), ["away", "EN", "BOS", "6v5", -1])
+  assert.deepEqual(on({ situationCode: "1441" }), ["", "", "", "4v4", -1])
+  assert.equal(on({ situationCode: "1551" }), null)
+  assert.equal(on({ situationCode: "1331" }), null, "overtime's normal")
+})
+
+// ---- Play by play ----------------------------------------------------------
+
+const AHO = 8478427, SVECHNIKOV = 8480830, MARTINOOK = 8470003, MARCHAND = 8470001, LUCIC = 8470002
+const rosterSpots = [[AHO, "Aho"], [SVECHNIKOV, "Svechnikov"], [MARTINOOK, "Martinook"], [MARCHAND, "Marchand"],
+  [LUCIC, "Lucic"]].map(([playerId, name]) => ({ playerId, lastName: { default: name } }))
+const CAR = 12, BOS = 6
+
+const play = (timeInPeriod, typeDescKey, situationCode, eventOwnerTeamId, details) => ({
+  timeInPeriod, typeDescKey, situationCode, periodDescriptor: { number: 1, periodType: "REG" },
+  details: { eventOwnerTeamId, ...details }
+})
+const goal = (time, code, team, scoringPlayerId) => play(time, "goal", code, team, { scoringPlayerId })
+const penalty = (time, code, team, committedByPlayerId, typeCode, duration, descKey) =>
+  play(time, "penalty", code, team, { committedByPlayerId, typeCode, duration, descKey })
+
+const period = [
+  play("01:00", "faceoff", "1551"),
+  goal("02:00", "1551", CAR, AHO),
+  penalty("03:00", "1551", CAR, SVECHNIKOV, "MIN", 2, "high-sticking"),
+  goal("04:00", "1541", CAR, AHO),
+  penalty("05:00", "1551", BOS, LUCIC, "MAJ", 5, "fighting"),
+  penalty("05:00", "1551", CAR, MARTINOOK, "MAJ", 5, "fighting"),
+  penalty("06:00", "1551", BOS, MARCHAND, "MIN", 2, "roughing"),
+  penalty("06:00", "1551", CAR, SVECHNIKOV, "MIN", 2, "roughing"),
+  penalty("07:00", "1551", CAR, SVECHNIKOV, "MIS", 10, "misconduct"),
+  play("08:00", "faceoff", "1551")
+]
+const after = (...plays) => parse({ rosterSpots, plays: period.concat(plays) })
+
+test("events: fights are listed, offsetting penalties and misconducts aren't", () => {
+  assert.deepEqual(after().events.map(e => [e.kind, e.time, e.team, e.who, e.what, e.mins, e.major]), [
+    ["goal", "02:00", "CAR", "Aho", "Goal", 0, false],
+    ["penalty", "03:00", "CAR", "Svechnikov", "High-Sticking", 2, false],
+    ["goal", "04:00", "CAR", "Aho", "Short-Handed Goal", 0, false],
+    ["penalty", "05:00", "BOS", "Lucic", "Fighting", 5, true],
+    ["penalty", "05:00", "CAR", "Martinook", "Fighting", 5, true]
+  ])
+})
+
+test("a delayed penalty, from the raised arm to the whistle", () => {
+  const arm = play("09:00", "delayed-penalty", "1551", BOS), pulled = play("09:20", "shot-on-goal", "1560", CAR)
+  const brief = ({ situation: s }) => s && [s.kind, s.abbrev, s.strength]
+  assert.deepEqual(brief(after(arm)), ["DP", "CAR", ""])
+  assert.deepEqual(brief(after(arm, pulled)), ["DP", "CAR", "6v5"], "once the goalie is off")
+  assert.equal(brief(after(arm, pulled, penalty("09:21", "1560", BOS, MARCHAND, "MIN", 2, "tripping"))), null)
+})
+
+test("a pulled goalie shows from the plays, and a goal into the empty net is one", () => {
+  const { situation } = after(play("18:30", "shot-on-goal", "0651", BOS))
+  assert.deepEqual([situation.kind, situation.abbrev, situation.strength], ["EN", "BOS", "6v5"])
+  assert.equal(after(goal("19:00", "0651", CAR, AHO)).events.at(-1).what, "Empty-Net Goal")
+})
+
+test("infractions go by the rulebook's names", () => {
+  assert.deepEqual(["interference-goalkeeper", "too-many-men-on-the-ice", "some-new-thing", "high-sticking-double-minor"]
+    .map(Events.infraction),
+  ["Goaltender Interference", "Too Many Men on the Ice", "Some New Thing", "High-Sticking"])
+})
+
+test("a shootout: attempts in order, and none of it among the goals", () => {
+  const attempt = (typeDescKey, team, code) => ({
+    timeInPeriod: "00:00", typeDescKey, situationCode: code, periodDescriptor: { number: 5, periodType: "SO" },
+    details: { eventOwnerTeamId: team }
+  })
+  const game = parse({
+    periodDescriptor: { number: 5, periodType: "SO", maxRegulationPeriods: 3 },
+    plays: [attempt("period-start", undefined, "1010"), attempt("shot-on-goal", CAR, "1010"),
+      attempt("shot-on-goal", BOS, "0101"), attempt("goal", CAR, "1010"), attempt("missed-shot", BOS, "0101")]
+  })
+  assert.deepEqual(game.shootout, { away: [false, false], home: [false, true] })
+  assert.equal(game.situation, null)
+  assert.deepEqual(game.events, [])
+  assert.equal(parse().shootout, null)
+})
+
+// ---- One reading against another -------------------------------------------
+
+const reading = (away, home, more) => Object.assign(parse({
+  awayTeam: { abbrev: "CAR", score: away }, homeTeam: { abbrev: "NYR", score: home },
+  clock: { secondsRemaining: 600, running: true }, ...more
+}), { feed: "game" })
+
+test("goals between two readings", () => {
+  const tied = reading(1, 1), ahead = reading(2, 1)
+  assert.deepEqual(Game.goalsBetween(tied, ahead), ["away"])
+  assert.deepEqual(Game.goalsBetween(tied, reading(2, 2)), ["away", "home"])
+  assert.deepEqual(Game.goalsBetween(ahead, tied), [], "one taken back")
+  assert.deepEqual(Game.goalsBetween(undefined, ahead), [])
+  const shootout = { periodDescriptor: { number: 5, periodType: "SO" } }
+  assert.deepEqual(Game.goalsBetween(tied, reading(2, 1, shootout)), [], "a shootout's winner isn't a goal")
+})
+
+test("the other feed can be behind; the same one only steps back for a reason", () => {
+  const early = reading(1, 1), late = reading(2, 1, { clock: { secondsRemaining: 500 } })
+  const other = game => ({ ...game, feed: "scores" })
+  assert.ok(Game.isStale(late, other(early)))
+  assert.ok(!Game.isStale(late, early))
+  assert.ok(!Game.isStale(early, other(late)))
+  assert.ok(Game.isStale(reading(2, 1, { gameState: "OFF" }), other(late)))
+  assert.ok(!Game.isStale(undefined, early))
+})
+
+test("the last scorer, once the goal is listed", () => {
+  const game = {
+    away: { abbrev: "PIT", score: 0 }, home: { abbrev: "CAR", score: 2 },
+    events: [{ kind: "goal", team: "CAR", who: "Aho" }, { kind: "penalty", team: "CAR", who: "Slavin" }]
+  }
+  assert.equal(Game.lastScorer(game, "home"), "")
+  game.events.push({ kind: "goal", team: "CAR", who: "Jarvis" })
+  assert.equal(Game.lastScorer(game, "home"), "Jarvis")
+})

@@ -1,0 +1,40 @@
+import QtQuick
+import qs.Commons as Commons
+import "../../data/Schedule.js" as Schedule
+import "../../lib/Demo.js" as Demo
+import "../../lib/Settings.js" as Settings
+import "../../menu"
+
+// The menu's other pages, side by side.
+Sheet {
+  id: sheet
+
+  readonly property real evening: Date.parse("2026-12-26T19:00:00")
+  readonly property var feed: ({
+    config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2 }),
+    logo: logoFor, now: evening, records: { TOR: "12-21-6", CAR: "27-6-3" },
+    nextGames: [[1, "PIT", "CAR"], [2, "NYI", "BOS"], [2, "CAR", "NYR"], [5, "BOS", "TOR"]].map(([days, away, home], i) => ({
+      id: String(2026020700 + i), away, home, start: evening + days * 24 * 3600000, tbd: i === 3
+    }))
+  })
+
+  name: "Pages"
+  color: Commons.Color.popups.background
+  columns: 3; columnSpacing: 50
+
+  ScheduleTab {
+    width: 490
+    strings: sheet.strings; feed: sheet.feed
+    board: Demo.board(Demo.game("live"), sheet.evening)
+    shownId: "2099020001"
+  }
+  ScorebugTab {
+    width: 490
+    strings: sheet.strings; feed: sheet.feed
+    page: Flickable {}
+  }
+  SettingsTab {
+    width: 490
+    strings: sheet.strings; feed: sheet.feed
+  }
+}

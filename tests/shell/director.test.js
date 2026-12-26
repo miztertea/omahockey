@@ -1,0 +1,75 @@
+// The real Director.qml on top of the real Feed.qml: what comes up, and when.
+const { describe, test } = require("node:test"), assert = require("node:assert/strict")
+const { run, feedOptions } = require("../quickshell")
+const { IDS, openLeague } = require("./league")
+
+// Everything the director did in one pretend evening, by name. putAway hides
+// the scorebug the first time it comes up.
+async function evening(cache, { settings, putAway = false } = {}) {
+  const league = await openLeague(), said = {}
+  const options = { cache, beat: 400, settings: { teams: ["CAR", "BOS"], ...settings } }
+  const shell = run(`
+  property bool putAway: ${putAway}
+  function look(name) {
+    say(name, { shown: director.shown, game: director.game ? director.game.id : "",
+      score: director.game ? director.game.home.score : -1 })
+  }
+  Feed { id: league; ${feedOptions(league.base, options)} }
+  Director {
+    id: director
+    feed: league
+    finalHold: 1500
+    onShownChanged: {
+      root.say("shown", shown)
+      if (shown && root.putAway) { root.putAway = false; Qt.callLater(toggle) }
+    }
+    onCelebrateGoal: (side, big, both) => { root.say("goal", [side, big]); root.look("atGoal") }
+    onCelebrateWin: (side, abbrev) => { root.say("win", [side, abbrev]); root.look("atWin") }
+    onNotice: (kind, game, side) => root.say("notice", [kind, game.id, side].join(" ").trim())
+    onListAlertChanged: if (listAlert) root.say("alert", game.id)
+  }
+  Timer { interval: 8500; running: true; onTriggered: { root.look("end"); Qt.quit() } }`,
+  { onSaid: (name, value) => (said[name] ||= []).push(value) })
+  assert.deepEqual(await shell.exited, [])
+  league.stop()
+  return { notice: [], ...said, end: said.end[0] }
+}
+
+describe("the director", { concurrency: true, timeout: 30000 }, () => {
+  test("up from puck drop to the horn, then on to the other game", async () => {
+    const { shown, goal, atGoal, alert, win, atWin, end } = await evening("watching")
+    assert.deepEqual(shown, [true], "comes up once and stays")
+    assert.deepEqual(goal, [["home", true]], "only the goal in the game shown")
+    assert.equal(atGoal[0].score, 3, "the score is up by the time it's celebrated")
+    assert.deepEqual(alert, [IDS.car], "Boston's goal marks the button, and doesn't switch games")
+    assert.deepEqual(win, [["home", "CAR"]])
+    assert.equal(atWin[0].game, IDS.car, "the finished game stays up for its win")
+    assert.deepEqual([end.shown, end.game], [true, IDS.bos])
+  })
+
+  test("put away, it's back for the favorite's goal and win only", async () => {
+    const { shown, goal, win, end } = await evening("away", { putAway: true })
+    assert.deepEqual(goal, [["home", true]])
+    assert.deepEqual(win, [["home", "CAR"]])
+    assert.deepEqual(shown.slice(0, 3), [true, false, true])
+    assert.equal(end.shown, false, "gone after the win, not on to another game")
+  })
+
+  const settings = {
+    teams: ["CAR", "BOS", "EDM", "VAN", "TOR"], favorites: ["CAR", "EDM", "VAN", "TOR"],
+    notifications: true, notifyAgainst: true
+  }
+
+  test("each notification once, for favorites", async () => {
+    const { notice } = await evening("notices", { settings })
+    assert.deepEqual(notice.sort(), [
+      `against ${IDS.bos} away`, `final ${IDS.car} home`, `goal ${IDS.car} home`,
+      `soon ${IDS.edm}`, `soon ${IDS.van}`, `start ${IDS.edm}`
+    ])
+  })
+
+  test("none unless they're on", async () => {
+    const { notice } = await evening("quiet", { settings: { ...settings, notifications: false } })
+    assert.deepEqual(notice, [])
+  })
+})

@@ -5,6 +5,8 @@
 Follow your hockey teams on [Omarchy](https://omarchy.org), with a live
 broadcast-style scorebug that floats over whatever you're doing.
 
+![The six designs, on a power play](docs/designs.png)
+
 - **The scorebug**: score, period, clock and shots, with tabs for power plays,
   delayed penalties and empty nets, shootout attempts, and a list of the
   game's goals and penalties.
@@ -38,7 +40,7 @@ NHL.
 | | |
 |---|---|
 | Left click the bar | Show or hide the scorebug |
-| Right click the bar | Schedule, scorebug designs and settings |
+| Right click the bar | The menu: schedule, playoffs, designs and settings |
 | Click the scorebug | Goals and penalties |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Arrange it: drag it along the top or bottom of the screen, drag either end to resize, then click it when done |
@@ -56,16 +58,21 @@ For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
 ```
 
-Other commands: `tray`, `list`, `resize`, `card schedule`, `card playoffs`, `card scorebug`, `card settings`, `refresh`,
-`state`, and `demo <name>` to see any situation without waiting for it
-(`demo list`, `demo pp`, `demo win`; `demo off` to stop; `demo playoffs` opens
-last spring's bracket). `notify <kind>` sends
-a sample notification: `soon`, `start`, `goal`, `against` or `final`.
+`omarchy-shell omahockey <command>` also takes:
+
+| | |
+|---|---|
+| `toggle`, `tray`, `list` | The scorebug, its goals and penalties, the other games |
+| `resize` | Arrange it, as a right click does |
+| `card schedule` | The menu, at `schedule`, `playoffs`, `scorebug` or `settings` |
+| `demo pp` | Any situation without waiting for it: `list`, `pp`, `win`, `so`... An unknown name lists them all, and `off` stops |
+| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against` or `final` |
+| `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
 
 ## Settings
 
-All in the card's Scorebug and Settings tabs. They're kept in the widget's entry in
-`~/.config/omarchy/shell.json`, so the widget has to be on the bar.
+All in the menu, under Scorebug and Settings. They're kept in the widget's entry
+in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 
 | Key | Default | |
 |---|---|---|
@@ -89,7 +96,7 @@ All in the card's Scorebug and Settings tabs. They're kept in the widget's entry
 | `x` | `0` | How far from the middle toward the left (`-1`) or right (`1`). Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
-The card takes its colors from your Omarchy theme; the scorebug keeps its
+The menu takes its colors from your Omarchy theme; the scorebug keeps its
 broadcast look on every theme. Both follow `omarchy display text size`.
 
 ## Data and network use
@@ -102,8 +109,8 @@ tracking. Nothing is fetched until you pick a team.
 - While one of your games is on: that game, and one request for all your
   others, each time the league publishes a new copy. It says when the next one
   is due (every 20 seconds, last we looked), so there's no asking in between.
-- The playoff bracket along with the records. Opening
-  the Playoffs tab brings both up to date, and every 5 minutes while it's open.
+- The playoff bracket along with the records. Opening the Playoffs tab brings
+  both up to date, and every 5 minutes while it's open.
 - Logos once a month.
 
 The schedule, records, bracket and logos are cached in
@@ -118,38 +125,47 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 
 ## Development
 
-Needs `node` and `quickshell` for the tests, nothing beyond Omarchy to run.
+| | |
+|---|---|
+| `Service.qml` | The long-lived half: ties the feed, the director and the scorebug together, and takes commands |
+| `BarWidget.qml` | The puck in the bar, and the menu's anchor |
+| `Notifier.qml` | Desktop notifications |
+| `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches; the `.js` files parse, and check everything on the way in |
+| `lib/` | Settings, times and scores in words, demo games |
+| `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/` |
+| `menu/` | A file for each tab |
+| `i18n/` | Every string. Another language is another file |
+| `tests/` | None of it ships |
+
+The tests need Node 22, and all but the first an installed Omarchy:
 
 ```bash
-node tests/model.test.js    # parsing the feeds
-node tests/league.test.js   # teams, schedule, picking a game, cache
-node tests/playoffs.test.js # who is in the bracket, and where
-node tests/feed.test.js     # the real thing against a pretend NHL
-sh tests/looks.sh out.png    # every scorebug design in every situation
-sh tests/bracket.sh out.png # the playoff bracket, projected to won
-node tests/record.test.js   # recording a game, and playing it back
-sh tests/install.sh         # copy into the running shell and restart it
+node --test tests/unit/*.test.js            # parsing, schedule, bracket, settings
+node --test tests/shell/*.test.js           # the real feed and director against a pretend NHL
+sh tests/render.sh Designs out.png   # every design in every situation, in one picture
+sh tests/render.sh Brackets out.png  # the playoffs, from projected to won
+sh tests/render.sh Pages out.png     # the rest of the menu
+sh tests/install.sh                  # put this checkout in the running shell
 ```
 
 To test against a real game, record one and play it back:
 
-```sh
-node tests/record.js recordings CAR BOS    # each team's next game, start to finish
-node tests/replay.js recordings/<file>             # a whole evening in minutes: every goal and final must come up
-node tests/replay.js recordings/<file> --screen --from 30   # watch it on the scorebug, from 30 minutes in
-node tests/replay.js recordings/<file> --stats     # how often the league published, and how late
+```bash
+node tests/record.js recordings CAR BOS     # each team's next game, start to finish
+node tests/replay.js recordings/<file>      # every goal and final has to come up, once
+node tests/replay.js recordings/<file> --screen --from 30   # on your screen, 30 minutes in
+node tests/replay.js recordings/<file> --stats              # how the league published it
 ```
 
-The recorder waits for the first game, and stops 10 minutes after the last one
-ends. It keeps every reply with its time and headers. Recordings stay out of
-the repo: the data is the NHL's.
+The recorder waits for the first game and stops 10 minutes after the last one
+ends. Recordings stay out of the repo: the data is the NHL's.
 
 ### Adding a scorebug design
 
-A design is one file in `bugs/`, built on `Look.qml` from the pieces beside it.
-The banners, tabs, lists, clicks and resizing come with it. Add it to `STYLES`
-in `League.js` and name it in `i18n/en.json` (`bug.<id>` and `bugAbout.<id>`),
-then run `tests/looks.sh` to see it in every situation.
+A design is one file in `scorebug/designs/`, built on `parts/Design.qml` from the
+pieces beside it. The banners, tabs, lists, clicks and resizing come with it. Add
+it to `DESIGNS` in `lib/Settings.js` and name it in `i18n/en.json` (`design.<id>`
+and `designAbout.<id>`), then draw it in every situation with `tests/render.sh`.
 
 ## License
 

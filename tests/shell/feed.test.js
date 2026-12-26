@@ -1,0 +1,100 @@
+// The real Feed.qml in a Quickshell of its own, against a pretend NHL.
+const { describe, test } = require("node:test"), assert = require("node:assert/strict")
+const { run, feedOptions } = require("../quickshell")
+const { IDS, day, car, game, listen, openLeague } = require("./league")
+
+// Everything a Feed said in that time, by name.
+async function watch(base, ms, options) {
+  const said = {}
+  const shell = run(`
+  function look(name) {
+    say(name, { current: feed.currentId, active: feed.activeGames.map(g => g.id), next: feed.nextGames.map(g => g.id),
+      over: feed.games.filter(g => g.state === "FINAL").map(g => g.id), records: feed.records, playoffs: feed.playoffs,
+      logo: feed.logo("CAR"), badLogo: feed.logo("BOS") })
+  }
+  Feed {
+    id: feed
+    ${feedOptions(base, { beat: 400, settings: { teams: ["CAR", "BOS"] }, ...options })}
+    onGoal: (game, sides) => root.say("goal", [game.id, ...sides])
+    onFinished: game => root.say("finished", game.id)
+    onCurrentIdChanged: root.say("current", currentId)
+    onUpdated: {
+      const reading = readings["${IDS.car}"]
+      if (reading) root.say("copy", { score: reading.home.score, at: Date.now(), age: Date.now() - reading.taken })
+    }
+  }
+  // Later, as which of them completes first is anyone's guess.
+  Component.onCompleted: Qt.callLater(() => look("start"))
+  Timer { interval: ${ms}; running: true; onTriggered: { root.look("end"); Qt.quit() } }`,
+  { onSaid: (name, value) => (said[name] ||= []).push(value) })
+  assert.deepEqual(await shell.exited, [])
+  return { goal: [], copy: [], ...said, start: said.start[0], end: said.end[0] }
+}
+
+describe("the feed", { concurrency: true, timeout: 30000 }, () => {
+  test("follows an evening, and has it at once the next time, offline", async () => {
+    const league = await openLeague(), cache = "cache dir"
+    const playoffs = {
+      year: 2027, clinched: ["CAR"], over: false,
+      series: { C: [{ abbrev: "CAR", seed: "M1", wins: 0 }, { abbrev: "BUF", seed: "WC2", wins: 0 }] }
+    }
+    const { current, goal, finished, end } = await watch(league.base, 9000, { cache })
+    assert.deepEqual(current.filter(Boolean), [IDS.car, IDS.bos], "the top team, then the next one on")
+    assert.deepEqual(goal.sort(), [[IDS.car, "home"], [IDS.bos, "away"]], "each goal once")
+    assert.deepEqual(finished, [IDS.car])
+    assert.deepEqual([end.active, end.next, end.over], [[IDS.bos], [IDS.next], [IDS.car]])
+    assert.deepEqual([end.records, end.playoffs], [{ CAR: "22-4-3" }, playoffs])
+    assert.match(end.logo, /^file:.*cache%20dir/)
+    assert.match(end.badLogo, /^http/, "a page that isn't a logo is not kept")
+    assert.ok(!league.looks[`gamecenter/${IDS.dal}/play-by-play`], "nobody follows that one")
+    league.stop()
+
+    const again = await watch(league.base, 1500, { cache })
+    assert.deepEqual([again.start.next, again.start.records, again.start.playoffs],
+      [[IDS.next], { CAR: "22-4-3" }, playoffs], "before any request")
+    assert.deepEqual([again.goal, again.end.next], [[], [IDS.next]])
+    assert.match(again.end.logo, /^file:/)
+  })
+
+  // This one publishes every 2 seconds and says so, and hands out the old copy
+  // for a moment after each change.
+  test("sees every copy the league publishes, soon, in few requests", async () => {
+    const PERIOD = 2000
+    let requests = 0
+    const league = await listen(({ url }, response) => {
+      if (url === "/v1/schedule/now") {
+        return response.end(JSON.stringify({ gameWeek: [{ date: day, games: [car(1)] }] }))
+      }
+      if (!url.endsWith("/play-by-play")) return response.writeHead(404).end()
+      const now = Date.now(), isOld = now % PERIOD < 50 && requests > 0
+      const n = Math.floor(now / PERIOD) - (isOld ? 1 : 0), age = isOld ? 0 : Math.floor((now % PERIOD) / 1000)
+      requests++
+      response.writeHead(200, { "Cache-Control": "max-age=1, s-maxage=1", ETag: `W/"${n}"`, ...(age && { Age: age }) })
+      response.end(JSON.stringify({ ...game(IDS.car, "NYR", "CAR", -2, "LIVE", 0, n % 90, 900), plays: [] }))
+    })
+    const { copy: copies } = await watch(league.base, 9000, { cache: "cadence" })
+    league.stop()
+
+    const scores = copies.map(copy => copy.score)
+    assert.ok(copies.length >= 4, `${copies.length} copies`)
+    assert.deepEqual(scores, scores.map((score, i) => (scores[0] + i) % 90), "none missed, none twice")
+    for (const { at } of copies.slice(1)) assert.ok(at % PERIOD < 1400, `${at % PERIOD} ms late`)
+    for (const { at, age } of copies) {
+      assert.ok(age < 1100 && (at % PERIOD < 1000 || age >= 900), "a reading is as old as its copy")
+    }
+    assert.ok(requests <= copies.length * 2 + 1, `${requests} requests for ${copies.length} copies`)
+  })
+
+  test("doesn't hurry, even if everything is out of date", async () => {
+    let requests = 0
+    const league = await listen(({ url }, response) => {
+      const plays = url.endsWith("/play-by-play")
+      if (plays) requests++
+      response.writeHead(200, { "Cache-Control": "max-age=0", ETag: '"same"' })
+      response.end(JSON.stringify(plays ? { ...car(1), plays: [] } : { gameWeek: [{ date: day, games: [car(1)] }] }))
+    })
+    await watch(league.base, 4000, { cache: "rude" })
+    league.stop()
+    assert.ok(requests >= 2 && requests <= 9, `${requests} requests in 4 seconds`)
+  })
+})
