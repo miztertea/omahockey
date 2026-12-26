@@ -76,10 +76,18 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 
 Everything else is in the menu:
 
-| Schedule | Scorebug | Settings |
-|---|---|---|
-| Tonight's games and the week ahead | The designs, with your own teams, and where and when they show | Your teams, notifications and the bar |
-| <img src="docs/schedule.png" alt="The schedule page"> | <img src="docs/scorebug.png" alt="The scorebug page"> | <img src="docs/settings.png" alt="The settings page"> |
+<table>
+<tr>
+<td width="33%" valign="top"><b>Schedule</b><br>Tonight's games and the week ahead</td>
+<td width="33%" valign="top"><b>Scorebug</b><br>The designs with your own teams, and where and when they show</td>
+<td width="33%" valign="top"><b>Settings</b><br>Your teams, notifications and the bar</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/schedule.png" alt="The schedule page"></td>
+<td valign="top"><img src="docs/scorebug.png" alt="The scorebug page"></td>
+<td valign="top"><img src="docs/settings.png" alt="The settings page"></td>
+</tr>
+</table>
 
 For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 
