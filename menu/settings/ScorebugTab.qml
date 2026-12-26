@@ -19,12 +19,7 @@ SettingsPage {
   signal sized()
 
   // For the pictures: a made-up game with the user's own teams in it.
-  readonly property var sample: {
-    const game = Demo.game("live"), [home = "CAR", away = home === "TOR" ? "MTL" : "TOR"] = config.teams
-    game.home.abbrev = home
-    game.away.abbrev = away
-    return game
-  }
+  readonly property var sample: Demo.sample(config.teams)
 
   Section {
     title: root.strings.t("scorebug.design")

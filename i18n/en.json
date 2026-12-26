@@ -31,6 +31,7 @@
   "countdown.days": "in %1d %2h",
   "countdown.hours": "in %1h %2m",
   "countdown.minutes": "in %1m",
+  "off": "Off",
   "percent": "%1%",
 
   "period.1": "1st",
@@ -47,7 +48,7 @@
   "tab.teams": "Teams",
   "tab.scorebug": "Scorebug",
   "tab.notifications": "Notifications",
-  "tab.general": "General",
+  "tab.bar": "Bar",
 
   "schedule.tonight": "Tonight",
   "schedule.none": "No games coming up",
@@ -97,8 +98,12 @@
   "option.notifyAgainst": "Goals against",
   "option.notifyOvertime": "Overtime",
   "option.notifyFinal": "Final score",
-  "option.barLive": "During a game",
-  "option.barNext": "Between games",
+  "option.barNextTeams": "Teams",
+  "option.barNextWhen": "When",
+  "option.barLiveTeams": "Teams",
+  "option.barScore": "Score",
+  "option.barClock": "Clock",
+  "option.barMore": "Other games on",
   "option.autoRefresh": "Update in the background",
 
   "show.game": "Whole game",
@@ -120,14 +125,6 @@
   "notifySoon.15": "15 min",
   "notifySoon.30": "30 min",
   "notifySoon.60": "1 hour",
-
-  "barLive.clock": "Score and clock",
-  "barLive.score": "Score",
-  "barLive.puck": "Just the puck",
-
-  "barNext.next": "Next game",
-  "barNext.countdown": "Countdown",
-  "barNext.puck": "Just the puck",
 
   "size.small": "Small",
   "size.medium": "Medium",
@@ -154,9 +151,30 @@
   "notifications.about": "Desktop notifications, for teams with their bell on.",
   "notifications.kinds": "Tell me about",
 
-  "general.bar": "In the bar",
-  "general.updates": "Updates",
-  "general.updatesAbout": "Live scores, the schedule and notifications all need this.",
+  "notifications.updates": "Updates",
+  "notifications.updatesAbout": "Live scores, the schedule and notifications all need this.",
+
+  "bar.look": "What it shows",
+  "bar.vertical": "A bar on the side has room for the icon only. Hover over it for the rest.",
+  "bar.noIcon": "None",
+  "bar.place": "Where it goes",
+
+  "barState.next": "Between games",
+  "barState.live": "During a game",
+
+  "section.left": "Left",
+  "section.centerBegin": "Left of center",
+  "section.center": "Center",
+  "section.centerEnd": "Right of center",
+  "section.tray": "Tucked into the tray",
+  "section.right": "Right",
+
+  "sideSection.left": "Top",
+  "sideSection.centerBegin": "Above center",
+  "sideSection.center": "Center",
+  "sideSection.centerEnd": "Below center",
+  "sideSection.tray": "Tucked into the tray",
+  "sideSection.right": "Bottom",
 
   "division.Atlantic": "Atlantic",
   "division.Metropolitan": "Metropolitan",

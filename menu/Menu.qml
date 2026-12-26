@@ -23,11 +23,13 @@ KeyboardPanel {
   readonly property var director: service.director
 
   readonly property var views: ["schedule", "standings", "playoffs"]
-  readonly property var settings: ["teams", "scorebug", "notifications", "general"]
+  readonly property var settings: ["teams", "scorebug", "bar", "notifications"]
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
+  property string section: ""           // the part of the bar it opens from
   signal dismissed()
+  signal moved(string section)
 
   // A page, "settings" for the last one of those, or "" for what's likely
   // wanted.
@@ -103,22 +105,22 @@ KeyboardPanel {
       }
 
       // A page is laid out at the width the card is headed for, which uncovers
-      // it from the middle.
+      // it from the side of the icon.
       Loader {
         id: current
         width: layout.width + menu.targetW - menu.contentWidth
-        x: Math.round((layout.width - width) / 2)
+        x: Math.round((layout.width - width) * menu.growOrigin.x / menu.contentWidth)
         active: menu.visible
         sourceComponent: menu[menu.page + "Page"]
       }
     }
   }
 
-  component TabButtons: Buttons {
+  component TabButtons: Segments {
     property var names: []
     options: menu.named(names)
     value: menu.inSettings ? "settings" : menu.page
-    onChanged: name => menu.goTo(name)
+    onPicked: name => menu.goTo(name)
   }
   function named(pages) { return pages.map(value => ({ value, label: strings.t("tab." + value) })) }
 
@@ -175,9 +177,12 @@ KeyboardPanel {
     onChanged: values => menu.service.saveSettings(values)
   }
 
-  readonly property Component generalPage: GeneralTab {
+  readonly property Component barPage: BarTab {
     strings: menu.strings
     feed: menu.feed
+    vertical: menu.bar?.vertical ?? false
+    section: menu.section
     onChanged: values => menu.service.saveSettings(values)
+    onMoved: section => menu.moved(section)
   }
 }

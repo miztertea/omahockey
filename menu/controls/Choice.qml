@@ -12,16 +12,16 @@ Item {
   property var changeFor: value => ({ [key]: value })
 
   width: parent.width
-  height: buttons.implicitHeight
+  height: answers.height
 
   Label { text: choice.page.strings.t("option." + choice.key); anchors.verticalCenter: parent.verticalCenter }
-  Buttons {
-    id: buttons
+  Segments {
+    id: answers
     anchors.right: parent.right
-    // The buttons know their answers as text.
+    // They come back as text.
     options: choice.values.map(value => ({ value: String(value), label: choice.nameOf(value) }))
     value: String(choice.page.config[choice.key])
-    onChanged: picked => {
+    onPicked: picked => {
       const value = choice.values.find(v => String(v) === picked)
       choice.page.changed(choice.changeFor(value))
     }

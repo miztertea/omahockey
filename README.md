@@ -103,8 +103,10 @@ For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
 o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
 ```
 
-The puck moves along the bar like any other widget: drag it, or name a section
-(`left`, `centerBegin`, `centerEnd`, `right` or `tray`):
+Under Settings, Bar picks the icon, what's beside it, and where on the bar it
+goes. It moves like any other widget too: drag it, or name a section (`left`,
+`centerBegin`, `center`, `centerEnd`, `tray` or `right`). On a bar down the side
+of the screen there's only the icon, and the rest is in its tooltip.
 
 ```bash
 omarchy bar move miztertea.omahockey --section right
@@ -132,8 +134,11 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `notifyOvertime` | `true` | Overtime |
 | `notifyFinal` | `true` | Final score |
 | `autoRefresh` | `true` | Update in the background |
-| `barLive` | `clock` | In the bar during a game: the score and `clock`, just the `score`, or just the `puck` |
-| `barNext` | `next` | In the bar between games: the `next` game, a `countdown` to it, or just the `puck` |
+| `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, your top team's `logo`, or `none` |
+| `barNextTeams` | `opponent`, or `both` with several teams | Between games: `both` teams, just the `opponent`, or `off` |
+| `barNextWhen` | `time` | Between games: the `time`, a `countdown`, or `off` |
+| `barLiveTeams` | `both` | During a game: `both` teams, just the `opponent`, or `off` |
+| `barScore`, `barClock`, `barMore` | `true` | During a game: the score, the clock, and how many others are on |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
@@ -152,7 +157,7 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 |---|---|
 | `toggle`, `tray`, `list` | The scorebug, its goals and penalties, the other games |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `notifications` or `general` |
+| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `bar` or `notifications` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |

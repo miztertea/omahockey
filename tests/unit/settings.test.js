@@ -18,14 +18,17 @@ test("anything odd falls back to the default", () => {
   assert.deepEqual(read(odd, "size", "monitor", "notifyGoals", "autoRefresh"), ["medium", "", false, true])
   assert.deepEqual(["faceoff", "nope", "constructor", null].map(style => Settings.read({ style }).style),
     ["faceoff", "barnburner", "barnburner", "barnburner"])
-  const answers = ["show", "finalHold", "fullscreen", "notifySoon", "barLive", "barNext"]
-  const defaults = ["game", 90, "over", 15, "clock", "next"]
+  const answers = ["show", "finalHold", "fullscreen", "notifySoon", "barIcon", "barNextTeams",
+    "barNextWhen", "barLiveTeams"]
+  const defaults = ["game", 90, "over", 15, "puck", "opponent", "time", "both"]
   assert.deepEqual(read({}, ...answers), defaults)
   for (const junk of [null, "<b>", 7, {}]) {
     assert.deepEqual(read(Object.fromEntries(answers.map(key => [key, junk])), ...answers), defaults, String(junk))
   }
-  assert.deepEqual(read({ show: "moments", finalHold: "300", fullscreen: "behind", notifySoon: 0, barLive: "score",
-    barNext: "countdown" }, ...answers), ["moments", 300, "behind", 0, "score", "countdown"])
+  assert.deepEqual(read({ show: "moments", finalHold: "300", fullscreen: "behind", notifySoon: 0, barIcon: "none",
+    barNextTeams: "off", barNextWhen: "countdown", barLiveTeams: "opponent" }, ...answers),
+    ["moments", 300, "behind", 0, "none", "off", "countdown", "opponent"])
+  assert.deepEqual(read({ teams: ["CAR", "BOS"] }, "barNextTeams"), ["both"], "with two teams, say which one")
 })
 
 test("every design has its file", () => {

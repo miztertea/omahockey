@@ -15,10 +15,11 @@ test("every string that's asked for is in the catalog", () => {
 })
 
 test("every setting with a few answers has a name for each", () => {
-  const { DESIGNS, SIZES, EDGES, SHOW, FINAL_HOLDS, FULLSCREEN, MINUTES_BEFORE, BAR_LIVE, BAR_NEXT } = Settings
+  const { DESIGNS, SIZES, EDGES, SHOW, FINAL_HOLDS, FULLSCREEN, MINUTES_BEFORE, BAR_SECTIONS } = Settings
   const groups = {
     design: Object.keys(DESIGNS), size: [...Object.keys(SIZES), "custom"], edge: EDGES, show: SHOW, showAbout: SHOW,
-    finalHold: FINAL_HOLDS, fullscreen: FULLSCREEN, notifySoon: MINUTES_BEFORE, barLive: BAR_LIVE, barNext: BAR_NEXT
+    finalHold: FINAL_HOLDS, fullscreen: FULLSCREEN, notifySoon: MINUTES_BEFORE, section: BAR_SECTIONS,
+    sideSection: BAR_SECTIONS
   }
   for (const [group, values] of Object.entries(groups)) {
     for (const value of values) assert.ok(`${group}.${value}` in catalog, `${group}.${value}`)

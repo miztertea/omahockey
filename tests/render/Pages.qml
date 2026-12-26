@@ -13,7 +13,7 @@ Sheet {
   readonly property real evening: Date.parse("2026-12-26T19:00:00")
   readonly property var feed: ({
     config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2 }),
-    logo: logoFor, now: evening, records: { TOR: "12-21-6", CAR: "27-6-3" },
+    logo: logoFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
     nextGames: [
       [1, "PIT", "CAR"], [2, "NYI", "BOS"], [2, "CAR", "NYR"], [5, "BOS", "TOR"]
     ].map(([days, away, home], i) => ({
@@ -23,7 +23,7 @@ Sheet {
 
   name: "Pages"
   color: Commons.Color.popups.background
-  columns: 5; columnSpacing: 50
+  columns: 4; columnSpacing: 50; rowSpacing: 50
 
   ScheduleTab {
     width: 490
@@ -44,8 +44,21 @@ Sheet {
     width: 490
     strings: sheet.strings; feed: sheet.feed
   }
-  GeneralTab {
+  BarTab {
     width: 490
     strings: sheet.strings; feed: sheet.feed
+    section: "centerEnd"
+  }
+  BarTab {
+    width: 490
+    strings: sheet.strings; feed: sheet.feed
+    section: "right"
+    live: true
+  }
+  BarTab {
+    width: 490
+    strings: sheet.strings; feed: sheet.feed
+    section: "left"
+    vertical: true
   }
 }
