@@ -6,8 +6,8 @@ import "../../data/Teams.js" as Teams
 import "../../lib/Settings.js" as Settings
 import "../controls"
 
-// Who to follow. The list decides who gets the scorebug, and the stars who may
-// come up by themselves.
+// Who to follow. The list decides who gets the scorebug, and the bells who may
+// come up by themselves and send notifications.
 SettingsPage {
   id: root
 
@@ -79,7 +79,7 @@ SettingsPage {
         onClicked: root.changed(Settings.moveUp(root.config, row.modelData))
       }
       RowButton {
-        iconText: row.favorite ? "\u{F04CE}" : "\u{F04D2}"  // star, and its outline
+        iconText: row.favorite ? "\u{F009A}" : "\u{F0A91}"  // bell, and one crossed out
         foreground: row.favorite ? Commons.Color.accent : Commons.Color.popups.text
         onClicked: root.changed(Settings.toggleFavorite(root.config, row.modelData))
       }

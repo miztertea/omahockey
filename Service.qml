@@ -70,9 +70,10 @@ Item {
     // What each notification looks like, whatever the settings.
     function notify(kind: string): string {
       if (!notifier.kinds.includes(kind)) return "one of: " + notifier.kinds.join(" ")
-      const game = Demo.game(kind === "final" ? "won" : "live")
+      const game = Demo.game({ final: "won", overtime: "ot" }[kind] || "live")
+      const side = { goal: "home", against: "away", final: "home" }[kind] || ""
       if (kind === "soon") game.start = Date.now() + 15 * 60000
-      notifier.send(kind, game, kind === "against" ? "away" : "home")
+      notifier.send(kind, game, side)
       return "ok"
     }
     function state(): string {

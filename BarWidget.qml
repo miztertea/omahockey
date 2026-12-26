@@ -85,7 +85,7 @@ BarWidget {
   readonly property bool gameOn: !!director && (director.demoing || feed.current !== null)
   // Nobody to follow yet: always say so.
   readonly property bool textShown: !vertical && (previewText !== "" || !teams.length
-    || feed.config.barText === "always" || (feed.config.barText === "live" && gameOn))
+    || (gameOn ? feed.config.barLive : feed.config.barNext) !== "puck")
   // On a small screen with large text the whole line would run into the widgets
   // on the right: just the teams and the score, then.
   readonly property bool tight: !vertical && !!QsWindow.window && QsWindow.window.width / Style.fontScale < 1100
@@ -101,7 +101,7 @@ BarWidget {
     const id = director.demoing && director.game ? director.game.id : feed.currentId
     const current = on.find(g => g.id === id)
     const more = on.length > 1 && !brief ? "  +" + (on.length - 1) : ""
-    if (current) return gameText(current, brief) + more
+    if (current) return gameText(current, brief || feed.config.barLive === "score") + more
 
     // Last night's score gives way to a game later today.
     const over = board.find(g => Schedule.isRecent(g, feed.now))
@@ -128,6 +128,9 @@ BarWidget {
     const matchup = teams.length > 1 ? catalog.t("matchup").arg(away).arg(home)
       : home === teams[0] ? catalog.t("vs").arg(away) : catalog.t("at").arg(home)
     if (brief) return matchup
+    if (feed.config.barNext === "countdown" && !game.tbd) {
+      return matchup + " · " + Format.countdown(start - feed.now, catalog)
+    }
     const days = Format.daysBetween(feed.now, start)
     const day = days > 1 && days < 7 ? Format.date(start, locale, "ddd") : Format.day(start, feed.now, catalog, locale)
     return matchup + " · " + day + " " + Format.startTime(game, catalog, locale)

@@ -170,6 +170,10 @@ function goalsBetween(previous, next) {
   return ["away", "home"].filter(side => next[side].score > previous[side].score)
 }
 
+function wentToOvertime(previous, next) {
+  return isLive(next.state) && previous.periodType === "REG" && next.periodType === "OT"
+}
+
 // Who scored a side's latest goal, or "" while the list of goals hasn't caught
 // up with the score.
 function lastScorer(game, side) {

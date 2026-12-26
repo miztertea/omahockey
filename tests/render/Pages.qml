@@ -34,13 +34,13 @@ Sheet {
   ScorebugTab {
     width: 490
     strings: sheet.strings; feed: sheet.feed
-    page: Flickable {}
+    view: Flickable {}
   }
   TeamsTab {
     width: 490
     strings: sheet.strings; feed: sheet.feed
   }
-  AlertsTab {
+  NotificationsTab {
     width: 490
     strings: sheet.strings; feed: sheet.feed
   }

@@ -23,7 +23,7 @@ KeyboardPanel {
   readonly property var director: service.director
 
   readonly property var views: ["schedule", "standings", "playoffs"]
-  readonly property var settings: ["teams", "scorebug", "alerts", "general"]
+  readonly property var settings: ["teams", "scorebug", "notifications", "general"]
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
@@ -162,14 +162,14 @@ KeyboardPanel {
   readonly property Component scorebugPage: ScorebugTab {
     strings: menu.strings
     feed: menu.feed
-    page: view
+    view: view
     maxScale: menu.service.window.maxScale
     onChanged: values => menu.service.saveSettings(values)
     onSizing: scale => menu.service.window.previewSize(scale)
     onSized: menu.service.window.endPreview()
   }
 
-  readonly property Component alertsPage: AlertsTab {
+  readonly property Component notificationsPage: NotificationsTab {
     strings: menu.strings
     feed: menu.feed
     onChanged: values => menu.service.saveSettings(values)

@@ -14,12 +14,18 @@ test("teams, and which are favorites", () => {
 })
 
 test("anything odd falls back to the default", () => {
-  const odd = { size: "huge", monitor: "<b>", showGoals: false }
-  assert.deepEqual(read(odd, "size", "monitor", "showGoals", "autoRefresh"), ["medium", "", false, true])
+  const odd = { size: "huge", monitor: "<b>", notifyGoals: false }
+  assert.deepEqual(read(odd, "size", "monitor", "notifyGoals", "autoRefresh"), ["medium", "", false, true])
   assert.deepEqual(["faceoff", "nope", "constructor", null].map(style => Settings.read({ style }).style),
     ["faceoff", "barnburner", "barnburner", "barnburner"])
-  assert.deepEqual(["live", "never", "<b>", null].map(barText => Settings.read({ barText }).barText),
-    ["live", "never", "always", "always"])
+  const answers = ["show", "finalHold", "fullscreen", "notifySoon", "barLive", "barNext"]
+  const defaults = ["game", 90, "over", 15, "clock", "next"]
+  assert.deepEqual(read({}, ...answers), defaults)
+  for (const junk of [null, "<b>", 7, {}]) {
+    assert.deepEqual(read(Object.fromEntries(answers.map(key => [key, junk])), ...answers), defaults, String(junk))
+  }
+  assert.deepEqual(read({ show: "moments", finalHold: "300", fullscreen: "behind", notifySoon: 0, barLive: "score",
+    barNext: "countdown" }, ...answers), ["moments", 300, "behind", 0, "score", "countdown"])
 })
 
 test("every design has its file", () => {
@@ -37,10 +43,11 @@ test("place and size are bounded", () => {
 })
 
 test("notifications are off until asked for", () => {
-  const all = ["notifications", "notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyFinal"]
-  assert.deepEqual(read({}, ...all), [false, true, true, true, false, true])
-  assert.deepEqual(read({ notifications: "yes", notifySoon: false, notifyAgainst: true, notifyFinal: false }, ...all),
-    [false, false, true, true, true, false])
+  const all = ["notifications", "notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyOvertime",
+    "notifyFinal"]
+  assert.deepEqual(read({}, ...all), [false, 15, true, true, false, true, true])
+  assert.deepEqual(read({ notifications: "yes", notifySoon: 60, notifyAgainst: true, notifyFinal: false }, ...all),
+    [false, 60, true, true, true, true, false])
 })
 
 test("changing teams", () => {

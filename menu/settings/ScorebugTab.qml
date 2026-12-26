@@ -8,11 +8,11 @@ import "../../lib/Settings.js" as Settings
 import "../../scorebug"
 import "../controls"
 
-// Which scorebug, how big, and where.
+// What the scorebug looks like, where it goes, and when it's there.
 SettingsPage {
   id: root
 
-  required property Flickable page      // what it scrolls in
+  required property Flickable view      // what it scrolls in
   property real maxScale: 3
   // The size slider on its way, then let go.
   signal sizing(real scale)
@@ -27,11 +27,16 @@ SettingsPage {
   }
 
   Section {
-    title: root.strings.t("scorebug.pick")
-    about: root.strings.t("scorebug.pickAbout")
-    Repeater {
-      model: Object.keys(Settings.DESIGNS)
-      delegate: DesignTile { width: root.width }
+    title: root.strings.t("scorebug.design")
+    Grid {
+      id: tiles
+      width: parent.width
+      columns: 2
+      spacing: Style.space(10)
+      Repeater {
+        model: Object.keys(Settings.DESIGNS)
+        delegate: DesignTile { width: (tiles.width - tiles.spacing) / 2 }
+      }
     }
   }
 
@@ -39,40 +44,33 @@ SettingsPage {
 
   Section {
     title: root.strings.t("scorebug.place")
-
     Choice {
-      label: root.strings.t("scorebug.size")
-      options: ["small", "medium", "large", "custom"].map(value => ({ value, label: root.strings.t("size." + value) }))
-      value: root.config.size
+      page: root; key: "size"; values: Object.keys(Settings.SIZES).concat("custom")
       // Custom starts out at the size it has now.
-      onPicked: size => root.changed(size === "custom" ? { size, scale: Settings.sizeFactor(root.config) } : { size })
+      changeFor: size => size === "custom" ? { size, scale: Settings.sizeFactor(root.config) } : { size }
     }
-    Column {
-      visible: root.config.size === "custom"
-      width: parent.width
-      spacing: Style.space(4)
-      ScaleSlider { width: parent.width }
-      About { text: root.strings.t("scorebug.sizeAbout") }
-    }
-    Column {
-      width: parent.width
-      spacing: Style.space(4)
-      Choice {
-        label: root.strings.t("scorebug.edge")
-        options: ["top", "bottom"].map(value => ({ value, label: root.strings.t("edge." + value) }))
-        value: root.config.edge
-        onPicked: edge => root.changed({ edge })
-      }
-      About { text: root.strings.t("scorebug.edgeAbout") }
-    }
+    ScaleSlider { visible: root.config.size === "custom"; width: parent.width }
+    Choice { page: root; key: "edge"; values: Settings.EDGES }
     Choice {
       visible: Quickshell.screens.length > 1
-      label: root.strings.t("scorebug.monitor")
-      options: [{ value: "", label: root.strings.t("monitor.focused") }]
-        .concat(Array.from(Quickshell.screens).map(({ name }) => ({ value: name, label: name })))
-      value: root.config.monitor
-      onPicked: monitor => root.changed({ monitor })
+      page: root; key: "monitor"; values: [""].concat(Array.from(Quickshell.screens).map(({ name }) => name))
+      nameOf: name => name || root.strings.t("scorebug.anyMonitor")
     }
+    About { text: root.strings.t("scorebug.placeAbout") }
+  }
+
+  Divider {}
+
+  Section {
+    title: root.strings.t("scorebug.when")
+    Column {
+      width: parent.width
+      spacing: Style.space(4)
+      Choice { page: root; key: "show"; values: Settings.SHOW }
+      About { text: root.strings.t(root.config.favorites.length ? "showAbout." + root.config.show : "teams.noBell") }
+    }
+    Choice { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS }
+    Choice { page: root; key: "fullscreen"; values: Settings.FULLSCREEN }
   }
 
   component DesignTile: Rectangle {
@@ -81,42 +79,28 @@ SettingsPage {
     readonly property bool on: root.config.style === modelData
     readonly property var fillFor: mouse.containsMouse ? Style.selectedFillFor : Style.normalFillFor
 
-    height: words.height + picture.implicitHeight + Style.space(36)
+    height: Style.space(98)
     radius: Style.cornerRadius
     color: fillFor(Commons.Color.popups.text, Commons.Color.accent, Commons.Color.urgent)
     border.color: on ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.15)
     border.width: on ? Math.max(2, Style.space(2)) : 1
 
-    Item {
-      id: words
-      x: Style.space(12); y: Style.space(10)
-      width: parent.width - 2 * x; height: Math.max(name.height, about.height)
-      Label {
-        id: name
-        text: root.strings.t("design." + tile.modelData)
-        color: tile.on ? Commons.Color.accent : Commons.Color.popups.text
-        font.bold: true
-      }
-      Label {
-        id: about
-        anchors.left: name.right; anchors.leftMargin: Style.space(12)
-        anchors.right: parent.right
-        anchors.baseline: name.baseline
-        horizontalAlignment: Text.AlignRight
-        elide: Text.ElideRight
-        text: root.strings.t("designAbout." + tile.modelData)
-        font.pixelSize: Style.font.caption
-        opacity: 0.7
-      }
+    Label {
+      id: name
+      x: Style.space(10); y: Style.space(8)
+      text: root.strings.t("design." + tile.modelData)
+      color: tile.on ? Commons.Color.accent : Commons.Color.popups.text
+      font.bold: true
     }
     ScoreBug {
       id: picture
       still: true
       design: tile.modelData
-      // All to one scale, so their sizes compare.
-      unit: (tile.width - Style.space(24)) / 640
+      // All to one scale, so their sizes compare, but for those too wide for it.
+      unit: (tile.width - Style.space(16)) / 460
+      scale: Math.min(1, (tile.width - Style.space(20)) / width)
       x: Math.round((tile.width - width) / 2)
-      y: words.y + words.height + Style.space(14)
+      y: Math.round((name.y + name.height + tile.height - height) / 2)
       strings: root.strings
       logoFor: root.feed.logo
       records: root.feed.records
@@ -153,7 +137,7 @@ SettingsPage {
     // the way down shouldn't change the size.
     Item {
       anchors.fill: slider
-      WheelScroll { flickable: root.page; enabled: root.page.interactive }
+      WheelScroll { flickable: root.view; enabled: root.view.interactive }
     }
     Label {
       id: percent

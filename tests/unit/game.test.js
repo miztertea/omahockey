@@ -137,6 +137,15 @@ test("goals between two readings", () => {
   assert.deepEqual(Game.goalsBetween(tied, reading(2, 1, shootout)), [], "a shootout's winner isn't a goal")
 })
 
+test("into overtime, once", () => {
+  const at = (number, periodType, gameState = "LIVE") =>
+    reading(1, 1, { gameState, periodDescriptor: { number, periodType } })
+  assert.ok(Game.wentToOvertime(at(3, "REG"), at(4, "OT")))
+  assert.ok(!Game.wentToOvertime(at(4, "OT"), at(5, "OT")))
+  assert.ok(!Game.wentToOvertime(at(4, "OT"), at(5, "SO")))
+  assert.ok(!Game.wentToOvertime(at(3, "REG"), at(4, "OT", "FINAL")), "over already")
+})
+
 test("the other feed can be behind; the same one only steps back for a reason", () => {
   const early = reading(1, 1), late = reading(2, 1, { clock: { secondsRemaining: 500 } })
   const other = game => ({ ...game, feed: "scores" })

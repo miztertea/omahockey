@@ -37,8 +37,9 @@ ten and the streak, with your teams picked out.
 ![The standings, with the Canes on top of the Metropolitan](docs/standings.png)
 
 **The rest of your day.** The score or your next game sits in the bar, with the
-schedule a right click away. Only the teams you star may pop up, and notifications
-for puck drop, goals and finals are there if you want them.
+schedule a right click away. You pick what shows and when: the whole game, only
+the big moments, or nothing until you ask. Notifications are there if you want
+them.
 
 **Nothing else.** No account, no ads, no tracking. It's free, and it takes its
 menu's colors and text size from your Omarchy theme.
@@ -49,11 +50,11 @@ menu's colors and text size from your Omarchy theme.
 omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 ```
 
-Then click the puck in the bar and pick your teams. Put them in order, star the
-ones that may pop up on screen, and turn on notifications under Alerts if you
+Then click the puck in the bar and pick your teams. Put them in order, turn
+on the bell for those that may pop up on screen, and turn on notifications if you
 want them:
 
-<p align="center"><img src="docs/teams.gif" alt="Picking three teams, moving one up, starring another, and turning on notifications under Alerts" width="580"></p>
+<p align="center"><img src="docs/teams.gif" alt="Picking three teams, moving one up, turning on another's bell, and turning on notifications" width="580"></p>
 
 No game on? This plays you the end of one:
 
@@ -86,13 +87,13 @@ settings are on the right, on pages of their own:
 <table>
 <tr>
 <td width="33%" valign="top"><b>Schedule</b><br>Tonight's games and the week ahead</td>
-<td width="33%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, and how big and where</td>
-<td width="33%" valign="top"><b>Settings: Alerts</b><br>What a starred team sets off, on screen and as notifications</td>
+<td width="33%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when</td>
+<td width="33%" valign="top"><b>Settings: Notifications</b><br>What to be told about, and how long before a game</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/schedule.png" alt="Schedule"></td>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
-<td valign="top"><img src="docs/alerts.png" alt="Settings: Alerts"></td>
+<td valign="top"><img src="docs/notifications.png" alt="Settings: Notifications"></td>
 </tr>
 </table>
 
@@ -120,17 +121,19 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 |---|---|---|
 | `teams` | none | Followed teams, highest priority first |
 | `favorites` | the first team | Teams that may pop up |
-| `showAtPuckDrop` | `true` | Show the scorebug when a favorite's game starts |
-| `showGoals` | `true` | Pop up when a favorite scores |
-| `celebrateWins` | `true` | Celebrate a win; pops up for favorites |
+| `show` | `game` | When the scorebug comes up for a favorite: the whole `game`, only for its big `moments` (goals, overtime, the final score), or never by itself (`asked`) |
+| `finalHold` | `90` | Seconds it stays after a game: `30`, `90` or `300` |
+| `fullscreen` | `over` | Show `over` fullscreen apps, or stay `behind` them |
 | `notifications` | `false` | Send desktop notifications for favorites. Needs `autoRefresh` |
-| `notifySoon` | `true` | 15 minutes before the game |
+| `notifySoon` | `15` | Minutes before the game: `5`, `15`, `30` or `60`, or `0` for none |
 | `notifyStart` | `true` | Puck drop |
 | `notifyGoals` | `true` | A favorite scores |
 | `notifyAgainst` | `false` | The other team scores |
+| `notifyOvertime` | `true` | Overtime |
 | `notifyFinal` | `true` | Final score |
 | `autoRefresh` | `true` | Update in the background |
-| `barText` | `always` | Beside the puck in the bar: the score or next game `always`, only while a game is on (`live`), or `never` |
+| `barLive` | `clock` | In the bar during a game: the score and `clock`, just the `score`, or just the `puck` |
+| `barNext` | `next` | In the bar between games: the `next` game, a `countdown` to it, or just the `puck` |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
@@ -149,9 +152,9 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 |---|---|
 | `toggle`, `tray`, `list` | The scorebug, its goals and penalties, the other games |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `alerts` or `general` |
+| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `notifications` or `general` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`... An unknown name lists them all, and `off` stops |
-| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against` or `final` |
+| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
 
 ## Your data and the network
@@ -213,8 +216,8 @@ ends. Recordings stay out of the repo: the data is the NHL's.
 
 A design is one file in `scorebug/designs/`, built on `parts/Design.qml` from the
 pieces beside it. The banners, tabs, lists, clicks and resizing come with it. Add
-it to `DESIGNS` in `lib/Settings.js` and name it in `i18n/en.json` (`design.<id>`
-and `designAbout.<id>`), then draw it in every situation with `tests/render.sh`.
+it to `DESIGNS` in `lib/Settings.js` and name it in `i18n/en.json` (`design.<id>`),
+then draw it in every situation with `tests/render.sh`.
 
 ## License
 

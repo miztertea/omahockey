@@ -37,3 +37,9 @@ test("the score", () => {
 test("no markup in a notification", () => {
   assert.equal(Format.withoutMarkup('<img src="x">A&amp;B'), 'img src="x"Aamp;B')
 })
+
+test("a countdown", () => {
+  const until = minutes => Format.countdown(minutes * 60000, strings)
+  assert.deepEqual([0.2, 14, 60, 134, 1440, 3079].map(until),
+    ["in 1m", "in 14m", "in 1h 0m", "in 2h 14m", "in 1d 0h", "in 2d 3h"])
+})

@@ -90,8 +90,8 @@ function upcoming(games, teams, now) {
     .sort((a, b) => a.start - b.start || rank(a, teams) - rank(b, teams))
 }
 
-function startingSoon(games, teams, now) {
-  return upcoming(games, teams, now).filter(game => !game.tbd && game.start - now <= 15 * MINUTE)
+function startingSoon(games, teams, now, minutes) {
+  return upcoming(games, teams, now).filter(game => !game.tbd && game.start - now <= minutes * MINUTE)
 }
 
 // The latest score is still worth a look, though it's no longer up.

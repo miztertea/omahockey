@@ -52,8 +52,9 @@ Item {
   readonly property var current: activeGames.find(g => g.id === pinned) || activeGames[0] || null
   readonly property string currentId: current?.id ?? ""
 
-  // The puck has dropped, or the horn has gone, as it happened.
+  // The puck has dropped, overtime is on, or the horn has gone, as it happened.
   signal started(var game)
+  signal overtime(var game)
   signal finished(var game)
   // sides: "away", "home" or both, if they scored between two readings.
   signal goal(var game, var sides)
@@ -286,7 +287,7 @@ Item {
   // New readings, from one of the two feeds, taken age seconds ago.
   function take(list, feed, age) {
     const latest = Object.assign({}, readings)
-    const starts = [], ends = [], goals = []
+    const starts = [], overtimes = [], ends = [], goals = []
     const followed = g => config.teams.includes(g.away.abbrev) || config.teams.includes(g.home.abbrev)
     list.filter(followed).forEach(game => {
       const previous = latest[game.id]
@@ -297,6 +298,7 @@ Item {
       const sides = Game.goalsBetween(previous, game)
       if (sides.length) goals.push({ game, sides })
       if (Game.isAhead(previous.state) && Game.isLive(game.state)) starts.push(game)
+      if (Game.wentToOvertime(previous, game)) overtimes.push(game)
       if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
     })
     now = Date.now()
@@ -304,6 +306,7 @@ Item {
     ends.forEach(game => finished(game))
     updated()
     starts.forEach(game => started(game))
+    overtimes.forEach(game => overtime(game))
     goals.forEach(({ game, sides }) => goal(game, sides))
     // The league needs a few minutes to post the result.
     if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)

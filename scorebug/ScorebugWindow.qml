@@ -28,7 +28,8 @@ PanelWindow {
   visible: director.shown || scorebug.opacity > 0
   color: "transparent"
   exclusionMode: ExclusionMode.Normal
-  WlrLayershell.layer: WlrLayer.Overlay
+  // Fullscreen apps cover the top layer, and the overlay covers them.
+  WlrLayershell.layer: config.fullscreen === "over" ? WlrLayer.Overlay : WlrLayer.Top
   WlrLayershell.namespace: "omahockey"
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

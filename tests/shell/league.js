@@ -17,21 +17,25 @@ function game(id, away, home, hours, gameState, awayScore, homeScore, secondsRem
 }
 
 // On the nth look: CAR scores on the 3rd and wins on the 8th, BOS scores on the
-// 3rd, and EDM's game starts on the 3rd. VAN's is ten minutes off.
+// 3rd, DAL's goes to overtime on the 3rd, and EDM's starts on the 3rd. VAN's is
+// ten minutes off.
 const car = n => game(IDS.car, "NYR", "CAR", -2, n >= 8 ? "FINAL" : "LIVE", 1, n >= 3 ? 3 : 2, 500 - n)
 const bos = n => game(IDS.bos, "BOS", "TOR", -2, "LIVE", n >= 3 ? 1 : 0, 0, 500 - n)
-const dal = () => game(IDS.dal, "DAL", "STL", -2, "LIVE", 5, 5, 400)
+const dal = n => ({
+  ...game(IDS.dal, "DAL", "STL", -2, "LIVE", 5, 5, 300 - n),
+  periodDescriptor: n >= 3 ? { number: 4, periodType: "OT" } : { number: 3, periodType: "REG" }
+})
 const edm = n => game(IDS.edm, "CGY", "EDM", n >= 3 ? 0 : 0.01, n >= 3 ? "LIVE" : "PRE", 0, 0, 1200)
 const van = () => game(IDS.van, "SEA", "VAN", 1 / 6, "FUT")
 
 const pages = {
   "schedule/now": () => ({
-    nextStartDate: nextDay, gameWeek: [{ date: day, games: [car(1), bos(1), dal(), edm(1), van()] }]
+    nextStartDate: nextDay, gameWeek: [{ date: day, games: [car(1), bos(1), dal(1), edm(1), van()] }]
   }),
   ["schedule/" + nextDay]: () => ({
     gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
   }),
-  ["score/" + day]: n => ({ games: [car(1), bos(n), dal(), edm(n), van()] }),
+  ["score/" + day]: n => ({ games: [car(1), bos(n), dal(n), edm(n), van()] }),
   [`gamecenter/${IDS.car}/play-by-play`]: n => ({ ...car(n), plays: [] }),
   [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
   "standings/now": () => ({

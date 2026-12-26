@@ -43,7 +43,7 @@ Item {
   // A game kept up in place of the feed's current one: it just ended, or a
   // favorite did something in it while the scorebug was away.
   property string held: ""
-  property int finalHold: 90000
+  property int finalHold: config.finalHold * 1000
   property bool poppedUp: false       // it came out by itself, for the held game
   property bool passing: false        // up for a set time
   property bool previewing: false     // up while its size is picked in the menu
@@ -96,6 +96,13 @@ Item {
         root.hide()
       }
     }
+  }
+
+  // A favorite's goal, or overtime. One soon after another starts the time over.
+  // The end of a game has a longer time of its own.
+  function popUpForMoment(g) {
+    if (config.show === "asked" || Game.isFinal(g.state)) return
+    if (!shown || (poppedUp && passing && held === g.id)) popUp(g.id, 12000)
   }
 
   function popUp(id, ms) {
@@ -210,6 +217,7 @@ Item {
     function onStarted(game) {
       if (root.notifies("notifyStart") && root.hasFavorite(game)) root.notice("start", game, "")
     }
+    function onOvertime(game) { root.wentToOvertime(game) }
     function onGoal(game, sides) { root.scored(game, sides) }
     function onFinished(game) { root.ended(game) }
   }
@@ -232,7 +240,7 @@ Item {
   }
 
   function showPuckDrops() {
-    if (demoing || !config.showAtPuckDrop) return
+    if (demoing || config.show !== "game") return
     feed.activeGames.forEach(({ id, state, away, home }) => {
       if (!Game.isLive(state) || dropped[id] || !feed.readings[id]) return
       if (!isFavorite(away) && !isFavorite(home)) return
@@ -252,13 +260,19 @@ Item {
   function scored(g, sides) {
     if (demoing) return
     noticeGoals(g, sides)
-    if (!shown && config.showGoals && sides.some(side => isFavorite(g[side].abbrev))) popUp(g.id, 12000)
+    if (sides.some(side => isFavorite(g[side].abbrev))) popUpForMoment(g)
     if (shown && mode === "game" && game && game.id === g.id) {
       celebrate(g, sides)
     } else if (sides.some(side => isFollowed(g[side].abbrev))) {
       flash()
       listAlert = true
     }
+  }
+
+  function wentToOvertime(g) {
+    if (demoing || !hasFavorite(g)) return
+    if (notifies("notifyOvertime")) notice("overtime", g, "")
+    popUpForMoment(g)
   }
 
   function celebrate(g, sides) {
@@ -268,15 +282,17 @@ Item {
     goalSoon.play(side, ours.includes(side), sides.length > 1)
   }
 
-  // The final horn. The game stays a minute and a half. A favorite's win comes
-  // out even if the scorebug was put away.
+  // The final horn. The game stays a little longer. A favorite's win comes out
+  // even if the scorebug was put away; a loss only for those who asked for the
+  // big moments.
   function ended(g) {
     if (demoing) return
     const side = g.home.score > g.away.score ? "home" : "away", winner = g[side].abbrev
     if (notifies("notifyFinal") && hasFavorite(g)) notice("final", g, side)
 
     const watching = shown && mode === "game" && !!game && game.id === g.id
-    const comesOut = !shown && isFavorite(winner) && config.celebrateWins
+    const comesOut = !shown && (config.show === "game" ? isFavorite(winner)
+      : config.show === "moments" && hasFavorite(g))
     if (watching) {
       held = g.id
       sync()
@@ -288,7 +304,7 @@ Item {
     if (!isFollowed(winner)) return
     flash()
     if (!watching && !comesOut) listAlert = listAlert || shown
-    else if (config.celebrateWins) winSoon.play(side, winner)
+    else winSoon.play(side, winner)
   }
 
   function flash() { goalFlash = true; flashTimer.restart() }
@@ -311,7 +327,8 @@ Item {
 
   function noticeSoon() {
     if (!notifies("notifySoon")) return
-    Schedule.startingSoon(feed.games, config.favorites, feed.now).filter(g => !noticedSoon[g.id]).forEach(g => {
+    const soon = Schedule.startingSoon(feed.games, config.favorites, feed.now, config.notifySoon)
+    soon.filter(g => !noticedSoon[g.id]).forEach(g => {
       noticedSoon[g.id] = true
       notice("soon", g, "")
     })

@@ -1,6 +1,7 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const fs = require("node:fs"), path = require("node:path")
-const { catalog, root } = require("../load")
+const { catalog, load, root } = require("../load")
+const Settings = load("lib/Settings.js")
 
 const folders = ["", "data", "lib", "menu", "menu/controls", "menu/settings",
   "scorebug", "scorebug/designs", "scorebug/parts"]
@@ -13,9 +14,22 @@ test("every string that's asked for is in the catalog", () => {
   for (const [, key] of code.matchAll(/\bt\("([\w.]+)"\)/g)) assert.ok(key in catalog, key)
 })
 
-// Some keys are put together from a group and a name: "tab." + value.
+test("every setting with a few answers has a name for each", () => {
+  const { DESIGNS, SIZES, EDGES, SHOW, FINAL_HOLDS, FULLSCREEN, MINUTES_BEFORE, BAR_LIVE, BAR_NEXT } = Settings
+  const groups = {
+    design: Object.keys(DESIGNS), size: [...Object.keys(SIZES), "custom"], edge: EDGES, show: SHOW, showAbout: SHOW,
+    finalHold: FINAL_HOLDS, fullscreen: FULLSCREEN, notifySoon: MINUTES_BEFORE, barLive: BAR_LIVE, barNext: BAR_NEXT
+  }
+  for (const [group, values] of Object.entries(groups)) {
+    for (const value of values) assert.ok(`${group}.${value}` in catalog, `${group}.${value}`)
+  }
+})
+
+// Some keys are put together from a group and a name: "tab." + value. A
+// setting's answers are in a group by its key.
 test("every string in the catalog is used", () => {
   for (const key of Object.keys(catalog)) {
-    assert.ok(code.includes(`"${key}"`) || code.includes(`"${key.split(".")[0]}."`), key)
+    const [group] = key.split(".")
+    assert.ok([`"${key}"`, `"${group}."`, `key: "${group}"`].some(use => code.includes(use)), key)
   }
 })

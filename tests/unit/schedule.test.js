@@ -52,12 +52,12 @@ test("upcoming games: not a postponed one, and by team at the same time", () => 
   assert.deepEqual(ids(Schedule.upcoming(tie, ["BOS", "CAR"], now)), [1, 2])
 })
 
-test("starting soon: within fifteen minutes, at a time that's known", () => {
+test("starting soon: within the minutes asked for, at a time that's known", () => {
   const minutes = (id, m, more) => ({ ...games[0], id, away: "PIT", home: "CAR", state: "FUT", tbd: false,
     start: now + m * 60000, ...more })
   const soon = Schedule.startingSoon([minutes("a", 15), minutes("b", 16), minutes("c", -1),
     minutes("d", 5, { state: "PPD" }), minutes("e", 5, { tbd: true }), minutes("f", 5, { away: "NYI", home: "BOS" }),
-    minutes("g", 1, { state: "PRE" })], ["CAR"], now)
+    minutes("g", 1, { state: "PRE" })], ["CAR"], now, 15)
   assert.deepEqual(soon.map(game => game.id).sort(), ["a", "g"])
 })
 

@@ -55,8 +55,31 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
     assert.equal(end.shown, false, "gone after the win, not on to another game")
   })
 
+  test("only the big moments", async () => {
+    const { shown, goal, win, end } = await evening("moments", { settings: { teams: ["CAR"], show: "moments" } })
+    assert.deepEqual(goal, [["home", true]])
+    assert.deepEqual(win, [["home", "CAR"]])
+    assert.deepEqual([shown, end.shown], [[true, false], false], "up from the goal till after the win")
+  })
+
+  test("a loss is a big moment too, and nothing to celebrate", async () => {
+    const { shown, win } = await evening("loss", { settings: { teams: ["NYR"], show: "moments" } })
+    assert.deepEqual([shown, win], [[true, false], undefined])
+  })
+
+  test("overtime comes up", async () => {
+    const settings = { teams: ["CAR", "DAL"], favorites: ["DAL"], show: "moments" }
+    const { shown, end } = await evening("overtime", { settings })
+    assert.deepEqual([shown, end.game], [[true], IDS.dal])
+  })
+
+  test("never by itself", async () => {
+    const { shown, end } = await evening("asked", { settings: { show: "asked" } })
+    assert.deepEqual([shown, end.shown], [undefined, false])
+  })
+
   const settings = {
-    teams: ["CAR", "BOS", "EDM", "VAN", "TOR"], favorites: ["CAR", "EDM", "VAN", "TOR"],
+    teams: ["CAR", "BOS", "EDM", "VAN", "TOR", "DAL"], favorites: ["CAR", "EDM", "VAN", "TOR", "DAL"],
     notifications: true, notifyAgainst: true
   }
 
@@ -64,8 +87,14 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
     const { notice } = await evening("notices", { settings })
     assert.deepEqual(notice.sort(), [
       `against ${IDS.bos} away`, `final ${IDS.car} home`, `goal ${IDS.car} home`,
+      `overtime ${IDS.dal}`,
       `soon ${IDS.edm}`, `soon ${IDS.van}`, `start ${IDS.edm}`
     ])
+  })
+
+  test("not before the game, if that's off", async () => {
+    const { notice } = await evening("unannounced", { settings: { ...settings, notifySoon: 0 } })
+    assert.deepEqual(notice.filter(what => what.startsWith("soon")), [])
   })
 
   test("none unless they're on", async () => {

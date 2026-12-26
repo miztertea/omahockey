@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import "../../lib/Settings.js" as Settings
 import "../controls"
 
 // What belongs to no other page.
@@ -8,12 +9,8 @@ SettingsPage {
 
   Section {
     title: root.strings.t("general.bar")
-    Choice {
-      label: root.strings.t("general.barText")
-      options: ["always", "live", "never"].map(value => ({ value, label: root.strings.t("barText." + value) }))
-      value: root.config.barText
-      onPicked: barText => root.changed({ barText })
-    }
+    Choice { page: root; key: "barLive"; values: Settings.BAR_LIVE }
+    Choice { page: root; key: "barNext"; values: Settings.BAR_NEXT }
   }
 
   Divider {}
