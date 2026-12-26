@@ -22,7 +22,7 @@ Design {
     id: strip
     height: design.barH
 
-    LogoBox { id: awayLogo; team: design.bug.away; leftRadius: design.corner }
+    EndBox { id: awayLogo; team: design.bug.away; leftRadius: design.corner }
     NameBox { id: awayName; team: design.bug.away }
     ScoreBox { id: awayScoreBox; team: design.bug.away }
 
@@ -104,7 +104,7 @@ Design {
 
     ScoreBox { id: homeScoreBox; team: design.bug.home }
     NameBox { id: homeName; team: design.bug.home }
-    LogoBox { id: homeLogo; team: design.bug.home; rightRadius: design.endCorner }
+    EndBox { id: homeLogo; team: design.bug.home; rightRadius: design.endCorner }
     ListButton { bug: design.bug; height: design.barH }
   }
 
@@ -119,16 +119,9 @@ Design {
     rightRadius: design.endCorner
   }
 
-  component LogoBox: Rectangle {
-    required property var team
-    property real leftRadius: 0
-    property real rightRadius: 0
-    topLeftRadius: leftRadius; bottomLeftRadius: leftRadius
-    topRightRadius: rightRadius; bottomRightRadius: rightRadius
+  component EndBox: LogoBox {
+    bug: design.bug
     width: Math.round(design.barH * 1.3); height: design.barH
-    clip: true
-    color: team.shade
-    TeamLogo { bug: design.bug; team: parent.team; boxHeight: design.barH; anchors.centerIn: parent }
   }
 
   component NameBox: Rectangle {

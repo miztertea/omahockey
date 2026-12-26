@@ -85,7 +85,7 @@ function situation(plays, teams, raw) {
 
   if (!ice.away.goalie || !ice.home.goalie) return make("EN", ice.away.goalie ? "home" : "away", -1)
   const called = side => {
-    const descriptions = (live[side + "Team"] || {}).situationDescriptions
+    const descriptions = live[side + "Team"]?.situationDescriptions
     return Clean.list(descriptions, 4).some(d => String(d).toUpperCase() === "PP")
   }
   const seconds = Clean.integer(live.secondsRemaining, 600) || -1
@@ -121,12 +121,12 @@ function delayedPenalty(plays, teams, raw) {
   for (let i = plays.length - 1; i >= 0; i--) {
     if (WHISTLES.includes(plays[i].typeDescKey)) return null
     if (plays[i].typeDescKey !== "delayed-penalty") continue
-    const guilty = Events.sideOf((plays[i].details || {}).eventOwnerTeamId, teams)
+    const guilty = Events.sideOf(plays[i].details?.eventOwnerTeamId, teams)
     if (!guilty) return null
     const side = guilty === "away" ? "home" : "away", now = situation(plays, teams, raw)
     return {
       kind: "DP", side, seconds: -1, abbrev: teams[side].abbrev,
-      strength: now && now.kind === "EN" && now.side === side ? now.strength : ""
+      strength: now?.kind === "EN" && now.side === side ? now.strength : ""
     }
   }
   return null
@@ -137,11 +137,11 @@ const ATTEMPTS = ["goal", "shot-on-goal", "missed-shot", "failed-shot-attempt"]
 // Each side's attempts in order, true for a goal; null when there's been no
 // shootout.
 function shootout(plays, teams) {
-  const taken = plays.filter(play => (play.periodDescriptor || {}).periodType === "SO")
+  const taken = plays.filter(play => play.periodDescriptor?.periodType === "SO")
   if (!taken.length) return null
   const by = side => taken
     .filter(play => ATTEMPTS.includes(play.typeDescKey)
-      && Events.sideOf((play.details || {}).eventOwnerTeamId, teams) === side)
+      && Events.sideOf(play.details?.eventOwnerTeamId, teams) === side)
     .map(play => play.typeDescKey === "goal").slice(0, 30)
   return { away: by("away"), home: by("home") }
 }

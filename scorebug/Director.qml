@@ -122,7 +122,7 @@ Item {
     if (game && feed.currentId === game.id) {
       delete dismissed[game.id]
       show("game")
-    } else if (game && Game.isFinal(game.state) && Date.now() - game.start < 8 * 3600000) {
+    } else if (game && Schedule.isRecent(game, Date.now())) {
       show("game", 20000)
     } else if (nextGame) {
       show("next", 10000)
@@ -296,19 +296,11 @@ Item {
 
   // A moment for the new score to land first. The win waits its turn behind an
   // overtime goal.
-  Timer {
-    id: goalSoon
-    property var goal: []
-    interval: 250
-    function play(side, big, both) { goal = [side, big, both]; restart() }
-    onTriggered: root.celebrateGoal(...goal)
-  }
-  Timer {
-    id: winSoon
-    property var win: []
-    interval: 350
-    function play(side, abbrev) { win = [side, abbrev]; restart() }
-    onTriggered: root.celebrateWin(...win)
+  Cue { id: goalSoon; interval: 250; onTriggered: root.celebrateGoal(...what) }
+  Cue { id: winSoon; interval: 350; onTriggered: root.celebrateWin(...what) }
+  component Cue: Timer {
+    property var what: []
+    function play(...args) { what = args; restart() }
   }
 
   // ---- Notifications -------------------------------------------------------

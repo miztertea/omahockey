@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.Commons
 import "Cache.js" as Cache
 import "Game.js" as Game
 import "Playoffs.js" as Playoffs
@@ -48,7 +49,7 @@ Item {
   readonly property var nextGames: Schedule.upcoming(games, config.teams, now)
   // The game for the scorebug: the one picked, while it's on, or the top one.
   readonly property var current: activeGames.find(g => g.id === pinned) || activeGames[0] || null
-  readonly property string currentId: current ? current.id : ""
+  readonly property string currentId: current?.id ?? ""
 
   // The puck has dropped, or the horn has gone, as it happened.
   signal started(var game)
@@ -69,7 +70,7 @@ Item {
   function logo(abbrev) {
     if (!Teams.find(abbrev)) return ""
     if (!logos[abbrev]) return logoBase + abbrev + "_dark.svg"
-    return "file://" + encodeURI(cacheDir) + "/logos/" + abbrev + ".svg"
+    return Util.fileUrl(cacheDir + "/logos/" + abbrev + ".svg")
   }
 
   function refresh() {
@@ -226,7 +227,7 @@ Item {
         root.standingsAt = 0
         if (root.playoffs && root.playoffs.year === year) return
       }
-      root.playoffs = { year, clinched, over, series: series || {} }
+      root.playoffs = { year, clinched, over, series: series ?? {} }
       root.save()
     }
   }
@@ -264,8 +265,7 @@ Item {
   // near midnight isn't always ours; two days at once take turns.
   function fetchScores() {
     if (scoresFetch.running) return
-    const days = activeGames.filter(g => g.id !== currentId).map(g => g.day)
-      .filter((day, i, all) => all.indexOf(day) === i)
+    const days = [...new Set(activeGames.filter(g => g.id !== currentId).map(g => g.day))]
     if (!days.length) return
     scoresFetch.turn++
     scoresFetch.get("score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
@@ -334,13 +334,10 @@ Item {
 
   function save() { saveTimer.restart() }
 
-  Timer { id: saveTimer; interval: 1000; onTriggered: folder.running = true }
-  Process {
-    id: folder
-    command: ["mkdir", "-p", root.cacheDir]
-    onExited: code => {
-      if (code === 0) cacheFile.setText(Cache.write(root.games, root.records, root.playoffs, Date.now()))
-    }
+  Timer {
+    id: saveTimer
+    interval: 1000
+    onTriggered: cacheFile.setText(Cache.write(root.games, root.records, root.playoffs, Date.now()))
   }
   FileView {
     id: cacheFile

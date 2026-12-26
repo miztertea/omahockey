@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import "../lib/Format.js" as Format
@@ -23,19 +24,12 @@ Column {
 
   spacing: Style.space(10)
 
-  Timer {
-    id: clock
-    property real now: Date.now()
-    interval: 1000
-    repeat: true
-    triggeredOnStart: true
-    running: root.visible && root.board.some(line => line.running)
-    onTriggered: now = Date.now()
-  }
+  SystemClock { id: clock; enabled: root.visible && root.board.some(line => line.running) }
 
   Heading { visible: root.board.length > 0; text: root.strings.t("schedule.tonight") }
   Repeater {
-    model: root.board
+    // A game that changes keeps its row.
+    model: ScriptModel { values: root.board; objectProp: "id" }
     delegate: MiniBug {
       required property var modelData
       width: root.width
@@ -44,7 +38,7 @@ Column {
       entry: modelData
       strings: root.strings
       logoFor: root.feed.logo
-      now: clock.now
+      now: clock.date.getTime()
       selected: modelData.id === root.shownId
       onClicked: root.picked(modelData.id)
     }

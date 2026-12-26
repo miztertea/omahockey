@@ -62,15 +62,13 @@ Design {
 
     width: logo.width + scoreW; height: design.height
 
-    Rectangle {
+    LogoBox {
       id: logo
+      bug: design.bug; team: half.team
       x: half.team.isHome ? half.scoreW : 0
       width: design.px(52); height: parent.height
-      clip: true
       color: Qt.darker(half.team.primary, 1.25)
-      topLeftRadius: half.leftRadius; bottomLeftRadius: half.leftRadius
-      topRightRadius: half.rightRadius; bottomRightRadius: half.rightRadius
-      TeamLogo { bug: design.bug; team: half.team; boxHeight: design.height; anchors.centerIn: parent }
+      leftRadius: half.leftRadius; rightRadius: half.rightRadius
     }
     Score {
       id: scoreBox

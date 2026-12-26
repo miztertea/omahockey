@@ -24,7 +24,7 @@ QtObject {
     const image = logoFor(team)
     Quickshell.execDetached(["omarchy-notification-send", "--app-name", "OmaHockey",
       Format.withoutMarkup(title), Format.withoutMarkup(body)]
-      .concat(image.startsWith("file://") ? ["--image", decodeURI(image.replace("file://", ""))] : [])
+      .concat(image.startsWith("file://") ? ["--image", decodeURIComponent(image.replace("file://", ""))] : [])
       .concat(["--exec", "omarchy-shell", "-q", "omahockey", "show", game.id]))
   }
 

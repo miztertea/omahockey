@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -68,8 +69,15 @@ KeyboardPanel {
       interactive: contentHeight > height
       boundsBehavior: Flickable.StopAtBounds
       // Switching something off can leave it scrolled past its new end.
-      onContentHeightChanged: contentY = Math.max(0, Math.min(contentY, contentHeight - height))
+      onContentHeightChanged: Util.clampContentY(view, contentY)
       WheelScroll { flickable: view }
+      // Out in the padding.
+      ScrollBar.vertical: ScrollMark {
+        parent: layout.parent
+        x: layout.width + Style.space(11); y: view.y
+        width: Style.space(4); height: view.height
+        color: Util.alpha(Commons.Color.popups.text, 0.35)
+      }
 
       NumberAnimation {
         id: arriving
@@ -89,17 +97,6 @@ KeyboardPanel {
     }
   }
 
-  // Where in the page this is, out in the padding.
-  Rectangle {
-    visible: view.interactive
-    anchors.right: parent.right
-    anchors.rightMargin: -Style.space(15)
-    y: view.y + view.visibleArea.yPosition * view.height
-    width: Style.space(4); height: view.visibleArea.heightRatio * view.height
-    radius: width / 2
-    color: Util.alpha(Commons.Color.popups.text, 0.35)
-  }
-
   component TabButtons: Buttons {
     property var names: []
     options: names.map(value => ({ value, label: menu.strings.t("tab." + value) }))
@@ -113,7 +110,7 @@ KeyboardPanel {
     strings: menu.strings
     feed: menu.feed
     board: menu.director.board
-    shownId: menu.director.shown && menu.director.game ? menu.director.game.id : ""
+    shownId: menu.director.shown ? menu.director.game?.id ?? "" : ""
     onPicked: id => { if (menu.director.select(id)) menu.dismissed() }
   }
 

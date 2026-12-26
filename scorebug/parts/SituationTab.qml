@@ -13,7 +13,7 @@ Rectangle {
   readonly property var shape: bug.shape
   readonly property var situation: bug.situation
   readonly property bool shown: !!situation && !!shape
-  readonly property string side: situation ? situation.side : ""
+  readonly property string side: situation?.side ?? ""
 
   // How far below the top of the strip it reaches, or above its bottom.
   readonly property real reach: !shown ? 0

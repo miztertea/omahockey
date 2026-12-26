@@ -53,13 +53,11 @@ Design {
     width: logo.width + design.px(116); height: design.topH
     color: team.primary
 
-    Rectangle {
+    LogoBox {
       id: logo
+      bug: design.bug; team: half.team
       width: design.px(70); height: parent.height
-      clip: true
-      color: half.team.shade
       topLeftRadius: half.topLeftRadius
-      TeamLogo { bug: design.bug; team: half.team; boxHeight: design.topH; anchors.centerIn: parent }
     }
     Score {
       id: scoreBox

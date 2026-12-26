@@ -20,7 +20,7 @@ PanelWindow {
   signal changed(var values)            // settings to save
 
   screen: {
-    const name = config.monitor || (Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "")
+    const name = config.monitor || Hyprland.focusedMonitor?.name
     const screens = Array.from(Quickshell.screens)
     return screens.find(s => s.name === name) || screens[0] || null
   }
@@ -43,10 +43,10 @@ PanelWindow {
 
   readonly property real screenW: screen ? screen.width : 1920
   // Medium on this screen, following Omarchy's text size.
-  readonly property real mediumUnit: Math.max(0.8, Math.min(1.2, screenW / 3000)) * Style.fontScale
+  readonly property real mediumUnit: Util.clamp(screenW / 3000, 0.8, 1.2) * Style.fontScale
   // A size picked on a big screen still has to fit a small one.
   readonly property real maxUnit: 0.96 * screenW / scorebug.widest
-  readonly property real maxScale: Math.max(1, Math.min(3, Math.floor(maxUnit / mediumUnit * 10) / 10))
+  readonly property real maxScale: Util.clamp(Math.floor(maxUnit / mediumUnit * 10) / 10, 1, 3)
 
   property real heldScale: 0            // while it's being resized
   property real startScale: 0
@@ -75,11 +75,11 @@ PanelWindow {
   // How far the center can go to either side.
   readonly property real reach: Math.max(0, width / 2 - stripW / 2 - gap)
   readonly property real wantedCenter: heldCenter >= 0 ? heldCenter : width / 2 + config.x * reach
-  readonly property real center: Math.max(width / 2 - reach, Math.min(width / 2 + reach, wantedCenter))
+  readonly property real center: Util.clamp(wantedCenter, width / 2 - reach, width / 2 + reach)
 
   readonly property real lowest: height - gap - scorebug.stripH
   readonly property bool low: moving ? heldTop + scorebug.stripH / 2 > height / 2 : config.edge === "bottom"
-  readonly property real top: moving ? Math.max(gap, Math.min(lowest, heldTop)) : low ? lowest : gap
+  readonly property real top: moving ? Util.clamp(heldTop, gap, lowest) : low ? lowest : gap
   readonly property real offset: Settings.cleanX(reach > 0 ? (center - width / 2) / reach : 0)
 
   function hold() {
@@ -102,19 +102,11 @@ PanelWindow {
     item: scorebug.stripItem
     Region { item: scorebug.panelItem }
   }
-  // A region doesn't follow its items by itself.
+  // It follows its items, but not what they're in.
   Connections {
     target: scorebug
     function onXChanged() { clickable.changed() }
     function onYChanged() { clickable.changed() }
-  }
-  MaskFollows { target: scorebug.stripItem }
-  MaskFollows { target: scorebug.panelItem }
-  component MaskFollows: Connections {
-    function onXChanged() { clickable.changed() }
-    function onYChanged() { clickable.changed() }
-    function onWidthChanged() { clickable.changed() }
-    function onHeightChanged() { clickable.changed() }
   }
 
   // ---- Contents ------------------------------------------------------------

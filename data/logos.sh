@@ -5,20 +5,23 @@
 dir=$1/logos base=$2 proto=$3
 shift 3
 mkdir -p "$dir" || exit 1
+
+stale=
 for team in "$@"; do
   case $team in *[!A-Z]* | "") continue ;; esac
-  [ -n "$(find "$dir/$team.svg" -size +0 -mtime -30 2>/dev/null)" ] && continue
-  (
-    new=$(mktemp "$dir/.$team.XXXXXX") || exit
-    if curl -fsSL --proto "$proto" --max-time 10 --max-filesize 500000 -o "$new" "$base${team}_dark.svg" &&
-      grep -q '<svg' "$new"; then
-      mv -f "$new" "$dir/$team.svg"
-    else
-      rm -f "$new"
-    fi
-  ) &
+  [ -n "$(find "$dir/$team.svg" -size +0 -mtime -30 2>/dev/null)" ] || stale=$stale,$team
 done
-wait
+if [ -n "$stale" ]; then
+  new=$(mktemp -d "$dir/.new.XXXXXX") || exit 1
+  trap 'rm -rf "$new"' EXIT
+  # All in one go: curl fills in the braces, and the #1.
+  curl -fsSLZ --proto "$proto" --max-time 10 --max-filesize 500000 \
+    -o "$new/#1.svg" "$base{${stale#,}}_dark.svg"
+  for file in "$new"/*.svg; do
+    grep -qs '<svg' "$file" && mv -f "$file" "$dir/"
+  done
+fi
+
 for file in "$dir"/*.svg; do
   [ -s "$file" ] && basename "$file" .svg
 done

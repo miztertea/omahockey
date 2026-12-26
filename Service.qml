@@ -60,7 +60,7 @@ Item {
     function resize(): string { return conductor.toggleArranging() }
     function refresh(): string { league.refresh(); return "ok" }
     function card(tab: string): string {
-      root.menuRequested(Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : "", tab)
+      root.menuRequested(Hyprland.focusedMonitor?.name ?? "", tab)
       return "ok"
     }
     function demo(name: string): string {

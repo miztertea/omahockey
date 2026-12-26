@@ -4,6 +4,7 @@ import qs.Commons as Commons
 import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
+import "../lib"
 import "../lib/Format.js" as Format
 
 // One game as a small scorebug, for the list under the scorebug and the menu's
@@ -108,13 +109,9 @@ Item {
       color: Teams.colors(side.team.abbrev).primary
       topLeftRadius: side.atEnd ? 0 : strip.radius; bottomLeftRadius: topLeftRadius
       topRightRadius: side.atEnd ? strip.radius : 0; bottomRightRadius: topRightRadius
-      Image {
+      Logo {
         x: side.atEnd ? parent.width - width : 0
         width: Math.round(height * 1.4); height: parent.height
-        sourceSize: Qt.size(width * 2, height * 2)
-        fillMode: Image.PreserveAspectFit
-        mipmap: true
-        asynchronous: true
         source: mini.logoFor(side.team.abbrev)
       }
       Lettering {

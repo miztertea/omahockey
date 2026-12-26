@@ -10,11 +10,11 @@ QtObject {
 
   readonly property bool isHome: side === "home"
   readonly property var reading: bug.game && !bug.nextMode ? bug.game[side] : null
-  readonly property string abbrev: bug.nextMode ? bug.nextGame[side] : reading ? reading.abbrev : ""
+  readonly property string abbrev: bug.nextMode ? bug.nextGame[side] : reading?.abbrev ?? ""
   readonly property string record: bug.records[abbrev] || ""
-  readonly property int score: reading ? reading.score : 0
-  readonly property int shots: reading ? reading.shots : 0
-  readonly property var attempts: bug.game && bug.game.shootout ? bug.game.shootout[side] : []
+  readonly property int score: reading?.score ?? 0
+  readonly property int shots: reading?.shots ?? 0
+  readonly property var attempts: bug.game?.shootout?.[side] ?? []
 
   readonly property color primary: Teams.colors(abbrev).primary
   readonly property color accent: Teams.colors(abbrev).accent

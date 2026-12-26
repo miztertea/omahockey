@@ -22,7 +22,7 @@ function list(value, max) {
 }
 
 function matching(value, pattern, fallback = "") {
-  const s = String(value === undefined || value === null ? "" : value)
+  const s = String(value ?? "")
   return pattern.test(s) ? s : fallback
 }
 
@@ -50,8 +50,7 @@ function time(value) {
 }
 
 function text(value, max) {
-  return String(value === undefined || value === null ? "" : value)
-    .replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, max)
+  return String(value ?? "").replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, max)
 }
 
 // Names come as { default: "Aho", fi: ... }, or plain.

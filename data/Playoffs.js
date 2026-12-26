@@ -39,7 +39,7 @@ function parse(text) {
   const series = {}
   Clean.list(data.series, 32).filter(raw => raw && LETTERS.includes(raw.seriesLetter)).forEach(raw => {
     series[raw.seriesLetter] = ["top", "bottom"].map(side => team(
-      (raw[side + "SeedTeam"] || {}).abbrev,
+      raw[side + "SeedTeam"]?.abbrev,
       known => Clean.matching(raw[side + "SeedRankAbbrev"], /^(D[123]|WC[12])$/).replace("D", known.division[0]),
       raw[side + "SeedWins"]))
   })
@@ -53,7 +53,7 @@ function clean(raw) {
   if (!year) return null
   const series = {}
   LETTERS.forEach(letter => {
-    const sides = Clean.list((raw.series || {})[letter], 2).map(t => t || {})
+    const sides = Clean.list(raw.series?.[letter], 2).map(t => t ?? {})
     if (sides.length !== 2) return
     series[letter] = sides.map(t =>
       team(t.abbrev, () => Clean.matching(t.seed, /^([AMCP][123]|WC[12])$/), t.wins))
@@ -71,7 +71,7 @@ function clean(raw) {
 //   { abbrev, seed, wins, locked, won, lost, playing }
 // where locked means in the playoffs for sure.
 function bracket(playoffs) {
-  const { year, clinched, over, series: known } = playoffs || { year: 0, clinched: [], over: false, series: {} }
+  const { year, clinched, over, series: known } = playoffs ?? { year: 0, clinched: [], over: false, series: {} }
   const set = over || Object.values(known).some(sides => sides.some(t => t.wins > 0))
   const series = {}
 
@@ -91,10 +91,9 @@ function bracket(playoffs) {
   })
 
   const field = Object.keys(FIRST_ROUND).reduce((all, letter) => all.concat(series[letter]), [])
-  const champion = series[FINAL].find(side => side.won)
   return {
     year, series,
-    champion: champion ? champion.abbrev : "",
+    champion: series[FINAL].find(side => side.won)?.abbrev ?? "",
     state: !field.some(side => side.abbrev) ? "empty" : set ? "set"
       : field.some(side => side.locked) ? "filling" : "projected"
   }
@@ -104,6 +103,6 @@ function bracket(playoffs) {
 function advanced(from, given) {
   const winner = from.find(side => side.won)
   if (!winner) return { abbrev: "", seed: "", wins: 0, locked: false }
-  const here = given.find(t => t.abbrev === winner.abbrev)
-  return { abbrev: winner.abbrev, seed: winner.seed, wins: here ? here.wins : 0, locked: true }
+  const { abbrev, seed } = winner
+  return { abbrev, seed, wins: given.find(t => t.abbrev === abbrev)?.wins ?? 0, locked: true }
 }

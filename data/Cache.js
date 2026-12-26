@@ -28,7 +28,7 @@ function read(text, now) {
     .map(game => Game.isLive(game.state) ? Object.assign(game, { state: "FUT", awayScore: 0, homeScore: 0 }) : game)
   const records = {}
   Teams.TEAMS.forEach(({ abbrev }) => {
-    const record = Clean.matching((data.records || {})[abbrev], /^\d{1,2}-\d{1,2}-\d{1,2}$/)
+    const record = Clean.matching(data.records?.[abbrev], /^\d{1,2}-\d{1,2}-\d{1,2}$/)
     if (record) records[abbrev] = record
   })
   return { games: Schedule.join([games]), records, playoffs: Playoffs.clean(data.playoffs) }

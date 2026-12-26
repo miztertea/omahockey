@@ -17,12 +17,10 @@ Rectangle {
 
   readonly property bool flashed: team.scoring && flashTimer.on
   readonly property color lettering: flashed ? Teams.textOn(team.accent) : glow > 0.45 ? bug.ink : textColor
-  function mix(from, to) { return from + (to - from) * glow }
 
   visible: !bug.nextMode
   clip: true
-  color: flashed ? team.accent
-    : Qt.rgba(mix(fill.r, bug.gold.r), mix(fill.g, bug.gold.g), mix(fill.b, bug.gold.b), 1)
+  color: flashed ? team.accent : Util.mix(fill, bug.gold, glow)
 
   Timer {
     id: flashTimer
@@ -76,7 +74,7 @@ Rectangle {
 
   // ---- The number ----------------------------------------------------------
 
-  readonly property string gameId: bug.game ? bug.game.id : ""
+  readonly property string gameId: bug.game?.id ?? ""
   readonly property int score: team.score
   property string shownId: ""
   property int shown: 0

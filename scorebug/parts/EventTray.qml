@@ -7,44 +7,29 @@ import "../../lib/Format.js" as Format
 DropPanel {
   id: tray
 
-  readonly property real sidePad: bug.px(12)
   // Slides out from the strip.
   property real back: shown ? 0 : 1
   Behavior on back { EaseOut {} }
 
   width: Math.max(bug.stripItem.width, bug.px(620))
-  height: list.height + 2 * pad
+  sidePad: bug.px(12)
+  rowH: bug.px(26)
+  gap: bug.px(2)
+  model: events
+  delegate: EventRow { width: tray.rowW }
   transform: Translate { y: (tray.bug.low ? 1 : -1) * tray.back * tray.pad }
 
   // Only replaced when something in it has changed, so a new reading doesn't
   // lose where you've scrolled to.
   readonly property string eventsKey: JSON.stringify(bug.shownId ? bug.game.events : [])
   readonly property var events: JSON.parse(eventsKey).reverse()
-  onShownChanged: if (shown) list.positionViewAtBeginning()
   // Clicking it closes it.
   onClicked: if (bug.clickable) bug.clicked()
-
-  ListView {
-    id: list
-    readonly property real rowH: tray.bug.px(26)
-    readonly property int rows: tray.rowsFor(count, rowH, spacing)
-    readonly property bool scrolls: count > rows
-    x: tray.sidePad; y: tray.pad
-    width: tray.width - 2 * tray.sidePad
-    // One row to say there's nothing.
-    height: Math.max(1, rows) * rowH + Math.max(0, rows - 1) * spacing
-    spacing: tray.bug.px(2)
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
-    model: tray.events
-    delegate: EventRow { width: list.width - (list.scrolls ? tray.bug.px(12) : 0) }
-  }
-  ScrollMark { bug: tray.bug; view: list; visible: list.scrolls }
 
   BugText {
     bug: tray.bug
     visible: tray.events.length === 0
-    x: tray.sidePad; y: tray.pad; height: list.rowH
+    x: tray.sidePad; y: tray.pad; height: tray.rowH
     verticalAlignment: Text.AlignVCenter
     text: tray.bug.strings.t("noEvents")
     color: "#9A9A9A"
@@ -58,7 +43,7 @@ DropPanel {
     required property var modelData
     required property int index
     readonly property bool isGoal: modelData.kind === "goal"
-    height: list.rowH
+    height: tray.rowH
 
     MouseArea { anchors.fill: parent; onClicked: tray.clicked() }
 

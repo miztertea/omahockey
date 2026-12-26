@@ -93,13 +93,7 @@ Design {
       id: name
       width: design.px(124); height: parent.height
       color: row.team.primary
-      Rectangle {
-        id: logo
-        width: design.px(52); height: parent.height
-        clip: true
-        color: row.team.shade
-        TeamLogo { bug: design.bug; team: row.team; boxHeight: design.rowH; anchors.centerIn: parent }
-      }
+      LogoBox { id: logo; bug: design.bug; team: row.team; width: design.px(52); height: parent.height }
       BugText {
         bug: design.bug
         x: logo.width + (parent.width - logo.width - width) / 2

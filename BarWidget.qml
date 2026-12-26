@@ -4,6 +4,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "data/Game.js" as Game
+import "data/Schedule.js" as Schedule
 import "lib/Format.js" as Format
 import "menu"
 
@@ -13,10 +14,10 @@ BarWidget {
   id: root
   moduleName: "miztertea.omahockey"
 
-  readonly property var service: bar && bar.shell ? bar.shell.serviceFor(moduleName) : null
-  readonly property var feed: service ? service.feed : null
-  readonly property var director: service ? service.director : null
-  readonly property var teams: feed ? feed.config.teams : []
+  readonly property var service: bar?.shell?.serviceFor(moduleName) ?? null
+  readonly property var feed: service?.feed ?? null
+  readonly property var director: service?.director ?? null
+  readonly property var teams: feed?.config.teams ?? []
   readonly property bool acceptsUnderFullscreen: true
 
   // For `omarchy agent look plugin --set previewText=...`.
@@ -58,8 +59,8 @@ BarWidget {
   Connections {
     target: root.service
     function onMenuRequested(screen, tab) {
-      const here = root.QsWindow.window ? root.QsWindow.window.screen : null
-      if (here && screen && here.name !== screen) return
+      const here = root.QsWindow.window?.screen?.name
+      if (here && screen && here !== screen) return
       if (root.popupOpen) root.close()
       else root.open(tab)
     }
@@ -103,7 +104,7 @@ BarWidget {
     if (current) return gameText(current, brief) + more
 
     // Last night's score gives way to a game later today.
-    const over = board.find(g => Game.isFinal(g.state) && feed.now - g.start < 8 * 3600000)
+    const over = board.find(g => Schedule.isRecent(g, feed.now))
     if (over) return gameText(over, brief)
     return director.nextGame ? nextText(director.nextGame, brief) : ""
   }
