@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Commons
-import "../../lib"
 
 // Settings that are each on or off, by their keys: click one to add it, or to
 // take it out.

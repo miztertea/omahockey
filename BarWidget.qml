@@ -46,6 +46,7 @@ BarWidget {
   function open(tab = "") {
     if (!menu.item) return
     menu.item.goTo(tab)
+    hook.settle()
     popupOpen = true
   }
   function close() { popupOpen = false }
@@ -67,6 +68,27 @@ BarWidget {
     Quickshell.execDetached(["omarchy", "bar", "move", moduleName, "--section", name].concat(place))
   }
 
+  // What the menu hangs from: the widget's place when it opened, or was moved.
+  // From the widget itself the menu would slip out from under the mouse whenever
+  // the text beside the icon got longer or shorter.
+  Item {
+    id: hook
+    parent: root.QsWindow.window?.contentItem ?? root
+    function follow() {
+      const at = root.mapToItem(parent, 0, 0)
+      x = at.x; y = at.y
+      width = root.width; height = root.height
+    }
+    // The bar takes a moment to lay itself out.
+    function settle() { follow(); settling.restart() }
+  }
+  TransformWatcher {
+    a: hook.parent; b: root
+    onTransformChanged: if (settling.running) hook.follow()
+  }
+  Timer { id: settling; interval: 500 }
+  onSectionChanged: hook.settle()
+
   Connections {
     target: root.service
     function onMenuRequested(screen, tab) {
@@ -83,7 +105,7 @@ BarWidget {
     sourceComponent: Menu {
       service: root.service
       strings: catalog
-      anchorItem: root
+      anchorItem: hook
       bar: root.bar
       owner: root
       open: root.popupOpen

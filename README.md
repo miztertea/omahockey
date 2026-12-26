@@ -88,12 +88,12 @@ settings are on the right, on pages of their own:
 <tr>
 <td width="33%" valign="top"><b>Schedule</b><br>Tonight's games and the week ahead</td>
 <td width="33%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when</td>
-<td width="33%" valign="top"><b>Settings: Notifications</b><br>What to be told about, and how long before a game</td>
+<td width="33%" valign="top"><b>Settings: Bar</b><br>What to show between games and during one, and where</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/schedule.png" alt="Schedule"></td>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
-<td valign="top"><img src="docs/notifications.png" alt="Settings: Notifications"></td>
+<td valign="top"><img src="docs/bar.png" alt="Settings: Bar"></td>
 </tr>
 </table>
 
