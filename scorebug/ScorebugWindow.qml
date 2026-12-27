@@ -27,7 +27,7 @@ OverlayWindow {
     return screens.find(s => s.name === name) || screens[0] || null
   }
   // Until the scorebug has faded.
-  visible: director.shown || scorebug.opacity > 0
+  shown: director.shown || scorebug.opacity > 0
 
   // Always from the top, so that taking the whole height to be arranged in never
   // moves the scorebug under a pointer that's holding still: its next click

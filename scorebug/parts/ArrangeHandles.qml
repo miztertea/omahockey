@@ -51,21 +51,15 @@ Item {
 
     Rectangle {
       x: grip.atRight ? parent.width - width : 0
-      width: handles.bug.px(16); height: parent.height
+      width: handles.bug.px(8); height: parent.height
       color: handles.bug.gold
       topLeftRadius: grip.atRight ? 0 : handles.corner; bottomLeftRadius: topLeftRadius
       topRightRadius: grip.atRight ? handles.corner : 0; bottomRightRadius: topRightRadius
-      Row {
+      Rectangle {
         anchors.centerIn: parent
-        spacing: handles.bug.px(3)
-        Repeater {
-          model: 2
-          delegate: Rectangle {
-            width: Math.max(1, handles.bug.px(2)); height: handles.bug.px(18)
-            color: handles.bug.ink
-            opacity: 0.6
-          }
-        }
+        width: Math.max(1, handles.bug.px(2)); height: handles.bug.px(18)
+        color: handles.bug.ink
+        opacity: 0.6
       }
     }
   }

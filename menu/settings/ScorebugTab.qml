@@ -12,7 +12,7 @@ import "../controls"
 SettingsPage {
   id: root
 
-  required property Flickable view      // what it scrolls in
+  required property Flickable scroller      // what it scrolls in
   property real maxScale: 3
   // The size slider on its way, then let go.
   signal sizing(real scale)
@@ -132,7 +132,7 @@ SettingsPage {
     // the way down shouldn't change the size.
     Item {
       anchors.fill: slider
-      WheelScroll { flickable: root.view; enabled: root.view.interactive }
+      WheelScroll { flickable: root.scroller; enabled: root.scroller.interactive }
     }
     Label {
       id: percent

@@ -16,7 +16,7 @@ OverlayWindow {
 
   screen: dock.screen
   // Not panel.visible, which is false for anything in a window that's hidden.
-  visible: panel.opacity > 0
+  shown: panel.opacity > 0
   onVisibleChanged: if (visible) Hyprland.refreshMonitors()
 
   // Always from the top left, for the same reason as the scorebug's: only as

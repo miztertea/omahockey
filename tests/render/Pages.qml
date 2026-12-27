@@ -41,7 +41,7 @@ Sheet {
   ScorebugTab {
     width: 490
     strings: sheet.strings; feed: sheet.feed
-    view: Flickable {}
+    scroller: Flickable {}
   }
   TeamsTab {
     width: 490

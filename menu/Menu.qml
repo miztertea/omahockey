@@ -164,7 +164,7 @@ KeyboardPanel {
   readonly property Component scorebugPage: ScorebugTab {
     strings: menu.strings
     feed: menu.feed
-    view: view
+    scroller: view
     maxScale: menu.service.window.maxScale
     onChanged: values => menu.service.saveSettings(values)
     onSizing: scale => menu.service.window.previewSize(scale)

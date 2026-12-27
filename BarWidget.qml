@@ -130,6 +130,16 @@ BarWidget {
     return describe(tight ? BarLine.brief(feed.config) : feed.config)
   }
 
+  // Counts down with the scorebug, between readings of the game's clock.
+  property real now: Date.now()
+  Timer {
+    interval: 1000
+    repeat: true
+    triggeredOnStart: true
+    running: (root.director?.board ?? []).some(game => game.running)
+    onTriggered: root.now = Date.now()
+  }
+
   function describe(settings) {
     if (!director) return ""
     if (!teams.length && !director.demoing) return catalog.t("pickTeams")
@@ -140,7 +150,10 @@ BarWidget {
     const id = director.demoing && director.game ? director.game.id : feed.currentId
     // Last night's score gives way to a game later today.
     const game = on.find(g => g.id === id) || board.find(g => Schedule.isRecent(g, feed.now))
-    if (game) return BarLine.join(BarLine.live(game, config, on.includes(game) ? on.length - 1 : 0, catalog))
+    if (game) {
+      const shown = Object.assign({}, game, { seconds: Schedule.secondsLeft(game, now) })
+      return BarLine.join(BarLine.live(shown, config, on.includes(game) ? on.length - 1 : 0, catalog))
+    }
     if (!feed.nextGames[0]) return ""
     return BarLine.join(BarLine.next(feed.nextGames[0], config, feed.now, catalog, Commons.I18n.formatLocale))
   }
@@ -175,8 +188,7 @@ BarWidget {
       + catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
     onPressed: mouseButton => {
-      // Again for the same page closes it.
-      if (root.popupOpen && [menu.item.page, ""].includes(tab)) root.close()
+      if (root.popupOpen) root.close()
       else if (mouseButton === Qt.RightButton || !root.teams.length) root.open()
       else if (root.director.toggle() === "nothing to show") root.open()
     }
