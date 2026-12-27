@@ -9,6 +9,7 @@ Item {
 
   property var options: []              // [{ value, label, icon }, ...]; not all have one
   property string value: ""
+  property color accent: Commons.Color.accent
   property bool stretch: false          // as wide as it's given
   signal picked(string value)
 
@@ -36,7 +37,7 @@ Item {
     radius: Style.cornerRadius
     color: Util.alpha(Commons.Color.popups.text, 0.06)
     border.width: 1
-    border.color: segments.activeFocus ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.12)
+    border.color: segments.activeFocus ? segments.accent : Util.alpha(Commons.Color.popups.text, 0.12)
   }
   Rectangle {
     x: row.x + (segments.current?.x ?? 0)
@@ -44,8 +45,8 @@ Item {
     width: segments.current?.width ?? 0
     height: parent.height - 2 * segments.inset
     radius: Math.max(0, Style.cornerRadius - segments.inset)
-    color: Util.alpha(Commons.Color.accent, 0.3)
-    border.color: Commons.Color.accent
+    color: Util.alpha(segments.accent, 0.3)
+    border.color: segments.accent
     Behavior on x { enabled: sliding.running; EaseOut { ms: 180 } }
     Behavior on width { enabled: sliding.running; EaseOut { ms: 180 } }
   }

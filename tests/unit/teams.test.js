@@ -45,3 +45,11 @@ test("no two teams share a color where they have to be told apart", () => {
     }
   }
 })
+
+test("a team's mark shows on any theme, or it's the theme's own", () => {
+  const mark = (abbrev, background) => Teams.mark(Teams.colors(abbrev), background, "#7AA2F7")
+  assert.equal(Teams.contrast("#FFFFFF", "#000000"), 21)
+  assert.deepEqual([mark("BOS", "#1A1B26"), mark("BOS", "#EFF1F5")], ["#FFB81C", "#7AA2F7"])
+  assert.deepEqual([mark("TBL", "#1A1B26"), mark("TBL", "#EFF1F5")], ["#7AA2F7", "#002868"])
+  assert.equal(mark("EDM", "#1A1B26"), "#FF4C00", "the second color if the first is lost")
+})

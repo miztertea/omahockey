@@ -8,6 +8,7 @@ Card {
 
   property string title: ""
   property string about: ""
+  property color accent: Commons.Color.accent
   default property alias content: parts.data
   property alias corner: corner.data    // beside the title, at the far end
   readonly property real inset: Style.space(16)
@@ -18,7 +19,7 @@ Card {
   Rectangle {
     y: section.inset
     width: Style.space(3); height: heading.height
-    color: Commons.Color.accent
+    color: section.accent
   }
   Row {
     id: corner
@@ -36,7 +37,7 @@ Card {
       id: titles
       width: parent.width - corner.width
       spacing: Style.space(4)
-      Heading { id: heading; text: section.title }
+      Heading { id: heading; text: section.title; color: section.accent }
       About { visible: text !== ""; text: section.about }
     }
   }

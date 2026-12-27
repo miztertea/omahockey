@@ -67,6 +67,16 @@ KeyboardPanel {
   contentHeight: fittedContentHeight(aboveView + Math.max(view.contentHeight, inSettings ? pageButtons.height : 0))
   readonly property real aboveView: header.height + layout.spacing
 
+  // A page can be dressed as a team, down to the card itself.
+  readonly property string skin: current.item?.skin ?? ""
+  readonly property color accent: current.item?.accent ?? Commons.Color.accent
+  Skin {
+    parent: layout.parent
+    anchors { fill: parent; margins: -menu.padding }
+    visible: menu.skin !== ""
+    kit: menu.feed.kit(menu.skin)
+  }
+
   Column {
     id: layout
     anchors.fill: parent
@@ -145,6 +155,7 @@ KeyboardPanel {
     height: Style.space(38)
     property var names: []
     options: menu.named(names)
+    accent: menu.accent
     value: menu.inSettings ? "settings" : menu.page
     onPicked: name => menu.goTo(name)
   }

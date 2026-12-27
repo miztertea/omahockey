@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import qs.Commons
 import qs.Commons as Commons
 import "../../data/Game.js" as Game
@@ -22,6 +23,8 @@ Tile {
   property bool counted: false          // there are too many to pick one
   property var playing: []              // then the teams to name, if there's room for them
   property bool isToday: false
+  property bool past: false             // grey, but still with how it went
+  property bool isNext: false           // the next one to look forward to, in gold
 
   readonly property string locale: Commons.I18n.formatLocale
   readonly property var popup: Commons.Color.popups
@@ -47,37 +50,59 @@ Tile {
     return strings.t(result) + " " + scored + "–" + against
   }
 
+  readonly property color gold: "#F5C542"
+
   clip: true
 
-  // Down into the theme, where the words are.
-  Rectangle {
-    id: coat
+  Item {
     visible: day.kit !== null
-    anchors { fill: parent; margins: day.on ? Style.space(3) : 1 }
-    radius: Math.max(0, day.radius - anchors.margins)
+    anchors { fill: parent; margins: day.on || day.isNext ? Style.space(3) : 1 }
     // Fainter for one with its bell off, and for what's been.
-    opacity: !day.game || Game.isFinal(day.game.state) ? 0.75 : Schedule.hasBell(day.game, day.feed.config) ? 1 : 0.6
-    readonly property color paint: day.kit ? day.kit.primary : "transparent"
-    readonly property color ground: Qt.alpha(day.popup.background, 1)
-    gradient: Gradient {
-      GradientStop { position: 0; color: coat.paint }
-      GradientStop { position: 0.35; color: Util.mix(coat.paint, coat.ground, 0.2) }
-      GradientStop { position: 0.75; color: Util.mix(coat.paint, coat.ground, 0.8) }
-      GradientStop { position: 1; color: Util.mix(coat.paint, coat.ground, 0.92) }
+    opacity: day.past ? 0.5 : !day.game || Schedule.hasBell(day.game, day.feed.config) ? 1 : 0.6
+    layer.enabled: day.past
+    layer.effect: MultiEffect { saturation: -1 }
+
+    // Down into the theme, where the words are.
+    Rectangle {
+      id: coat
+      readonly property color paint: day.kit ? day.kit.primary : "transparent"
+      readonly property color ground: Qt.alpha(day.popup.background, 1)
+      anchors.fill: parent
+      radius: Math.max(0, day.radius - parent.anchors.margins)
+      gradient: Gradient {
+        GradientStop { position: 0; color: coat.paint }
+        GradientStop { position: 0.35; color: Util.mix(coat.paint, coat.ground, 0.2) }
+        GradientStop { position: 0.75; color: Util.mix(coat.paint, coat.ground, 0.8) }
+        GradientStop { position: 1; color: Util.mix(coat.paint, coat.ground, 0.92) }
+      }
+    }
+    Logo {
+      anchors.horizontalCenter: parent.horizontalCenter
+      y: Style.space(1)
+      height: parent.height - words.height - Style.space(3); width: height * 1.5
+      source: day.kit?.logo ?? ""
     }
   }
-  Logo {
-    visible: day.kit !== null
-    anchors.horizontalCenter: parent.horizontalCenter
-    y: Style.space(2)
-    height: parent.height - words.height - Style.space(4); width: height * 1.5
-    source: day.kit?.logo ?? ""
+  Rectangle {
+    visible: day.isNext
+    anchors.fill: parent
+    radius: day.radius
+    color: "transparent"
+    border { width: Style.space(3); color: day.gold }
+  }
+  Rectangle {
+    visible: day.isNext
+    width: date.width + 2 * date.x; height: date.height + 2 * date.y
+    bottomRightRadius: Style.space(6)
+    color: day.gold
   }
 
   Label {
+    id: date
     x: Style.space(7); y: Style.space(4)
     text: Commons.I18n.formatNumber(new Date(day.ms).getDate())
-    color: day.kit ? day.ink : day.isToday ? Commons.Color.accent : day.popup.text
+    color: day.isNext ? "#111111" : day.kit && !day.past ? day.ink : day.popup.text
+    muted: day.past
     font { bold: true; underline: day.isToday }
   }
   // How many more of those there are.
@@ -86,7 +111,7 @@ Tile {
     anchors { right: parent.right; rightMargin: Style.space(7) }
     y: Style.space(4)
     text: "+" + Commons.I18n.formatNumber(day.matching.length - 1)
-    color: day.ink
+    color: day.past ? day.popup.text : day.ink
     font { pixelSize: Style.font.bodySmall; bold: true }
   }
 
@@ -98,8 +123,8 @@ Tile {
       horizontalAlignment: Text.AlignHCenter
       font.pixelSize: Style.font.bodySmall
     }
-    Line { visible: day.kit !== null; text: day.who; font.bold: true }
-    Line { visible: day.kit !== null; text: day.when }
+    Line { visible: day.kit !== null; text: day.who; font.bold: true; muted: day.past }
+    Line { visible: day.kit !== null; text: day.when; muted: day.past }
   }
 
   // Nobody to paint it for: the more games, the brighter.
@@ -108,12 +133,16 @@ Tile {
     visible: day.counted && day.count > 0
     anchors { fill: parent; margins: 1 }
     radius: day.radius
-    color: Util.alpha(Commons.Color.accent, 0.05 + 0.4 * Math.min(1, day.count / 14))
+    color: day.past ? Util.alpha(day.popup.text, 0.04)
+      : Util.alpha(Commons.Color.accent, 0.05 + 0.4 * Math.min(1, day.count / 14))
   }
   Grid {
     anchors.horizontalCenter: parent.horizontalCenter
     y: Style.space(23)
     columns: 4
+    opacity: day.past ? 0.5 : 1
+    layer.enabled: day.past && day.playing.length > 0
+    layer.effect: MultiEffect { saturation: -1 }
     Repeater {
       model: day.playing
       delegate: Item {

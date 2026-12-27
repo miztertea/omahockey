@@ -9,6 +9,7 @@ Row {
 
   required property var kitFor
   required property var isOn            // whether a team is among those shown
+  required property color accent
   property string hovered: ""
   signal picked(string abbrev)
 
@@ -29,6 +30,7 @@ Row {
           abbrev: modelData.abbrev
           kitFor: strip.kitFor
           on: strip.isOn(abbrev)
+          accent: strip.accent
           width: strip.cell; height: Style.space(24)
           onClicked: strip.picked(abbrev)
           onHoveredChanged: if (hovered) strip.hovered = abbrev; else if (strip.hovered === abbrev) strip.hovered = ""

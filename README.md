@@ -58,8 +58,10 @@ notifications, and is gone when it's over. Switch off the bell of one of your ow
 teams' games and that one stays quiet.
 
 **The whole season on one page.** The calendar paints each day in the colors of
-who plays, with the opponent and the time, or how it went. See your own games,
-everybody's, a division's, or click any of the 32 logos for that team's season. Every
+who plays, with the opponent and the time, or how it went, and frames the next one in
+gold. See your own games,
+everybody's, a division's, or click any of the 32 logos for that team's season, and the
+whole page puts on its colors. Every
 other night says how many games there are, and a click lists them.
 
 ![The calendar, with the games of the Canes and the Bruins](docs/calendar.png)

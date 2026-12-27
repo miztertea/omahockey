@@ -89,5 +89,17 @@ function luminance(color) {
 
 function textOn(color) { return luminance(color) > 0.4 ? "#111111" : "#FFFFFF" }
 
+// How far apart two colors are, 1 to 21, as WCAG has it.
+function contrast(a, b) {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+// Which of a team's colors marks things on this background, or the other one
+// if they'd both be lost there.
+function mark({ primary, accent }, background, other) {
+  return [primary, accent].find(color => contrast(color, background) >= 3) ?? other
+}
+
 // Nearly black: needs an outline to show on the scorebug's own dark.
 function isDark(color) { return luminance(color) < 0.03 }

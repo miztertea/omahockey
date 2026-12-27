@@ -2,10 +2,10 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
-import qs.Ui
 import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
+import "../lib"
 import "../lib/Format.js" as Format
 import "../lib/Month.js" as Month
 import "../lib/Settings.js" as Settings
@@ -56,6 +56,17 @@ Column {
   readonly property var ofMonth: days.filter(ms => Month.first(ms) === month)
     .reduce((games, ms) => games.concat(on(ms).matching), [])
 
+  // ---- In whose colors -----------------------------------------------------
+
+  // The whole page is dressed as this team, down to what's behind it: see Menu.
+  readonly property string skin: ours[0] ?? ""
+  readonly property color accent: {
+    const { background, text } = Commons.Color.popups
+    if (!skin) return Commons.Color.accent
+    const kit = feed.kit(skin), behind = Util.mix(Qt.alpha(background, 1), Qt.color(kit.primary), 0.3)
+    return Teams.mark(kit, String(behind), String(Qt.alpha(text, 1)))
+  }
+
   // ---- Which days ----------------------------------------------------------
 
   readonly property real today: Month.noon(feed.now)
@@ -68,6 +79,14 @@ Column {
   // known.
   readonly property int firstPage: -((new Date(today).getMonth() + 4) % 12)
   readonly property bool atEnd: !feed.horizon && !Object.keys(byDay).some(key => key > Month.key(lastDay))
+
+  // The next of that team's, or of those you follow, whatever is shown.
+  readonly property string nextUp: {
+    const isIt = game => !Game.isFinal(game.state)
+      && (team ? Schedule.teamsOf(game).includes(team) : Schedule.isFollowed(game, config))
+    const from = Month.key(today)
+    return Object.keys(byDay).sort().find(key => key >= from && byDay[key].some(isIt)) ?? ""
+  }
 
   // A day more either way, as the league's day isn't always yours.
   readonly property var span: [Month.key(Month.noon(days[0], -1)), Month.key(Month.noon(lastDay, 1))]
@@ -110,7 +129,9 @@ Column {
   Banner {
     id: banner
     feed: root.feed
-    team: root.ours[0] ?? ""
+    team: root.skin
+    textX: back.x + back.width + Style.space(8)
+    textW: Style.space(290)
     icon: Settings.PAGE_ICONS.calendar
     title: Format.date(root.month, root.locale, "MMMM yyyy")
     about: {
@@ -124,35 +145,49 @@ Column {
       if (root.isDivision) return strings.t("calendar.ofDivision").arg(games).arg(strings.t("division." + filter))
       return strings.t(filter === "all" ? "calendar.ofAll" : "calendar.ofMine").arg(games)
     }
-    Row {
-      anchors { right: parent.right; rightMargin: Style.space(16); verticalCenter: parent.verticalCenter }
-      spacing: Style.space(4)
-      Turn {
-        enabled: root.page > root.firstPage
-        iconText: Commons.I18n.rightToLeft ? "\u{F0142}" : "\u{F0141}"
-        tooltipText: root.strings.t("calendar.before")
-        onClicked: root.turn(-1)
-      }
-      Turn {
-        enabled: root.day !== root.today || root.page !== 0
-        iconText: "\u{F00F6}"
-        tooltipText: root.strings.t("calendar.today")
-        fontSize: Style.font.iconLarge
-        onClicked: root.goToday()
-      }
-      Turn {
-        enabled: !root.atEnd
-        iconText: Commons.I18n.rightToLeft ? "\u{F0141}" : "\u{F0142}"
-        tooltipText: root.strings.t("calendar.after")
-        onClicked: root.turn(1)
-      }
+    Turn {
+      id: back
+      x: banner.stage + Style.space(20)
+      enabled: root.page > root.firstPage
+      text: Commons.I18n.rightToLeft ? "\u{F0142}" : "\u{F0141}"
+      onClicked: root.turn(-1)
+    }
+    Turn {
+      id: onward
+      x: banner.textX + banner.textW + Style.space(8)
+      enabled: !root.atEnd
+      text: Commons.I18n.rightToLeft ? "\u{F0141}" : "\u{F0142}"
+      onClicked: root.turn(1)
+    }
+    Turn {
+      x: onward.x + onward.width + Style.space(12)
+      width: Style.space(76)
+      enabled: root.day !== root.today || root.page !== 0
+      text: root.strings.t("today")
+      font.pixelSize: Style.font.body
+      onClicked: root.goToday()
     }
   }
-  component Turn: PanelActionButton {
-    foreground: banner.ink
-    opacity: enabled ? 1 : 0.35
-    fontSize: Style.font.display
-    size: Style.space(40)
+  // Solid, to stand out on any team's colors.
+  component Turn: Rectangle {
+    id: turn
+    property alias text: words.text
+    property alias font: words.font
+    signal clicked()
+    anchors.verticalCenter: parent.verticalCenter
+    width: Style.space(40); height: Style.space(40)
+    radius: Style.cornerRadius
+    opacity: enabled ? 1 : 0.4
+    color: press.containsMouse ? "#FFFFFF" : "#B3000000"
+    border { width: 1; color: "#80FFFFFF" }
+    Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+    Label {
+      id: words
+      anchors.centerIn: parent
+      color: press.containsMouse ? "#111111" : "#FFFFFF"
+      font { pixelSize: Style.font.display; bold: true }
+    }
+    ClickArea { id: press; onClicked: turn.clicked() }
   }
 
   Column {
@@ -164,6 +199,7 @@ Column {
       options: ["mine", "all"].map(value => ({ value, label: root.strings.t("calendar." + value) }))
         .concat(Teams.DIVISIONS.map(value => ({ value, label: root.strings.t("division." + value) })))
       value: root.filter
+      accent: root.accent
       onPicked: value => root.filter = value
     }
     TeamStrip {
@@ -171,6 +207,7 @@ Column {
       width: parent.width
       kitFor: root.feed.kit
       isOn: root.has
+      accent: root.accent
       // Again for the same one lets go of it.
       onPicked: abbrev => root.filter = root.team === abbrev ? (root.feed.following ? "mine" : "all") : abbrev
     }
@@ -218,7 +255,11 @@ Column {
             width: sheet.cellW; height: sheet.cellH
             opacity: Month.first(ms) === root.month ? 1 : 0.45
             on: Month.key(ms) === Month.key(root.day)
+            // Gold is for the next game, whoever is on the page.
+            accent: Commons.Color.popups.text
             isToday: ms === root.today
+            past: ms < root.today
+            isNext: Month.key(ms) === root.nextUp
             strings: root.strings
             feed: root.feed
             matching: games.matching
@@ -238,6 +279,7 @@ Column {
       id: list
       width: parent.width - sheet.width - parent.spacing; height: root.bodyH
       title: Format.date(root.day, root.locale, "dddd, MMMM d")
+      accent: root.accent
       Column {
         id: rows
         // All of them fit, however many: sixteen is the most the league plays.

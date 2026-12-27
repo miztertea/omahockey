@@ -8,11 +8,12 @@ TeamBadge {
   id: button
 
   property bool on: false
+  property color accent: Commons.Color.accent
   readonly property alias hovered: mouse.containsMouse
   signal clicked()
 
   opacity: on || mouse.containsMouse ? 1 : 0.45
-  border.color: Commons.Color.accent
+  border.color: accent
   border.width: on ? Math.max(2, Style.space(2)) : 0
   Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
   ClickArea { id: mouse; onClicked: button.clicked() }

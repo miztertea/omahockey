@@ -14,6 +14,8 @@ Item {
   property string icon: ""
   property string title: ""
   property string about: ""
+  property real textX: stage + Style.space(24)
+  property real textW: 0                // centered in this, if it's set
 
   property string team: feed.config.teams[0] ?? ""
   readonly property var kit: team ? feed.kit(team)
@@ -49,6 +51,12 @@ Item {
     source: banner.kit.logo
     opacity: 0.16
   }
+  Logo {
+    id: crest
+    anchors { right: parent.right; rightMargin: Style.space(8); verticalCenter: parent.verticalCenter }
+    height: parent.height * 0.84; width: height * 1.5
+    source: banner.kit.logo
+  }
   Label {
     anchors.verticalCenter: parent.verticalCenter
     width: banner.stage
@@ -58,17 +66,22 @@ Item {
     font.pixelSize: Style.font.displayLarge
   }
   Column {
-    x: banner.stage + Style.space(24)
-    width: parent.width - x - Style.space(16)
+    id: words
+    readonly property int side: banner.textW ? Text.AlignHCenter : Text.AlignLeft
+    x: banner.textX
+    width: banner.textW || crest.x - x
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(2)
     Label {
+      width: parent.width
+      horizontalAlignment: words.side
       text: banner.title
       color: banner.ink
       font { pixelSize: Style.font.display; bold: true }
     }
     Label {
       width: parent.width
+      horizontalAlignment: words.side
       elide: Text.ElideRight
       text: banner.about
       color: banner.ink
