@@ -131,4 +131,32 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     league.stop()
     assert.ok(requests >= 2 && requests <= 9, `${requests} requests in 4 seconds`)
   })
+
+  test("looks players and teams up when they're opened, and makes do with half", async () => {
+    const league = await openLeague(), said = {}
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { cache: "almanac", settings: { teams: ["CAR"] } })}
+      watching: "${IDS.next}"; person: "8475791"; club: "CAR"
+    }
+    Timer { interval: 1200; running: true; onTriggered: {
+      const { milestones, player, team, preview } = feed.almanac
+      root.say("first", { milestones, player: player.who, tracked: player.tracked, team: team.roster[0].who, preview })
+      feed.person = ""
+      root.say("closed", [feed.almanac.player])
+      feed.person = "8475791"
+      root.say("again", [feed.almanac.player.who])
+      Qt.quit()
+    } }`, { onSaid: (name, value) => { said[name] = value } })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const { milestones, ...first } = said.first
+    assert.deepEqual(milestones.map(({ who, kind, now }) => [who, kind, now]), [["Hall", "assists", 499]])
+    assert.deepEqual(first, {
+      player: "Hall", tracked: [], team: "Hall",
+      preview: { lineups: null, meetings: { season: { away: 1, home: 3, part: 0.25 }, playoffs: null } }
+    })
+    assert.deepEqual([said.closed, said.again], [[null], ["Hall"]], "kept for the next time")
+  })
 })

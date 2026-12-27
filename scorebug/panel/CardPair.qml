@@ -1,6 +1,6 @@
 import QtQuick
 
-// A player from each team, side by side: { photo, over, who, under }, or null.
+// A player from each team, side by side: { player, photo, over, who, under }, or null.
 Row {
   id: pair
 
@@ -13,16 +13,17 @@ Row {
   visible: !!away || !!home
 
   component Card: PlayerCard {
-    property var player: null
+    property var line: null
     bug: pair.bug
     width: (pair.width - pair.spacing) / 2
     // Its place stays when only the other team has one.
-    opacity: player ? 1 : 0
-    photo: player?.photo ?? ""
-    over: player?.over ?? ""
-    who: player?.who ?? ""
-    under: player?.under ?? ""
+    opacity: line ? 1 : 0
+    player: line?.player ?? ""
+    photo: line?.photo ?? ""
+    over: line?.over ?? ""
+    who: line?.who ?? ""
+    under: line?.under ?? ""
   }
-  Card { player: pair.away; team: pair.bug.away.abbrev }
-  Card { player: pair.home; team: pair.bug.home.abbrev; mirrored: true }
+  Card { line: pair.away; team: pair.bug.away.abbrev }
+  Card { line: pair.home; team: pair.bug.home.abbrev; mirrored: true }
 }

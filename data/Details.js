@@ -67,18 +67,20 @@ function clips(periods) {
 function goalies(raw) {
   return Clean.list(raw, 4)
     .map(g => ({
-      who: Clean.name(g?.lastName), photo: Clean.photo(g?.headshot), record: record(g?.record),
+      player: Clean.id(g?.playerId), who: Clean.name(g?.lastName), photo: Clean.photo(g?.headshot),
+      record: record(g?.record),
       games: Clean.integer(g?.gamesPlayed, 99), saved: share(g?.savePctg), average: amount(g?.gaa)
     }))
     .filter(g => g.who && g.record)
     .sort((a, b) => b.games - a.games).slice(0, 2)
 }
 
-// { key, away: { who, photo, value }, home }: each team's best of the last five.
+// { key, away: { player, who, photo, value }, home }: each team's best of the last five.
 function hot(raw) {
   const leaders = Clean.list(raw, 10)
   const player = p => ({
-    who: Clean.name(p?.name), photo: Clean.photo(p?.headshot), value: Clean.integer(p?.value, 99)
+    player: Clean.id(p?.playerId), who: Clean.name(p?.name), photo: Clean.photo(p?.headshot),
+    value: Clean.integer(p?.value, 99)
   })
   return HOT.map(key => {
     const best = leaders.find(l => l?.category === key)
@@ -104,7 +106,8 @@ function season(away, home) {
 
 function star(raw) {
   return {
-    who: Clean.name(raw?.name), team: Clean.abbrev(raw?.teamAbbrev), photo: Clean.photo(raw?.headshot),
+    player: Clean.id(raw?.playerId), who: Clean.name(raw?.name), team: Clean.abbrev(raw?.teamAbbrev),
+    photo: Clean.photo(raw?.headshot),
     goalie: raw?.position === "G", saved: share(raw?.savePctg),
     goals: Clean.integer(raw?.goals, 20), assists: Clean.integer(raw?.assists, 20)
   }

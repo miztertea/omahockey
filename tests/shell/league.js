@@ -42,11 +42,29 @@ const pages = {
     return { ...game, plays: [] }
   },
   [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
-  [`gamecenter/${IDS.next}/landing`]: () => ({ id: Number(IDS.next), tvBroadcasts: [{ network: "HHN" }] }),
-  [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: { 
+  [`gamecenter/${IDS.next}/landing`]: () => ({
+    id: Number(IDS.next), gameState: "FUT", awayTeam: { id: 1, abbrev: "CAR" }, homeTeam: { id: 2, abbrev: "BOS" },
+    tvBroadcasts: [{ network: "HHN" }]
+  }),
+  [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: {
     awayTeam: { pastGameResults: [{ gameResult: "SOW" }, { gameResult: "L" }] }
   } }),
   [`gamecenter/${IDS.bos}/landing`]: () => ({ id: Number(IDS.bos) }),
+  // A minutes milestone isn't one of ours.
+  "/stats/milestones/skaters": () => ({ data: [
+    { playerId: 8475791, lastName: "Hall", teamAbbrev: "CAR", gameTypeId: 2, milestone: "Assists", milestoneAmount: 500,
+      assists: 499 }
+  ] }),
+  "/stats/milestones/goalies": () => ({ data: [
+    { playerId: 8481611, lastName: "Kochetkov", teamAbbrev: "CAR", gameTypeId: 2, milestone: "Minutes Played",
+      milestoneAmount: 9000 }
+  ] }),
+  "/records/all-time-record-vs-franchise?cayenneExp=teamId=2%20and%20opponentTeamId=1": () => ({
+    data: [{ gameTypeId: 2, totalWins: 3, totalLosses: 1 }]
+  }),
+  // Nothing on how anyone skates, or in the rafters.
+  "player/8475791/landing": () => ({ playerId: 8475791, lastName: { default: "Hall" }, position: "L" }),
+  "roster/CAR/current": () => ({ forwards: [{ id: 8475791, lastName: { default: "Hall" }, positionCode: "L" }] }),
   "standings/now": () => ({
     standings: [{
       seasonId: 20262027, clinchIndicator: "x", teamAbbrev: { default: "CAR" }, wins: 22, losses: 4, otLosses: 3

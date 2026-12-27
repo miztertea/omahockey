@@ -2,9 +2,10 @@ import QtQuick
 import "../../lib"
 import "../../lib/Format.js" as Format
 import "../parts"
+import "Paint.js" as Paint
 
 // The matchup, the way it opens a broadcast: both teams in their colors, and
-// when it starts, or the score, between them.
+// when it starts, or the score, between them. A click on a team opens its page.
 Item {
   id: board
 
@@ -35,32 +36,18 @@ Item {
     onPaint: {
       const c = getContext("2d"), w = width, h = height, lean = board.slant / 2, edge = board.bug.px(5)
       const from = (w - board.middle) / 2, to = (w + board.middle) / 2
-      const shape = (x1, x2, straight1, straight2, fill) => {
-        c.beginPath()
-        c.moveTo(x1 + (straight1 ? 0 : lean), 0); c.lineTo(x2 + (straight2 ? 0 : lean), 0)
-        c.lineTo(x2 - (straight2 ? 0 : lean), h); c.lineTo(x1 - (straight1 ? 0 : lean), h)
-        c.closePath(); c.fillStyle = fill; c.fill()
-      }
-      const shaded = (x1, x2, color) => {
-        const sheen = c.createLinearGradient(x1, 0, x2, h)
-        sheen.addColorStop(0, Qt.darker(color, 1.7)); sheen.addColorStop(1, Qt.lighter(color, 1.12))
-        return sheen
-      }
+      const slab = shape => Paint.slab(c, h, lean, shape)
       c.reset()
       c.beginPath(); c.roundedRect(0, 0, w, h, board.bug.px(6), board.bug.px(6)); c.clip()
-      shape(0, from, true, false, shaded(0, from, awayColor))
-      shape(to, w, false, true, shaded(w, to, homeColor))
-      // Light through the rafters.
-      for (let i = 0; i < 3; i++) {
-        const x = from * (0.35 + i * 0.22), wide = board.bug.px(14 + 8 * i)
-        shape(x, x + wide, false, false, "rgba(255, 255, 255, 0.045)")
-        shape(w - x - wide, w - x, false, false, "rgba(255, 255, 255, 0.045)")
-      }
-      shape(from - edge, from, false, false, awayEdge)
-      shape(to, to + edge, false, false, homeEdge)
+      slab({ from: 0, to: from, straightFrom: true, fill: Paint.shaded(c, h, 0, from, awayColor) })
+      slab({ from: to, to: w, straightTo: true, fill: Paint.shaded(c, h, w, to, homeColor) })
+      const beams = [0.35, 0.57, 0.79].map(share => from * share)
+      Paint.beams(c, h, lean, beams.concat(beams.map((x, i) => w - x - board.bug.px(14 + 8 * i))), board.bug.unit)
+      slab({ from: from - edge, to: from, fill: awayEdge })
+      slab({ from: to, to: to + edge, fill: homeEdge })
       const plate = c.createLinearGradient(0, 0, 0, h)
       plate.addColorStop(0, "#2A2A2A"); plate.addColorStop(1, "#0C0C0C")
-      shape(from, to, false, false, plate)
+      slab({ from, to, fill: plate })
     }
   }
 
@@ -103,6 +90,14 @@ Item {
         color: half.team.textColor
         opacity: 0.85
       }
+    }
+    Rectangle { anchors.fill: parent; color: "#FFFFFF"; opacity: mouse.containsMouse ? 0.08 : 0 }
+    MouseArea {
+      id: mouse
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onClicked: board.bug.teamAsked(half.team.side)
     }
   }
   Team { team: board.bug.away }

@@ -19,7 +19,7 @@ Item {
 
   Translations { id: catalog; directory: Qt.resolvedUrl("i18n") }
 
-  Feed { id: league; watching: conductor.watching }
+  Feed { id: league; watching: conductor.watching; person: conductor.person; club: conductor.club }
 
   Director {
     id: conductor

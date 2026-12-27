@@ -16,14 +16,14 @@ Column {
 
   function skater(player) {
     return player && {
-      photo: player.photo, who: player.who,
+      player: player.player, photo: player.photo, who: player.who,
       over: strings.t("recap.points").arg(player.goals).arg(player.assists),
       under: strings.tn("stats.shots", player.shots).arg(player.shots)
     }
   }
   function goalie(line) {
     return line && {
-      photo: line.photo, who: line.who,
+      player: line.player, photo: line.photo, who: line.who,
       over: strings.t("stats.saves").arg(line.saves).arg(line.shots),
       under: strings.t("recap.saved").arg(Format.saves(line.saves / line.shots))
     }

@@ -1,10 +1,12 @@
 import QtQuick
+import "../../data"
 import "../../lib/Demo.js" as Demo
 import "../../scorebug"
 import "../../scorebug/panel"
 
 // Every page of the panel under the scorebug, or the ones named. period2 is the
-// shot map for that one, with the ends turned.
+// shot map for that one, with the ends turned. player, goalie and teams are the
+// league's own, as of now.
 Sheet {
   id: sheet
 
@@ -13,12 +15,14 @@ Sheet {
   columns: 2; columnSpacing: 24; rowSpacing: 24
 
   Repeater {
-    model: sheet.args.length ? sheet.args : ["goals", "goal", "shots", "period2", "stats", "recap", "preview", "videos"]
+    model: sheet.args.length ? sheet.args : ["goals", "goal", "shots", "period2", "stats", "recap", "preview",
+      "lineups", "videos", "player", "goalie", "teams"]
     delegate: Item {
       id: cell
       required property string modelData
       width: panel.width; height: panel.y + panel.height
 
+      Almanac { id: books; person: panel.person; club: panel.club }
       ScoreBug {
         id: bug
         width: parent.width
@@ -27,12 +31,13 @@ Sheet {
         records: ({ TOR: "15-15-5", CAR: "27-6-3" })
         now: Date.parse("2026-12-26T16:46:00")
         clickable: true
-        mode: cell.modelData === "preview" ? "next" : "game"
+        mode: cell.modelData === "preview" || cell.modelData === "lineups" ? "next" : "game"
         nextGame: ({ away: "TOR", home: "CAR", start: Date.parse("2026-12-26T19:00:00") })
         game: Object.assign(Demo.game(cell.modelData === "recap" ? "final" : "live"),
           { radio: { away: "-", home: "-" } })
         details: Demo.details()
         videos: Demo.videos()
+        almanac: Object.assign(Demo.almanac(), { player: books.player, team: books.team })
         clockSeconds: game.seconds
 
         GamePanel {
@@ -44,6 +49,8 @@ Sheet {
           Component.onCompleted: {
             if (cell.modelData === "period2") period = 2
             if (cell.modelData === "goal") open({ goal: bug.game.events.find(e => e.who === "Svechnikov") })
+            else if (cell.modelData === "player") open({ player: "8478427" })
+            else if (cell.modelData === "goalie") open({ player: "8481611" })
             else picked = cell.modelData === "period2" ? "shots" : cell.modelData
           }
         }

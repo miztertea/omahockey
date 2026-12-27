@@ -1,7 +1,7 @@
 import QtQuick
 import "../../data/Teams.js" as Teams
 
-// GOAL! or the win banner, sliding over a team's part of the scorebug.
+// GOAL!, a win or a milestone, sliding over a team's part of the scorebug.
 Item {
   id: banner
 
@@ -15,6 +15,12 @@ Item {
   readonly property var timing: goal ? bug.goalBanner : bug.winBanner
   readonly property color fill: goal ? team.accent : team.primary
   readonly property bool slim: height < 40 * bug.unit
+  readonly property string text: {
+    if (goal) return bug.strings.t("goal")
+    const { words = "", detail = "", brief: short = "" } = bug.honored ?? {}
+    return brief ? short : slim && detail ? detail : [words, detail].filter(Boolean).join("\n")
+  }
+  readonly property int lines: text.split("\n").length
 
   clip: true
   visible: team.scoring || team.winning
@@ -40,10 +46,10 @@ Item {
     BugText {
       bug: banner.bug
       anchors.centerIn: parent
-      text: banner.goal ? banner.bug.strings.t("goal")
-        : banner.brief ? banner.bug.strings.t("winBrief") : banner.bug.winText
+      horizontalAlignment: Text.AlignHCenter
+      text: banner.text
       color: Teams.textOn(banner.fill)
-      size: Math.min(banner.goal ? 46 : 40, banner.height / banner.bug.unit * 0.9)
+      size: Math.min(banner.goal ? 46 : 40, banner.height / banner.bug.unit * (banner.lines > 1 ? 0.37 : 0.9))
       scale: fitted * banner.timing.pulse
       maxWidth: parent.width - banner.bug.px(banner.brief ? 14 : 26)
     }

@@ -135,6 +135,8 @@ OverlayWindow {
     board: win.director.board
     details: win.director.details
     videos: win.director.videos
+    almanac: win.director.almanac
+    ourSide: win.director.ourSide
     listOpen: win.director.listOpen
     listAlert: win.director.listAlert
     arranging: win.director.arranging
@@ -202,8 +204,8 @@ OverlayWindow {
     target: win.director
     function onCelebrateGoal(side, big, both) { scorebug.celebrateGoal(side, big, both) }
     function onCelebrateWin(side, abbrev) {
-      scorebug.winText = win.strings.t("win").arg(Teams.nickname(abbrev).toUpperCase())
-      scorebug.celebrateWin(side)
+      scorebug.celebrateWin(side, win.strings.t("win").arg(Teams.nickname(abbrev).toUpperCase()))
     }
+    function onCelebrateMilestone(side, feat) { scorebug.celebrateMilestone(side, feat) }
   }
 }

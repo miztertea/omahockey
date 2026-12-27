@@ -5,6 +5,7 @@ import qs.Commons
 import "Cache.js" as Cache
 import "Details.js" as Details
 import "Game.js" as Game
+import "Milestones.js" as Milestones
 import "Playoffs.js" as Playoffs
 import "Reply.js" as Reply
 import "Schedule.js" as Schedule
@@ -20,8 +21,10 @@ import "../lib/Settings.js" as Settings
 // and bracket every 6 hours and after a followed game, and logos once a month.
 // While a followed game is on, its play-by-play as each new copy is published;
 // when several are, one request for the scores covers the rest. More about a
-// game only while somebody has it open. Nothing is fetched until a team is
-// picked, or in the background with autoRefresh off.
+// game, a player or a team only while somebody has it open, and who's close to
+// a milestone every 3 hours: see Almanac.qml.
+// Nothing is fetched until a team is picked, or in the background with
+// autoRefresh off.
 //
 // All but the live games is kept in cacheDir, so there's something to show at
 // login before the network is up.
@@ -48,8 +51,11 @@ Item {
   property var savedLogos: ({}) // the ones on disk, by name
   property string pinned: ""    // the game picked by hand
   property string watching: ""  // the game that's open, if any
+  property alias person: books.person   // and the player and team, see Almanac.qml
+  property alias club: books.club
   property var details: null    // about that one, see Details.js
   property var videos: null     // of it, see Videos.js
+  readonly property alias almanac: books
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
@@ -66,6 +72,8 @@ Item {
   signal finished(var game)
   // sides: "away", "home" or both, if they scored between two readings.
   signal goal(var game, var sides)
+  // A player has reached a round number, see Milestones.js.
+  signal milestone(var game, var feat)
   // After every round of readings: after finished and before goal, so the
   // scorebug can hold on to a game that just ended, and has the new score up
   // by the time the goal is celebrated.
@@ -93,6 +101,14 @@ Item {
     fetchStandings()
     fetchGame()
     fetchScores()
+  }
+
+  Almanac {
+    id: books
+    api: root.api; protocols: root.protocols
+    counting: root.ready && root.config.autoRefresh && root.config.teams.length > 0
+    playing: root.activeGames.length > 0
+    ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
   }
 
   // ---- When ----------------------------------------------------------------
@@ -145,27 +161,7 @@ Item {
 
   // ---- How -----------------------------------------------------------------
 
-  // Runs one command at a time, and hands over what it printed: "" if it
-  // failed. Asking again meanwhile does nothing.
-  component Fetch: Process {
-    id: fetch
-    property string output: ""
-    signal done(string output)
-    function get(path, options = []) { getFrom(root.api, path, options) }
-    function getFrom(base, path, options = []) {
-      run(["curl", "-fsSL", "--compressed", "--proto", root.protocols, "--max-time", "9",
-        "--max-filesize", "3000000", base + path].concat(options))
-    }
-    function run(argv) {
-      if (running) return
-      output = ""
-      command = argv
-      running = true
-    }
-    stdout: StdioCollector { waitForEnd: true; onStreamFinished: fetch.output = text }
-    // Later, as a process can't be started again from inside its own exit.
-    onExited: code => Qt.callLater(() => fetch.done(code === 0 ? fetch.output : ""))
-  }
+  component Ask: Fetch { protocols: root.protocols }
 
   // ---- Schedule ------------------------------------------------------------
 
@@ -175,12 +171,12 @@ Item {
   function fetchSchedule() {
     if (weekFetch.running) return
     pages = []
-    weekFetch.get("schedule/now")
+    weekFetch.get(api + "schedule/now")
   }
 
   // Follows the weeks until there's enough ahead to list. A summer or a long
   // break is skipped by the league's own "next" date.
-  Fetch {
+  Ask {
     id: weekFetch
     onDone: output => {
       const week = Schedule.parseWeek(output)
@@ -192,7 +188,7 @@ Item {
         return
       }
       root.pages = root.pages.concat([week.games])
-      if (week.next && root.pages.length < 3) { get("schedule/" + week.next); return }
+      if (week.next && root.pages.length < 3) { get(root.api + "schedule/" + week.next); return }
       root.failures = 0
       root.schedule = Schedule.join(root.pages)
       root.scheduleDue = root.now + 30 * root.minute
@@ -208,13 +204,13 @@ Item {
   function fetchStandings() {
     if (standingsFetch.running) return
     standingsDue = Date.now() + 10 * minute
-    standingsFetch.get("standings/now")
+    standingsFetch.get(api + "standings/now")
   }
 
   // For whoever is looking at the table or the bracket.
   function freshenStandings() { if (Date.now() - standingsAt > 5 * minute - 5000) fetchStandings() }
 
-  Fetch {
+  Ask {
     id: standingsFetch
     onDone: output => {
       const latest = Standings.parse(output)
@@ -226,11 +222,11 @@ Item {
       // Kept until the bracket is here too, so the two always match.
       if (!latest.year || bracketFetch.running) return
       bracketFetch.season = latest
-      bracketFetch.get("playoff-bracket/" + latest.year)
+      bracketFetch.get(root.api + "playoff-bracket/" + latest.year)
     }
   }
 
-  Fetch {
+  Ask {
     id: bracketFetch
     property var season: null
     onDone: output => {
@@ -261,10 +257,10 @@ Item {
   function fetchGame() {
     if (!currentId || gameFetch.running) return
     gameFetch.game = currentId
-    gameFetch.get("gamecenter/" + currentId + "/play-by-play", ["-w", Reply.HEADERS])
+    gameFetch.get(api + "gamecenter/" + currentId + "/play-by-play", ["-w", Reply.HEADERS])
   }
 
-  Fetch {
+  Ask {
     id: gameFetch
     property string game: ""
     onDone: output => {
@@ -284,10 +280,10 @@ Item {
     const days = [...new Set(activeGames.filter(g => g.id !== currentId).map(g => g.day))]
     if (!days.length) return
     scoresFetch.turn++
-    scoresFetch.get("score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
+    scoresFetch.get(api + "score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
   }
 
-  Fetch {
+  Ask {
     id: scoresFetch
     property int turn: 0
     onDone: output => {
@@ -301,7 +297,7 @@ Item {
   // New readings, from one of the two feeds, taken age seconds ago.
   function take(list, feed, age) {
     const latest = Object.assign({}, readings)
-    const starts = [], overtimes = [], ends = [], goals = []
+    const starts = [], overtimes = [], ends = [], goals = [], feats = []
     const followed = g => config.teams.includes(g.away.abbrev) || config.teams.includes(g.home.abbrev)
     list.filter(followed).forEach(game => {
       const previous = latest[game.id]
@@ -311,6 +307,11 @@ Item {
       if (!previous) return
       const sides = Game.goalsBetween(previous, game)
       if (sides.length) goals.push({ game, sides })
+      // The scores don't say who.
+      if (feed === "game" && previous.feed === feed) {
+        Milestones.reached(books.milestones, books.milestonesAt, previous, game)
+          .forEach(feat => feats.push({ game, feat }))
+      }
       if (Game.isAhead(previous.state) && Game.isLive(game.state)) starts.push(game)
       if (Game.wentToOvertime(previous, game)) overtimes.push(game)
       if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
@@ -322,6 +323,7 @@ Item {
     starts.forEach(game => started(game))
     overtimes.forEach(game => overtime(game))
     goals.forEach(({ game, sides }) => goal(game, sides))
+    feats.forEach(({ game, feat }) => milestone(game, feat))
     // The league needs a few minutes to post the result.
     if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)
   }
@@ -338,7 +340,7 @@ Item {
   onWatchingChanged: {
     if (!watching) return
     if (details?.id !== watching) details = videos = null
-    fetchDetails()
+    Qt.callLater(fetchDetails)
   }
 
   Timer {
@@ -351,18 +353,18 @@ Item {
 
   function fetchDetails() {
     if (!watching || landingFetch.running || railFetch.running) return
-    landingFetch.get("gamecenter/" + watching + "/landing")
+    landingFetch.get(api + "gamecenter/" + watching + "/landing")
   }
 
   // The league has it in two halves.
-  Fetch {
+  Ask {
     id: landingFetch
     onDone: output => {
       railFetch.landing = output
-      if (root.watching) railFetch.get("gamecenter/" + root.watching + "/right-rail")
+      if (root.watching) railFetch.get(root.api + "gamecenter/" + root.watching + "/right-rail")
     }
   }
-  Fetch {
+  Ask {
     id: railFetch
     property string landing: ""
     onDone: output => {
@@ -379,10 +381,10 @@ Item {
     const { id, started, teams } = details, ours = Teams.topSide(teams, config.teams)
     videosFetch.game = id
     const tag = started ? "gameid-" + id : "teamid-" + teams[ours].id
-    videosFetch.getFrom(videoApi, "?$limit=50&tags.slug=" + tag)
+    videosFetch.get(videoApi + "?$limit=50&tags.slug=" + tag)
   }
 
-  Fetch {
+  Ask {
     id: videosFetch
     property string game: ""
     onDone: output => {
@@ -402,7 +404,7 @@ Item {
     logosFetch.run(["sh", script, cacheDir, logoBase, protocols].concat(logoNames))
   }
 
-  Fetch {
+  Ask {
     id: logosFetch
     onDone: output => {
       const saved = {}

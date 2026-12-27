@@ -32,7 +32,7 @@ Rectangle {
 
   Grid { id: grid; x: sheet.margin; y: sheet.margin }
 
-  Timer { interval: 1000; running: true; onTriggered: { sheet.ready(); shot.start() } }
+  Timer { interval: 2500; running: true; onTriggered: { sheet.ready(); shot.start() } }
   Timer {
     id: shot
     interval: 900

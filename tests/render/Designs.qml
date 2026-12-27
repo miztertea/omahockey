@@ -12,12 +12,12 @@ Sheet {
   readonly property string columnsArg: args.find(arg => arg.startsWith("--columns=")) || "--columns=6"
   readonly property var picked: args.filter(arg => !arg.startsWith("--"))
   readonly property var situations: picked.length ? picked
-    : ["live", "pp", "en", "int", "so", "ot", "final", "next", "pregame", "list", "goal", "win"]
+    : ["live", "pp", "en", "int", "so", "ot", "final", "next", "pregame", "list", "goal", "milestone", "win"]
   readonly property real evening: Date.parse("2026-12-26T19:00:00")
 
   function gameIn(situation) {
     if (situation === "win") return Demo.game("won")
-    if (!["next", "pregame", "goal"].includes(situation)) return Demo.game(situation)
+    if (!["next", "pregame", "goal", "milestone"].includes(situation)) return Demo.game(situation)
     const game = Demo.game("live")
     if (situation === "pregame") {
       game.state = "PRE"
@@ -52,7 +52,6 @@ Sheet {
           strings: sheet.strings
           kitFor: sheet.kitFor
           records: ({ TOR: "12-21-6", CAR: "27-6-3" })
-          winText: "CANES WIN"
           mode: cell.situation === "next" ? "next" : "game"
           nextGame: ({ away: "TOR", home: "CAR", start: sheet.evening })
           game: sheet.gameIn(cell.situation)
@@ -65,7 +64,8 @@ Sheet {
           target: sheet
           function onReady() {
             if (cell.situation === "goal") bug.celebrateGoal("home", true, false)
-            if (cell.situation === "win") bug.celebrateWin("home")
+            if (cell.situation === "win") bug.celebrateWin("home", "CANES WIN")
+            if (cell.situation === "milestone") bug.celebrateMilestone("home", Demo.story("milestone")[1].feat)
           }
         }
       }

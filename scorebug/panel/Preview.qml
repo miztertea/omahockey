@@ -1,10 +1,11 @@
 import QtQuick
 import "../../data/Details.js" as Details
+import "../../data/Milestones.js" as Milestones
 import "../../lib/Format.js" as Format
 import "../parts"
 
-// Before the game: the matchup, the goalies, who's hot, how both teams have
-// been going, and where to watch.
+// Before the game: the matchup, the goalies, who's hot or close to a milestone,
+// how both teams have been going, and where to watch.
 Column {
   id: page
 
@@ -33,13 +34,22 @@ Column {
 
   function goalie(line) {
     return line && {
-      photo: line.photo, over: line.record, who: line.who,
+      player: line.player, photo: line.photo, over: line.record, who: line.who,
       under: strings.t("preview.goalie").arg(Format.saves(line.saved)).arg(line.average.toFixed(2))
     }
   }
-  function hot(key, { photo, who, value }) {
-    return { photo, who, over: strings.t("preview." + key).arg(value), under: strings.t("preview.lastFive") }
+  function hot(key, { player, photo, who, value }) {
+    return { player, photo, who, over: strings.t("preview." + key).arg(value), under: strings.t("preview.lastFive") }
   }
+
+  function nearing(side) {
+    return Milestones.near(bug.almanac?.milestones ?? [], details?.id ?? "", bug[side].abbrev).map(m => ({
+      player: m.player, photo: m.photo, who: m.who,
+      over: strings.t("preview.milestone"), under: Format.milestone(m, strings)
+    }))
+  }
+  readonly property var milestones: ({ away: nearing("away"), home: nearing("home") })
+  readonly property var meetings: bug.almanac?.preview?.meetings
 
   Billboard { bug: page.bug }
 
@@ -58,6 +68,15 @@ Column {
       required property var modelData
       bug: page.bug
       away: page.hot(modelData.key, modelData.away); home: page.hot(modelData.key, modelData.home)
+    }
+  }
+
+  Repeater {
+    model: Math.max(page.milestones.away.length, page.milestones.home.length)
+    delegate: CardPair {
+      required property int index
+      bug: page.bug
+      away: page.milestones.away[index] ?? null; home: page.milestones.home[index] ?? null
     }
   }
 
@@ -86,6 +105,17 @@ Column {
     Repeater {
       model: page.details?.season ?? []
       delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }
+    }
+    Repeater {
+      model: ["season", "playoffs"].filter(type => page.meetings?.[type])
+      delegate: Versus {
+        required property string modelData
+        readonly property var wins: page.meetings[modelData]
+        bug: page.bug
+        label: page.strings.t("meetings." + modelData)
+        away: String(wins.away); home: String(wins.home)
+        compared: true; part: wins.part
+      }
     }
   }
   Pair {

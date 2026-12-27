@@ -2,11 +2,11 @@
 .import "Clean.js" as Clean
 
 // The goals and penalties in a game, from its play-by-play:
-//   { period, periodType, maxRegulation, time, kind, team, who, number, what, mins, major }
-// kind is "goal" or "penalty", who the player's last name, and what the
-// rulebook's name for it. A goal also has { first, photo, total, assists }: the
-// rest of the scorer's name, a picture, their goals this season, and the last
-// names of those who set it up.
+//   { period, periodType, maxRegulation, time, kind, team, player, who, number, photo, what, mins, major }
+// kind is "goal" or "penalty", player the league's number for whoever it was,
+// who their last name, and what the rulebook's name for it. A goal also has
+// { first, total, assists }: the rest of the scorer's name, their goals this
+// season, and who set it up, as { player, who, photo }.
 
 const MAX_EVENTS = 150
 
@@ -85,6 +85,7 @@ function rosterOf(spots) {
     const id = Clean.id(spot && spot.playerId)
     if (!id) return
     players[id] = {
+      player: id,
       who: Clean.name(spot.lastName), first: Clean.name(spot.firstName), number: sweater(spot.sweaterNumber),
       photo: Clean.photo(spot.headshot)
     }
@@ -101,7 +102,7 @@ function penalty(details, player) {
     mins: Clean.integer(details.duration, 10),
     major: type === "MAJ" || type === "MAT"
     // A bench minor goes against the bench, not a player.
-  }, type === "BEN" ? { who: "Bench", number: "" } : player)
+  }, type === "BEN" ? { player: "", who: "Bench", number: "", photo: "" } : player)
 }
 
 // Equal time to both sides at the same moment is no power play, so it isn't
@@ -127,9 +128,11 @@ function secondsInto(time) {
 }
 
 function goal(details, what, players, team) {
-  const scorer = players[Clean.id(details.scoringPlayerId)] || { who: team, first: "", number: "", photo: "" }
+  const scorer = players[Clean.id(details.scoringPlayerId)] 
+    || { player: "", who: team, first: "", number: "", photo: "" }
   const assists = [details.assist1PlayerId, details.assist2PlayerId]
-    .map(id => players[Clean.id(id)]?.who).filter(Boolean)
+    .map(id => players[Clean.id(id)]).filter(Boolean)
+    .map(({ player, who, photo }) => ({ player, who, photo }))
   return Object.assign({
     kind: "goal", what, mins: 0, major: false, assists, total: Clean.integer(details.scoringPlayerTotal, 200)
   }, scorer)
@@ -148,8 +151,9 @@ function fromPlays(plays, players, teams, maxRegulation) {
     const team = teams[side].abbrev
     let event = null
     if (play.typeDescKey === "penalty") {
-      const { who, number } = players[Clean.id(details.committedByPlayerId)] || { who: team, number: "" }
-      event = penalty(details, { who, number })
+      const { player, who, number, photo } = players[Clean.id(details.committedByPlayerId)]
+        || { player: "", who: team, number: "", photo: "" }
+      event = penalty(details, { player, who, number, photo })
     }
     // A shootout's goals are kept apart: see Game.js.
     else if (periodType !== "SO") event = goal(details, goalName(play.situationCode, side), players, team)

@@ -91,6 +91,21 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
       ["watching", ""], ["closed", [false, false]]])
   })
 
+  test("a round number is celebrated for a team of ours", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { settings: { teams: ["CAR"] }, cache: "feat" })} }
+    Director { id: director; feed: league; onCelebrateMilestone: (side, feat) => root.say("feat", [side, feat.who]) }
+    Timer { interval: 1500; running: true; onTriggered: {
+      const feats = [{ team: "NYR", who: "Fox" }, { team: "CAR", who: "Hall" }, { team: "CAR", who: "Aho" }]
+      feats.forEach(feat => league.milestone(director.game, feat))
+    } }
+    Timer { interval: 2300; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said, [["home", "Hall"], ["home", "Aho"]])
+  })
+
   test("the radio is our own team's, if it has one", async () => {
     const league = await openLeague(), said = []
     const shell = run(`

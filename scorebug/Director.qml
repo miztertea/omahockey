@@ -37,9 +37,19 @@ Item {
   readonly property string watching: !trayOpen || demoing ? "" : (mode === "next" ? nextGame : game)?.id ?? ""
   readonly property var details: demoing ? Demo.details() : feed.details
   readonly property var videos: demoing ? Demo.videos() : feed.videos
+  // A demo's players and teams are real ones.
+  readonly property var almanac: !demoing ? feed.almanac
+    : Object.assign(Demo.almanac(), { player: feed.almanac.player, team: feed.almanac.team })
+  readonly property string ourSide: {
+    const team = side => ({ abbrev: mode === "next" ? nextGame?.[side] : game?.[side].abbrev })
+    return Teams.topSide({ away: team("away"), home: team("home") }, demoing ? ["CAR"] : config.teams)
+  }
+  property string person: ""          // the player and the team that are open, to look up
+  property string club: ""
 
   signal celebrateGoal(string side, bool big, bool both)
   signal celebrateWin(string side, string abbrev)
+  signal celebrateMilestone(string side, var feat)
   // Something to send a notification about. side: who scored or won.
   signal notice(string kind, var game, string side)
 
@@ -231,6 +241,7 @@ Item {
     }
     function onOvertime(game) { root.wentToOvertime(game) }
     function onGoal(game, sides) { root.scored(game, sides) }
+    function onMilestone(game, feat) { root.reached(game, feat) }
     function onFinished(game) { root.ended(game) }
   }
 
@@ -295,6 +306,14 @@ Item {
     goalSoon.play(side, ours.includes(side), sides.length > 1)
   }
 
+  // A round number for one of ours: see Milestones.js.
+  function reached(g, feat) {
+    if (demoing || !isFollowed(feat.team)) return
+    if (isFavorite(feat.team)) popUpForMoment(g)
+    if (shown && mode === "game" && game?.id === g.id) featSoon.add(sideOf(g, feat.team), feat)
+  }
+  function sideOf(g, team) { return g.home.abbrev === team ? "home" : "away" }
+
   // The final horn. The game stays a little longer. A favorite's win comes out
   // even if the scorebug was put away; a loss only for those who asked for the
   // big moments.
@@ -327,6 +346,17 @@ Item {
   // overtime goal.
   Cue { id: goalSoon; interval: 250; onTriggered: root.celebrateGoal(...what) }
   Cue { id: winSoon; interval: 350; onTriggered: root.celebrateWin(...what) }
+  // Two at once take turns, after the goal.
+  Timer {
+    id: featSoon
+    property var feats: []
+    function add(...feat) { feats = feats.concat([feat]); restart() }
+    interval: 350
+    onTriggered: {
+      feats.forEach(feat => root.celebrateMilestone(...feat))
+      feats = []
+    }
+  }
   component Cue: Timer {
     property var what: []
     function play(...args) { what = args; restart() }
@@ -341,7 +371,7 @@ Item {
 
   // side: "" for our own team's, or off if any is on.
   function toggleRadio(side) {
-    if (!side && !radio) side = Teams.topSide(game ?? { away: {}, home: {} }, config.teams)
+    if (!side && !radio) side = ourSide
     radioTrouble = ""
     radio = side !== radio && game?.radio?.[side] ? side : ""
     return radio ? "on" : "off"
@@ -425,13 +455,14 @@ Item {
 
   function playDemo() {
     if (!demoing) return
-    const { game: next } = demoSteps.shift(), sides = Game.goalsBetween(game, next)
+    const { game: next, feat } = demoSteps.shift(), sides = Game.goalsBetween(game, next)
     const wasOn = !!game && game.id === next.id && Game.isLive(game.state)
     next.taken = Date.now()
     demoBoard = Demo.board(next, Date.now())
     setGame(next)
     show("game", wasOn && Game.isFinal(next.state) ? finalHold : 0)
     if (sides.length) celebrate(next, sides)
+    if (feat) featSoon.add(sideOf(next, feat.team), feat)
     // A win is for the horn, not for a game that was over already.
     if (wasOn && Game.isFinal(next.state)) {
       flash()

@@ -14,7 +14,9 @@ process.on("exit", () => fs.rmSync(scratch, { recursive: true, force: true }))
 function feedOptions(base, { cache = "cache", beat = 10000, settings = {}, prefix = "" }) {
   return `settings: (${JSON.stringify(settings)})
     ${prefix}api: "${base}/v1/"; ${prefix}videoApi: "${base}/videos"
-    ${prefix}logoBase: "${base}/logo/"; ${prefix}protocols: "=http"
+    ${prefix}almanac.statsApi: "${base}/stats/"; ${prefix}almanac.recordsApi: "${base}/records/"
+    ${prefix}almanac.storyApi: "${base}/stories"; ${prefix}logoBase: "${base}/logo/"
+    ${prefix}protocols: "=http"
     ${prefix}cacheDir: "${scratch}/${cache}"; ${prefix}beat: ${beat}`
 }
 

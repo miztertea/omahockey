@@ -31,7 +31,7 @@ function marks(plays, players, teams) {
 }
 
 // Each team's goalies, in the order they came in:
-// { away: [{ id, who, photo, saves, shots }], home: [...] }.
+// { away: [{ player, who, photo, saves, shots }], home: [...] }.
 function goalies(plays, players, teams) {
   const faced = { away: [], home: [] }
   plays.forEach(play => {
@@ -42,8 +42,8 @@ function goalies(plays, players, teams) {
     const id = Clean.id(play.details?.goalieInNetId), goalie = players[id]
     if (!shooter || !goalie) return
     const own = faced[shooter === "home" ? "away" : "home"]
-    let line = own.find(line => line.id === id)
-    if (!line) own.push(line = { id, who: goalie.who, photo: goalie.photo, saves: 0, shots: 0 })
+    let line = own.find(line => line.player === id)
+    if (!line) own.push(line = { player: id, who: goalie.who, photo: goalie.photo, saves: 0, shots: 0 })
     line.shots++
     if (!isGoal) line.saves++
   })
@@ -51,14 +51,15 @@ function goalies(plays, players, teams) {
 }
 
 // The skater with the most points for each team, then goals, then shots:
-// { away: { who, photo, goals, assists, shots }, home }, or null without any.
+// { away: { player, who, photo, goals, assists, shots }, home }, or null without any.
 function best(plays, players, teams) {
   const lines = { away: {}, home: {} }
   const count = (side, rawId, what) => {
     const id = Clean.id(rawId), player = players[id]
     if (!player) return
     const { who, photo } = player
-    const line = lines[side][id] = lines[side][id] || { who, photo, goals: 0, assists: 0, shots: 0 }
+    const line = lines[side][id] = lines[side][id]
+      || { player: id, who, photo, goals: 0, assists: 0, shots: 0 }
     line[what]++
   }
   plays.forEach(play => {

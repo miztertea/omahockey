@@ -1,18 +1,17 @@
 import QtQuick
 import "../../data/Details.js" as Details
-import "../../data/Teams.js" as Teams
 import "../../lib/Format.js" as Format
 import "../parts"
 
-// The game's goals and penalties, newest first, as a table without lines. A
-// goal opens.
+// The game's goals and penalties, newest first. A goal opens, and for a penalty
+// the player who took it.
 RowList {
   id: list
 
   signal opened(var goal)
 
-  rowH: bug.px(26)
-  spacing: bug.px(2)
+  rowH: bug.px(48)
+  spacing: bug.px(5)
   // Only replaced when something in it has changed, so a new reading doesn't
   // lose where you've scrolled to.
   readonly property string eventsKey: JSON.stringify(bug.shownId ? bug.game.events : [])
@@ -30,110 +29,91 @@ RowList {
     bold: false
   }
 
-  // Columns of a fixed width, so every row lines up.
-  component EventRow: Item {
+  component EventRow: Rectangle {
     id: row
     required property var modelData
-    required property int index
     readonly property bool isGoal: modelData.kind === "goal"
     height: list.rowH
+    radius: list.bug.px(6)
+    // Goals stand out from the rest.
+    color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.2 : isGoal ? 0.12 : 0.05)
 
-    // The latest one has a frame.
-    Rectangle {
-      anchors.fill: parent
-      visible: row.index === 0 || mouse.containsMouse
-      radius: list.bug.px(4)
-      color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.2 : 0.11)
-      border.color: "#FFFFFF"
-      border.width: row.index === 0 ? 1 : 0
-    }
     MouseArea {
       id: mouse
       anchors.fill: parent
-      enabled: row.isGoal
+      enabled: row.isGoal || row.modelData.player !== ""
       hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: list.opened(row.modelData)
+      cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+      onClicked: row.isGoal ? list.opened(row.modelData) : list.bug.playerAsked(row.modelData.player)
     }
-
+    Photo {
+      id: photo
+      x: list.bug.px(4)
+      anchors.verticalCenter: parent.verticalCenter
+      width: height; height: parent.height - 2 * x
+      radius: list.bug.px(4)
+      bug: list.bug
+      team: row.modelData.team; photo: row.modelData.photo
+    }
+    Column {
+      anchors { left: photo.right; leftMargin: list.bug.px(10); right: end.left; rightMargin: list.bug.px(8) }
+      anchors.verticalCenter: parent.verticalCenter
+      Line {
+        text: [row.modelData.number && "#" + row.modelData.number, row.modelData.who].filter(Boolean).join("  ")
+        size: 21
+        color: "#FFFFFF"
+      }
+      Line {
+        text: [row.modelData.what, row.isGoal && row.modelData.assists.length
+          ? list.bug.strings.t("goal.assists").arg(row.modelData.assists.map(a => a.who).join(", ")) : ""]
+          .filter(Boolean).join(" · ")
+        size: 18
+        bold: false
+        color: row.isGoal ? list.bug.gold : "#9A9A9A"
+      }
+    }
+    // When, and minutes for a penalty, or for a goal whether there's a clip.
     Row {
-      id: cells
-      anchors.fill: parent
-      anchors.leftMargin: list.bug.px(6); anchors.rightMargin: list.bug.px(6)
-      spacing: list.bug.px(8)
-
-      Cell { units: 34; text: Format.period(row.modelData, list.bug.strings) }
-      Cell { units: 46; text: row.modelData.time.replace(/^0/, ""); horizontalAlignment: Text.AlignRight }
+      id: end
+      anchors { right: parent.right; rightMargin: list.bug.px(10); verticalCenter: parent.verticalCenter }
+      spacing: list.bug.px(10)
       Rectangle {
+        visible: !row.isGoal
         anchors.verticalCenter: parent.verticalCenter
-        width: list.bug.px(42); height: list.bug.px(19)
+        width: Math.max(list.bug.px(56), length.width + list.bug.px(12)); height: list.bug.px(21)
         radius: list.bug.px(3)
-        color: list.bug.kitFor(row.modelData.team).primary
-        border.color: Qt.lighter(color, 1.6)
-        border.width: Teams.isDark(color) ? 1 : 0
+        color: "transparent"
+        border.color: list.bug.amber
+        border.width: Math.max(1, list.bug.px(1.5))
         BugText {
+          id: length
           bug: list.bug
           anchors.centerIn: parent
-          text: row.modelData.team
-          color: Teams.textOn(parent.color)
-          size: 17
+          text: list.bug.strings.t(row.modelData.major ? "major" : "minor").arg(row.modelData.mins)
+          color: list.bug.amber
+          size: 16
         }
       }
-      Cell {
-        units: 34
-        text: row.modelData.number ? "#" + row.modelData.number : ""
-        horizontalAlignment: Text.AlignRight
-      }
-      Cell { units: 104; text: row.modelData.who; color: "#FFFFFF"; font.weight: Font.DemiBold }
-      Cell {
-        width: cells.width - x - cells.spacing - end.width
-        text: row.modelData.what
-        color: row.isGoal ? list.bug.gold : "#D8D8D8"
-        font.weight: row.isGoal ? Font.DemiBold : Font.Normal
-      }
-      // Minutes for a penalty, and for a goal whether there's a clip.
-      Item {
-        id: end
+      BugText {
+        bug: list.bug
+        visible: row.isGoal
         anchors.verticalCenter: parent.verticalCenter
-        width: list.bug.px(58); height: list.bug.px(19)
-        BugText {
-          bug: list.bug
-          anchors { right: parent.right; rightMargin: list.bug.px(6); verticalCenter: parent.verticalCenter }
-          visible: row.isGoal
-          text: list.bug.details?.clips[Details.goalKey(row.modelData)] ? "▶" : "›"
-          color: list.bug.gold
-          size: 20
-        }
-        Rectangle {
-          visible: !row.isGoal
-          anchors.right: parent.right
-          width: Math.max(list.bug.px(56), length.width + list.bug.px(12)); height: parent.height
-          radius: list.bug.px(3)
-          color: "transparent"
-          border.color: list.bug.amber
-          border.width: Math.max(1, list.bug.px(1.5))
-          BugText {
-            id: length
-            bug: list.bug
-            anchors.centerIn: parent
-            text: list.bug.strings.t(row.modelData.major ? "major" : "minor").arg(row.modelData.mins)
-            color: list.bug.amber
-            size: 16
-          }
-        }
+        text: list.bug.details?.clips[Details.goalKey(row.modelData)] ? "▶" : "›"
+        color: list.bug.gold
+        size: 22
+      }
+      BugText {
+        bug: list.bug
+        anchors.verticalCenter: parent.verticalCenter
+        width: list.bug.px(86)
+        horizontalAlignment: Text.AlignRight
+        text: Format.period(row.modelData, list.bug.strings) + " " + row.modelData.time.replace(/^0/, "")
+        size: 20
+        color: "#D8D8D8"
       }
     }
   }
 
   // Elided when it runs long, where BugText would shrink.
-  component Cell: BugText {
-    property real units: 0
-    bug: list.bug
-    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-    width: list.bug.px(units)
-    elide: Text.ElideRight
-    color: "#9A9A9A"
-    size: 20
-    bold: false
-  }
+  component Line: BugText { bug: list.bug; width: parent.width; elide: Text.ElideRight }
 }

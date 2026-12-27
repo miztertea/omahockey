@@ -1,6 +1,7 @@
 import QtQuick
+import "../../lib"
 
-// A player, on the team's color.
+// A player on the team's color, or its logo without a picture.
 Rectangle {
   id: frame
 
@@ -10,12 +11,16 @@ Rectangle {
 
   radius: bug.px(6)
   color: bug.kitFor(team).primary
-  Image {
+  Logo {
+    anchors.centerIn: parent
+    visible: picture.status !== Image.Ready
+    width: parent.width * 0.8; height: width
+    source: frame.bug.kitFor(frame.team).logo
+  }
+  Picture {
+    id: picture
     anchors.fill: parent
-    source: frame.photo
-    sourceSize: Qt.size(frame.width * 2, frame.height * 2)
+    address: frame.photo
     fillMode: Image.PreserveAspectFit
-    asynchronous: true
-    mipmap: true
   }
 }

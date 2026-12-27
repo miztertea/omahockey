@@ -1,10 +1,12 @@
 import QtQuick
+import QtQuick.Controls
 import "../../data/Details.js" as Details
 import "../../lib"
 import "../parts"
 
 // All about the game on the strip: what to expect before it, the goals, shots
-// and numbers during it, and the stars and highlights after.
+// and numbers during it, and the stars and highlights after. And about both teams
+// and everybody on them, any time.
 DropPanel {
   id: panel
 
@@ -21,22 +23,35 @@ DropPanel {
   signal moveEnded()
 
   readonly property var details: bug.details
-  readonly property var pages: bug.nextMode || bug.pregame ? ["preview", "videos"]
-    : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats", "videos"])
+  readonly property var pages: bug.nextMode || bug.pregame ? ["preview", "lineups", "teams", "videos"]
+    : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats", "teams", "videos"])
   property string picked: ""
   readonly property string page: pages.includes(picked) ? picked : pages[0]
   property int period: 0                // on the shot map, or 0 for all
-  // Over the pages: { goal } or { video, title }.
-  property var opened: null
-  function open(what) { opened = what }
+  property string side: ""              // whose lineup or team page, or "" for our own
+  readonly property string sideShown: side || bug.ourSide
+  // What's opened over the pages, the last on top: { goal }, { video, title },
+  // { story } or { player }.
+  property var trail: []
+  readonly property var opened: trail[trail.length - 1] ?? null
+  function open(what) { trail = trail.concat([what]) }
+  function goBack() { trail = trail.slice(0, -1) }
+  // For looking them up.
+  readonly property string person: shown ? opened?.player ?? "" : ""
+  readonly property string club: shown && page === "teams" ? bug[sideShown].abbrev : ""
+  Connections {
+    target: panel.bug
+    function onPlayerAsked(player) { panel.open({ player }) }
+    function onTeamAsked(side) { panel.side = side; panel.picked = "teams" }
+  }
   // What's playing.
   readonly property string video: !shown || !opened ? "" : opened.video
-    ?? details?.clips[Details.goalKey(opened.goal)] ?? ""
+    ?? (opened.goal && details?.clips[Details.goalKey(opened.goal)]) ?? ""
 
-  onVisibleChanged: if (!visible) { opened = null; picked = ""; period = 0 }
+  onVisibleChanged: if (!visible) { trail = []; picked = side = ""; period = 0 }
   // It was about another game.
   readonly property string gameId: bug.nextMode ? "" : bug.shownId
-  onGameIdChanged: { opened = null; period = 0 }
+  onGameIdChanged: { trail = []; period = 0 }
 
   property real back: shown || !sliding ? 0 : 1
   Behavior on back { enabled: panel.sliding; EaseOut {} }
@@ -73,8 +88,8 @@ DropPanel {
       Pill {
         visible: panel.opened !== null
         bug: panel.bug
-        text: "‹  " + panel.bug.strings.t("panel." + panel.page)
-        onClicked: panel.opened = null
+        text: "‹  " + panel.bug.strings.t(panel.trail.length > 1 ? "panel.back" : "panel." + panel.page)
+        onClicked: panel.goBack()
       }
       Row {
         anchors.right: parent.right
@@ -123,13 +138,19 @@ DropPanel {
         onClicked: panel.radioOpened()
       }
     }
-    // Only the long pages of a very large scorebug ever have to scroll.
     Flickable {
+      id: scroller
       width: parent.width; height: Math.min(contentHeight, content.room)
       contentHeight: content.height
       interactive: contentHeight > height
       clip: interactive
       boundsBehavior: Flickable.StopAtBounds
+      ScrollBar.vertical: ScrollMark {
+        parent: panel
+        x: body.x + body.width + panel.bug.px(4); y: body.y + scroller.y
+        height: scroller.height
+        width: Math.max(2, panel.bug.px(4)); color: "#6A6A6A"
+      }
       Loader {
         id: content
         property real room: panel.room - header.height - body.spacing
@@ -137,7 +158,12 @@ DropPanel {
         // Nothing to keep up to date while it's closed.
         active: panel.visible
         width: parent.width
-        sourceComponent: !panel.opened ? panel[panel.page + "Page"] : panel.opened.goal ? goalCard : clipPage
+        sourceComponent: {
+          const { opened } = panel
+          return !opened ? panel[panel.page + "Page"] : opened.goal ? goalCard : opened.player ? playerPage
+            : opened.story ? storyPage : clipPage
+        }
+        onLoaded: scroller.contentY = 0
       }
     }
   }
@@ -180,6 +206,19 @@ DropPanel {
     room: content.room
     onOpened: what => panel.open(what)
   }
+  readonly property Component lineupsPage: Lineups {
+    bug: panel.bug
+    side: panel.sideShown
+    onPicked: side => panel.side = side
+  }
+  readonly property Component teamsPage: TeamPage {
+    bug: panel.bug
+    side: panel.sideShown
+    onPicked: side => panel.side = side
+    onOpened: what => panel.open(what)
+  }
+  Component { id: playerPage; PlayerPage { bug: panel.bug } }
+  Component { id: storyPage; StoryPage { bug: panel.bug; story: panel.opened.story } }
   Component {
     id: goalCard
     GoalCard {

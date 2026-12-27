@@ -16,11 +16,19 @@ as the league publishes them. Tabs slide out for power plays, delayed penalties
 and pulled goalies. Shootouts go attempt by attempt.
 
 **The whole story, one click away.** Click the scorebug and it opens up. Before
-the game: the matchup with its goalies, the players on a roll, both teams' last
-ten and where they rank, who's out, and where to watch. During it: every goal
+the game: the matchup with its goalies, the players on a roll, who's a goal or two
+from a milestone, both teams' last ten, every meeting ever, and where to watch. During it: every goal
 and penalty, a map of the shots, who's leading the way, and the numbers. After
 it: the three stars and the highlights. Click a goal to see who set it up, and
 to watch it. Drag it to a corner and pin it to keep the stats up all night.
+
+**Everybody on the ice.** Projected lineups line by line on game day. Click any
+player for their season, career, last five games, and how their top speed and
+hardest shot compare with the league's. Click a team for its leaders, news,
+roster, and the numbers hanging in its rafters. And when one of yours scores
+their 200th, the scorebug says so.
+
+![A player's page, a team's, and the projected lineups](docs/pages.png)
 
 **Video and radio, no browser needed.** Every goal, big save and recap the league
 puts up plays right in the panel. Can't watch? Click the headphones for your
@@ -99,6 +107,7 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 | Drag that panel | Put it anywhere on the screen. Back near the scorebug, it snaps into place |
 | Click its pin | It stays when the scorebug goes, until you close it |
 | Click its headphones | Your team's radio broadcast, during a game. It goes on with the panel closed |
+| Click a player or a team there | All about them |
 | Click a goal | Who scored it, who set it up, and the clip once the league has it up |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
@@ -204,6 +213,12 @@ pick a team.
   players from `assets.nhle.com`.
 - With it, the list of its videos from `forge-dapi.d3.nhle.com` and their
   pictures from `media.d3.nhle.com`.
+- Before a game you have open: the lineups its writers expect, from
+  `forge-dapi.d3.nhle.com`, the rosters, and the two teams' record from
+  `records.nhl.com`. All about a player or a team when you open one. Each is good
+  for 10 minutes.
+- Who's close to a milestone, from `api.nhle.com`, every 3 hours but not during
+  your teams' games.
 - Radio while you listen, from the address the league gives for each team, played
   by `ffmpeg`, which comes with Omarchy too.
 - A clip when you open it. `yt-dlp`, which comes with Omarchy, looks up the
@@ -221,7 +236,7 @@ The schedule, standings, bracket and logos are cached in
 | `BarWidget.qml` | The puck in the bar, and the menu's anchor |
 | `Notifier.qml` | Desktop notifications |
 | `Radio.qml` | The teams' radio broadcasts |
-| `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches; the `.js` files parse, and check everything on the way in |
+| `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches the games and `Almanac.qml` everything else; the `.js` files parse, and check everything on the way in |
 | `lib/` | Settings, times and scores in words, demo games |
 | `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |
 | `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |

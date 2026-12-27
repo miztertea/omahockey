@@ -27,7 +27,7 @@ Column {
         required property int index
         bug: page.bug
         width: (cards.width - 2 * cards.spacing) / 3
-        team: modelData.team; photo: modelData.photo
+        player: modelData.player; team: modelData.team; photo: modelData.photo
         over: "★".repeat(index + 1)
         who: modelData.who
         under: modelData.goalie ? page.strings.t("recap.saved").arg(Format.saves(modelData.saved))

@@ -29,9 +29,10 @@ Item {
   property var board: []                // tonight's games, see Schedule.board
   property var details: null            // around the game, see Details.js
   property var videos: null             // see Videos.js
+  property var almanac: null            // players and teams, see Almanac.qml
+  property string ourSide: "home"       // the followed team, or the top one of two
   property bool listOpen: false
   property bool listAlert: false        // somebody scored in another game
-  property string winText: ""
 
   // ---- Where it is ---------------------------------------------------------
 
@@ -52,6 +53,9 @@ Item {
   signal listClicked()
   signal picked(string id)
   signal arrangeToggled()
+  // From anywhere on the panel, for a page of their own.
+  signal playerAsked(string player)
+  signal teamAsked(string side)
   signal resizeStarted()
   signal resized(real factor)           // against its size at the start
   signal resizeEnded()
@@ -122,16 +126,20 @@ Item {
 
   Celebration {
     id: goalTiming
-    // A win waits for an overtime goal to have its moment.
-    onStopped: if (root.winWaiting) root.startWin()
+    onStopped: root.nextHonor()
   }
   Celebration {
     id: winTiming
     enter: 300; beats: 3; beat: 420; swell: 1.08; beatEasing: Easing.InOutSine; hold: 6000; leave: 220
+    onStopped: root.nextHonor()
   }
   Shine { id: shine; bug: root }
 
-  property bool winWaiting: false
+  // A win, or a player's round number: { side, words, detail, brief, won }.
+  // detail goes under the words where there's room, and alone where there isn't. They wait for
+  // a goal to have its moment, and for each other.
+  property var honors: []
+  property var honored: null            // the one that's up
 
   // big: one of ours. both: the other side scored too, between two readings.
   function celebrateGoal(side, big, both) {
@@ -144,17 +152,26 @@ Item {
     glow(side, 30000, both)
   }
 
-  function celebrateWin(side) {
-    winBanner.side = side
-    winWaiting = goalBanner.running
-    if (!winWaiting) startWin()
+  function celebrateWin(side, words) { honor({ side, words, detail: "", brief: strings.t("winBrief"), won: true }) }
+  function celebrateMilestone(side, { who, kind, target }) {
+    honor({
+      side, won: false, brief: strings.t("feat.brief").arg(target),
+      words: who.toUpperCase(), detail: strings.t("feat." + kind).arg(target)
+    })
   }
 
-  function startWin() {
-    winWaiting = false
-    winBanner.restart()
+  function honor(what) {
+    honors = honors.concat([what])
+    if (!goalBanner.running && !winBanner.running) nextHonor()
+  }
+  function nextHonor() {
+    if (!honors.length || goalBanner.running) return
+    honored = honors[0]
+    honors = honors.slice(1)
+    winBanner.side = honored.side
+    winBanner.start()
     shine.sweep()
-    glow(winBanner.side, 90000, false)
+    if (honored.won) glow(honored.side, 90000, false)
   }
 
   function glow(side, ms, both) {
@@ -169,7 +186,7 @@ Item {
   readonly property string shownId: !nextMode && game ? game.id : ""
   onShownIdChanged: stopCelebrating()
   function stopCelebrating() {
-    winWaiting = false
+    honors = []
     goalBanner.stop()
     winBanner.stop()
     shine.stop()

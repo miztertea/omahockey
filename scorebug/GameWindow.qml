@@ -51,6 +51,9 @@ OverlayWindow {
     ? Math.abs(held.x - home.x) < 48 && Math.abs(held.y - home.y) < 48 : !saved
   readonly property point spot: docked ? home : moving ? held : Qt.point(saved.x * areaW, saved.y * areaH)
 
+  Binding { target: win.director; property: "person"; value: panel.person }
+  Binding { target: win.director; property: "club"; value: panel.club }
+
   GamePanel {
     id: panel
 
