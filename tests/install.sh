@@ -1,6 +1,7 @@
 #!/bin/sh
 # Put this checkout in place of the installed plugin and restart the shell, which
-# keeps a service's old QML until it does.
+# keeps a plugin's old QML until it does. `omarchy plugin update` won't touch the
+# result: to go back to the published one, remove it and add it again.
 set -e
 src=$(cd "$(dirname "$0")/.." && pwd)
 dst=$HOME/.config/omarchy/plugins/miztertea.omahockey

@@ -17,10 +17,11 @@ and pulled goalies. Shootouts go attempt by attempt.
 
 **The whole story, one click away.** Click the scorebug and it opens up. Before
 the game: the matchup with its goalies, the players on a roll, who's a goal or two
-from a milestone, both teams' last ten, every meeting ever, and where to watch. During it: every goal
-and penalty, a map of the shots, who's leading the way, and the numbers. After
-it: the three stars and the highlights. Click a goal to see who set it up, and
-to watch it. Drag it to a corner and pin it to keep the stats up all night.
+from a milestone, both teams' last ten, every meeting ever, and where to watch.
+During it: every goal and penalty, a map of the shots, who's leading the way, and
+the numbers. After it: the three stars and the highlights. Click a goal to see who
+set it up, and to watch it. Drag it to a corner and pin it to keep the stats up
+all night.
 
 **Everybody on the ice.** Projected lineups line by line on game day. Click any
 player for their season, career, last five games, and how their top speed and
@@ -75,11 +76,11 @@ menu's colors and text size from your Omarchy theme.
 omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 ```
 
-Then click the puck in the bar and pick your teams. Put them in order, turn
-on the bell for those that may pop up on screen, and turn on notifications if you
-want them:
+It asks where on the bar to go; Enter puts it beside the clock. Then click **Pick
+your teams** in the bar. Put them in order, turn on the bell for those that may pop
+up on screen, and turn on notifications if you want them:
 
-<p align="center"><img src="docs/teams.gif" alt="Picking three teams, moving one up, turning on another's bell, and turning on notifications" width="580"></p>
+<p align="center"><img src="docs/teams.gif" alt="Opening the menu from the bar, picking three teams, moving one up, turning on another's bell, and turning on notifications" width="580"></p>
 
 No game on? This plays you the end of one:
 
@@ -93,12 +94,26 @@ removed `yt-dlp` or `ffmpeg`, videos and radio open in your browser instead.
 It adds about 10 MB to the shell's memory, and a video some 230 MB while it's
 open. About 80 MB of that, the system's video player, stays until the shell restarts.
 
-To remove it, and what it has cached:
+### Update
+
+```bash
+omarchy plugin update miztertea.omahockey
+omarchy restart shell
+```
+
+The new version starts with the shell, so don't skip the second line. Your teams
+and settings stay as they are.
+
+### Remove
 
 ```bash
 omarchy plugin remove miztertea.omahockey
 rm -r ~/.cache/omarchy/miztertea.omahockey
 ```
+
+The second line is for the logos and pictures it saved. Removing it, or only
+disabling it, takes it off the bar, and Omarchy forgets its settings with that. To
+have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 
 ## Use
 
@@ -214,10 +229,11 @@ pick a team.
   is due (every 20 seconds, last we looked), so there's no asking in between.
 - The playoff bracket along with the standings. Opening either tab brings both
   up to date, and every 5 minutes while it's open.
-- More about a game while you have it open, once a minute, with pictures of the
-  players from `assets.nhle.com`.
+- More about a game while you have it open, once a minute during it and every 5
+  otherwise, with pictures of the players from `assets.nhle.com`.
 - With it, the list of its videos from `forge-dapi.d3.nhle.com` and their
-  pictures from `media.d3.nhle.com`.
+  pictures from `media.d3.nhle.com`. A page that doesn't come is asked for again
+  after 10 seconds.
 - Before a game you have open: the lineups its writers expect, from
   `forge-dapi.d3.nhle.com`, the rosters, and the two teams' record from
   `records.nhl.com`. All about a player or a team when you open one. Each is good
@@ -262,7 +278,7 @@ sh tests/render.sh Brackets out.png  # the playoffs, from projected to won
 sh tests/render.sh Standings out.png # the league table
 sh tests/render.sh Pages out.png     # the schedule and the settings
 sh tests/render.sh Throwbacks out.png # every team in every era
-sh tests/install.sh                  # put this checkout in the running shell
+sh tests/install.sh                  # put this checkout in the running shell, over the installed one
 ```
 
 To test against a real game, record one and play it back:
