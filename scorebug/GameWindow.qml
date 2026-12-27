@@ -58,7 +58,8 @@ OverlayWindow {
     shown: win.director.panelShown
     pinned: win.director.pinned
     radio: win.director.radio
-    radioFailed: win.director.radioFailed
+    radioTrouble: win.director.radioTrouble
+    onRadioOpened: win.director.openRadio()
     sliding: win.docked
     room: win.docked ? dockRoom : win.areaH - 2 * (win.gap + pad)
 

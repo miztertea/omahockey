@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons
 import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
@@ -234,7 +235,7 @@ Item {
   }
 
   function setGame(next) {
-    if (game?.id !== next.id) radio = ""
+    if (game?.id !== next.id) radio = radioTrouble = ""
     gameClock.set(next)
     game = next
   }
@@ -334,17 +335,27 @@ Item {
   // ---- Radio ---------------------------------------------------------------
 
   property string radio: ""           // whose broadcast is on: "away" or "home"
-  property bool radioFailed: false
+  property string radioTrouble: ""    // "failed", or "elsewhere" for in the browser
+  property string lostRadio: ""       // the link that was for
   readonly property string radioLink: game?.radio?.[radio] ?? ""
 
   // side: "" for our own team's, or off if any is on.
   function toggleRadio(side) {
     if (!side && !radio) side = Teams.topSide(game ?? { away: {}, home: {} }, config.teams)
-    radioFailed = false
+    radioTrouble = ""
     radio = side !== radio && game?.radio?.[side] ? side : ""
     return radio ? "on" : "off"
   }
-  function stopRadio() { radio = ""; radioFailed = true }
+  function loseRadio(trouble) {
+    lostRadio = radioLink || lostRadio
+    radio = ""
+    radioTrouble = trouble
+  }
+  // Without ffmpeg, or by hand when it failed.
+  function openRadio() {
+    loseRadio("elsewhere")
+    Util.execArgv(["xdg-open", lostRadio])
+  }
 
   // Not all night, if it's forgotten.
   Timer {

@@ -11,7 +11,8 @@ DropPanel {
   property bool pinned: false           // stays when the scorebug goes
   property bool sliding: true           // out from the strip
   property string radio: ""             // whose is on, see Director
-  property bool radioFailed: false
+  property string radioTrouble: ""
+  signal radioOpened()                  // in the browser
   signal radioToggled(string side)
   signal pinToggled()
   signal closed()
@@ -93,7 +94,7 @@ DropPanel {
     }
     Row {
       id: stations
-      visible: panel.radio !== "" || panel.radioFailed
+      visible: panel.radio !== "" || panel.radioTrouble !== ""
       spacing: panel.bug.px(8)
       Repeater {
         model: ["away", "home"].filter(side => panel.bug.game?.radio?.[side])
@@ -107,13 +108,19 @@ DropPanel {
       }
       BugText {
         bug: panel.bug
-        visible: panel.radioFailed
+        visible: panel.radioTrouble !== ""
         height: parent.height
         verticalAlignment: Text.AlignVCenter
-        text: panel.bug.strings.t("radio.failed")
+        text: panel.radioTrouble ? panel.bug.strings.t("radio." + panel.radioTrouble) : ""
         size: 19
         bold: false
         color: "#9A9A9A"
+      }
+      Pill {
+        bug: panel.bug
+        visible: panel.radioTrouble !== ""
+        text: panel.bug.strings.t("openInBrowser")
+        onClicked: panel.radioOpened()
       }
     }
     // Only the long pages of a very large scorebug ever have to scroll.

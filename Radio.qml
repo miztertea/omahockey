@@ -10,6 +10,7 @@ Variants {
   required property string link         // "" for off
   required property string name         // in the sound settings
   property bool quiet: false            // it's live, so there's nothing to pause
+  signal missing()                      // ffmpeg isn't installed
   signal failed()
 
   model: link && !quiet ? [link] : []
@@ -17,9 +18,10 @@ Variants {
     required property string modelData
     running: true
     // Never on without the shell.
-    command: ["setpriv", "--pdeathsig", "TERM", "ffmpeg", "-nostdin", "-loglevel", "error",
+    command: ["env", "setpriv", "--pdeathsig", "TERM", "ffmpeg", "-nostdin", "-loglevel", "error",
       "-protocol_whitelist", "https,tls,tcp,crypto", "-i", modelData, "-vn",
       "-f", "pulse", "-name", "OmaHockey", "-stream_name", radio.name, "default"]
-    onExited: radio.failed()
+    // 127 is for a command there isn't.
+    onExited: code => { if (code === 127) radio.missing(); else radio.failed() }
   }
 }

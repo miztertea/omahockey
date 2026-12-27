@@ -21,7 +21,7 @@ function feedOptions(base, { cache = "cache", beat = 10000, settings = {}, prefi
 // onSaid(name, value) hears each thing as it's said. screen puts it on the real
 // screen, with Omarchy's modules. Gives { exited, stop }, where exited resolves
 // to the lines that look like trouble.
-function run(qml, { screen = false, onSaid = () => {} } = {}) {
+function run(qml, { screen = false, env: more = {}, onSaid = () => {} } = {}) {
   const dir = fs.mkdtempSync(path.join(scratch, "run-"))
   fs.writeFileSync(path.join(dir, "shell.qml"), `import QtQuick
 import Quickshell
@@ -38,7 +38,7 @@ ShellRoot {
   fs.readdirSync(omarchyShell).filter(file => file !== "shell.qml")
     .forEach(file => fs.symlinkSync(path.join(omarchyShell, file), path.join(dir, file)))
 
-  const env = screen ? process.env : { ...process.env, QT_QPA_PLATFORM: "offscreen" }
+  const env = { ...process.env, ...(!screen && { QT_QPA_PLATFORM: "offscreen" }), ...more }
   const child = spawn("qs", ["-p", dir, "--no-color"], { env })
   process.on("exit", () => child.kill())
   const log = []

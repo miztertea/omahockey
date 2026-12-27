@@ -79,7 +79,8 @@ No game on? This plays you the end of one:
 omarchy-shell omahockey demo game
 ```
 
-There's nothing else to install: it needs only what Omarchy comes with.
+There's nothing else to install: it needs only what Omarchy comes with. If you've
+removed `yt-dlp` or `ffmpeg`, videos and radio open in your browser instead.
 
 To remove it, and what it has cached:
 

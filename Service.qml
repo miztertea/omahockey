@@ -50,7 +50,8 @@ Item {
     link: conductor.radioLink
     name: catalog.t("radio.team").arg(conductor.game?.[conductor.radio]?.abbrev ?? "")
     quiet: gameWindow.playing
-    onFailed: conductor.stopRadio()
+    onMissing: conductor.openRadio()
+    onFailed: conductor.loseRadio("failed")
   }
 
   // They live in the widget's entry in shell.json.

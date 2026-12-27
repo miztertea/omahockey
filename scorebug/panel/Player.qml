@@ -10,22 +10,24 @@ Item {
   id: player
 
   required property var bug
-  required property string video
-  property bool failed: false
+  required property string address       // of the page it's on
+  signal missing()                      // yt-dlp isn't installed
+  signal failed()
   readonly property bool playing: media.playbackState === MediaPlayer.PlayingState
   readonly property bool started: media.position > 0
 
   Process {
     running: true
-    // Through env, to hear about it when it isn't installed.
+    // Through env, which says so with a 127 when it isn't installed.
     command: ["env", "yt-dlp", "--ignore-config", "--no-warnings", "--no-playlist", "--socket-timeout", "9",
       "--get-url", "--format", "b[height<=720][protocol=https]/b[protocol=https]",
-      "https://players.brightcove.net/6415718365001/default_default/index.html?videoId=" + player.video]
+      player.address]
     stdout: StdioCollector { id: found; waitForEnd: true }
     onExited: code => {
-      const address = found.text.trim()
-      if (code !== 0 || !/^https:\/\/\S+$/.test(address)) { player.failed = true; return }
-      media.source = address
+      const source = found.text.trim()
+      if (code === 127) { player.missing(); return }
+      if (code !== 0 || !/^https:\/\/\S+$/.test(source)) { player.failed(); return }
+      media.source = source
       media.play()
     }
   }
@@ -34,15 +36,17 @@ Item {
     id: media
     videoOutput: picture
     audioOutput: AudioOutput { id: sound }
-    onErrorOccurred: player.failed = true
+    onErrorOccurred: player.failed()
   }
   VideoOutput { id: picture; anchors.fill: parent }
+  // Without its codecs it says nothing at all.
+  Timer { interval: 20000; running: !player.started; onTriggered: player.failed() }
 
   BugText {
     bug: player.bug
     anchors.centerIn: parent
-    visible: player.failed || !player.started
-    text: player.bug.strings.t(player.failed ? "clip.failed" : "panel.loading")
+    visible: !player.started
+    text: player.bug.strings.t("panel.loading")
     size: 20
     color: "#9A9A9A"
   }
