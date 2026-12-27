@@ -4,14 +4,21 @@ import "../../lib/Format.js" as Format
 import "../parts"
 
 // The matchup, the way it opens a broadcast: both teams in their colors, and
-// when it starts between them.
+// when it starts, or the score, between them.
 Item {
   id: board
 
   required property var bug
   readonly property real slant: bug.px(26)
   readonly property real middle: bug.px(172)      // the plate, along its center line
+  readonly property bool upcoming: bug.nextMode || bug.pregame
   readonly property real start: (bug.nextMode ? bug.nextGame : bug.game)?.start ?? 0
+  // On the plate: when it starts, or the score.
+  readonly property var words: upcoming ? [
+    Format.date(start, bug.locale).toUpperCase(),
+    Format.timeOfDay(start, bug.locale),
+    start > bug.now ? Format.countdown(start - bug.now, bug.strings).toUpperCase() : ""
+  ] : [bug.shortPeriod, bug.away.score + "–" + bug.home.score, bug.clockLabel]
 
   width: parent.width; height: bug.px(124)
 
@@ -108,13 +115,8 @@ Item {
       anchors.horizontalCenter: parent.horizontalCenter
       maxWidth: board.middle - board.slant
     }
-    Line { text: Format.date(board.start, board.bug.locale).toUpperCase(); size: 20; color: "#BDBDBD" }
-    Line { text: Format.timeOfDay(board.start, board.bug.locale); size: 34; color: "#FFFFFF" }
-    Line {
-      visible: board.start > board.bug.now
-      text: Format.countdown(board.start - board.bug.now, board.bug.strings).toUpperCase()
-      size: 19
-      color: board.bug.gold
-    }
+    Line { visible: text !== ""; text: board.words[0]; size: 20; color: "#BDBDBD" }
+    Line { text: board.words[1]; size: board.upcoming ? 34 : 50; color: "#FFFFFF" }
+    Line { visible: text !== ""; text: board.words[2]; size: 19; color: board.bug.gold }
   }
 }

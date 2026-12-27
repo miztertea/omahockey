@@ -1,23 +1,56 @@
 import QtQuick
-import "../../data/Details.js" as Details
+import "../../lib/Format.js" as Format
 import "../parts"
 
-// The two teams' numbers, side by side.
+// The two teams' numbers: the score, who's leading the way, the goalies, and
+// everything else side by side.
 Column {
   id: page
 
   required property var bug
   readonly property var strings: bug.strings
-  // The saves come with the game itself, and go under the shots.
-  readonly property var stats: {
-    const [shots, ...others] = bug.details?.stats ?? [], saves = bug.game?.saves
-    return shots ? [shots, ...(saves ? [Details.successes("saves", saves.away, saves.home)] : []), ...others] : []
-  }
+  readonly property var stats: bug.details?.stats ?? []
+  readonly property var best: bug.game?.best
+  // The one in net now is the last.
+  readonly property var goalies: bug.game?.goalies ?? { away: [], home: [] }
 
-  Matchup { bug: page.bug }
-  Repeater {
-    model: page.stats
-    delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }
+  function skater(player) {
+    return player && {
+      photo: player.photo, who: player.who,
+      over: strings.t("recap.points").arg(player.goals).arg(player.assists),
+      under: strings.tn("stats.shots", player.shots).arg(player.shots)
+    }
+  }
+  function goalie(line) {
+    return line && {
+      photo: line.photo, who: line.who,
+      over: strings.t("stats.saves").arg(line.saves).arg(line.shots),
+      under: strings.t("recap.saved").arg(Format.saves(line.saves / line.shots))
+    }
+  }
+  function starter(lines) { return lines.length > 1 ? `${lines[0].who}  ${lines[0].saves}/${lines[0].shots}` : "" }
+
+  spacing: bug.px(8)
+
+  Billboard { bug: page.bug }
+  CardPair { bug: page.bug; away: page.skater(page.best?.away); home: page.skater(page.best?.home) }
+  CardPair {
+    bug: page.bug
+    away: page.goalie(page.goalies.away[page.goalies.away.length - 1])
+    home: page.goalie(page.goalies.home[page.goalies.home.length - 1])
+  }
+  PlatePair {
+    bug: page.bug
+    width: parent.width
+    label: page.strings.t("stats.starter")
+    away: page.starter(page.goalies.away); home: page.starter(page.goalies.home)
+  }
+  Column {
+    width: parent.width
+    Repeater {
+      model: page.stats
+      delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }
+    }
   }
   BugText {
     bug: page.bug

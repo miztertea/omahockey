@@ -2,7 +2,7 @@ import QtQuick
 import "../../lib/Format.js" as Format
 import "../parts"
 
-// After the game: its three stars, and the highlights.
+// After the game: the result, its three stars, and the highlights.
 Column {
   id: page
 
@@ -14,6 +14,7 @@ Column {
 
   spacing: bug.px(10)
 
+  Billboard { bug: page.bug }
   Row {
     id: cards
     width: parent.width

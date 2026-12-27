@@ -2,7 +2,7 @@
 .import "Clean.js" as Clean
 .import "Events.js" as Events
 
-// Where on the ice things happened, and how many the goalies stopped, from
+// Where on the ice things happened, and who has been in the middle of it, from
 // the play-by-play.
 
 const KINDS = { "goal": "goal", "shot-on-goal": "shot", "missed-shot": "miss", "hit": "hit" }
@@ -30,18 +30,48 @@ function marks(plays, players, teams) {
   return found.slice(-MAX_MARKS)
 }
 
-// { away: [saves, shots against], home: [...] }.
-function saves(plays, teams) {
-  const faced = { away: [0, 0], home: [0, 0] }
+// Each team's goalies, in the order they came in:
+// { away: [{ id, who, photo, saves, shots }], home: [...] }.
+function goalies(plays, players, teams) {
+  const faced = { away: [], home: [] }
   plays.forEach(play => {
     const isGoal = play.typeDescKey === "goal"
     if ((!isGoal && play.typeDescKey !== "shot-on-goal") || inShootout(play)) return
     const shooter = Events.sideOf(play.details?.eventOwnerTeamId, teams)
     // Nobody to stop one into an empty net.
-    if (!shooter || !Clean.id(play.details.goalieInNetId)) return
-    const line = faced[shooter === "home" ? "away" : "home"]
-    line[1]++
-    if (!isGoal) line[0]++
+    const id = Clean.id(play.details?.goalieInNetId), goalie = players[id]
+    if (!shooter || !goalie) return
+    const own = faced[shooter === "home" ? "away" : "home"]
+    let line = own.find(line => line.id === id)
+    if (!line) own.push(line = { id, who: goalie.who, photo: goalie.photo, saves: 0, shots: 0 })
+    line.shots++
+    if (!isGoal) line.saves++
   })
   return faced
+}
+
+// The skater with the most points for each team, then goals, then shots:
+// { away: { who, photo, goals, assists, shots }, home }, or null without any.
+function best(plays, players, teams) {
+  const lines = { away: {}, home: {} }
+  const count = (side, rawId, what) => {
+    const id = Clean.id(rawId), player = players[id]
+    if (!player) return
+    const { who, photo } = player
+    const line = lines[side][id] = lines[side][id] || { who, photo, goals: 0, assists: 0, shots: 0 }
+    line[what]++
+  }
+  plays.forEach(play => {
+    const details = play.details || {}, side = Events.sideOf(details.eventOwnerTeamId, teams)
+    if (!side || inShootout(play)) return
+    if (play.typeDescKey === "shot-on-goal") count(side, details.shootingPlayerId, "shots")
+    if (play.typeDescKey !== "goal") return
+    count(side, details.scoringPlayerId, "goals")
+    count(side, details.scoringPlayerId, "shots")
+    count(side, details.assist1PlayerId, "assists")
+    count(side, details.assist2PlayerId, "assists")
+  })
+  const worth = ({ goals, assists, shots }) => (goals + assists) * 10000 + goals * 100 + shots
+  const top = side => Object.values(lines[side]).sort((a, b) => worth(b) - worth(a))[0] ?? null
+  return { away: top("away"), home: top("home") }
 }

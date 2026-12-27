@@ -6,9 +6,9 @@
 // One game as the league last reported it. A reading, from either feed:
 //   { id, state, start, away: { abbrev, score, shots }, home: {...},
 //     period, periodType, maxRegulation, seconds, running, intermission,
-//     situation, shootout, events, marks, saves }
+//     situation, shootout, events, marks, goalies, best }
 // seconds is what's left on the clock. From situation on, it all comes only from
-// the play-by-play; see Shots.js for the last two.
+// the play-by-play; see Shots.js for the last three.
 
 const MAX_PLAYS = 1500
 const PERIOD_SECONDS = 1200
@@ -63,7 +63,8 @@ function read(raw) {
     shootout: shootout(plays, teams),
     events: Events.fromPlays(plays, players, teams, maxRegulation),
     marks: Shots.marks(plays, players, teams),
-    saves: Shots.saves(plays, teams)
+    goalies: Shots.goalies(plays, players, teams),
+    best: Shots.best(plays, players, teams)
   }
 }
 

@@ -31,39 +31,21 @@ Column {
     return strings.t("series.leads").arg(leader).arg(Math.max(...wins)).arg(Math.min(...wins))
   }
 
-  Billboard { bug: page.bug }
+  function goalie(line) {
+    return line && {
+      photo: line.photo, over: line.record, who: line.who,
+      under: strings.t("preview.goalie").arg(Format.saves(line.saved)).arg(line.average.toFixed(2))
+    }
+  }
+  function hot(key, { photo, who, value }) {
+    return { photo, who, over: strings.t("preview." + key).arg(value), under: strings.t("preview.lastFive") }
+  }
 
-  // The team's one of a pair of cards.
-  component Card: PlayerCard {
-    bug: page.bug
-    width: (page.width - page.spacing) / 2
-    team: mirrored ? page.bug.home.abbrev : page.bug.away.abbrev
-  }
-  component GoalieCard: Card {
-    property var goalie: null
-    visible: !!goalie
-    photo: goalie?.photo ?? ""
-    over: goalie?.record ?? ""
-    who: goalie?.who ?? ""
-    under: goalie ? page.strings.t("preview.goalie").arg(Format.saves(goalie.saved)).arg(goalie.average.toFixed(2)) : ""
-  }
-  component HotCard: Card {
-    property string key: ""
-    property var player: null
-    photo: player?.photo ?? ""
-    over: player ? page.strings.t("preview." + key).arg(player.value) : ""
-    who: player?.who ?? ""
-    under: page.strings.t("preview.lastFive")
-  }
+  Billboard { bug: page.bug }
 
   component Pair: PlatePair { bug: page.bug; width: page.width }
 
-  Row {
-    spacing: page.spacing
-    visible: page.goalies.away.length > 0 && page.goalies.home.length > 0
-    GoalieCard { goalie: page.goalies.away[0] }
-    GoalieCard { goalie: page.goalies.home[0]; mirrored: true }
-  }
+  CardPair { bug: page.bug; away: page.goalie(page.goalies.away[0]); home: page.goalie(page.goalies.home[0]) }
   Pair {
     readonly property var backups: [page.goalies.away[1], page.goalies.home[1]]
       .map(goalie => goalie ? [goalie.who, goalie.record].join("  ") : "")
@@ -72,12 +54,10 @@ Column {
   }
   Repeater {
     model: page.details?.hot ?? []
-    delegate: Row {
-      id: pair
+    delegate: CardPair {
       required property var modelData
-      spacing: page.spacing
-      HotCard { key: pair.modelData.key; player: pair.modelData.away }
-      HotCard { key: pair.modelData.key; player: pair.modelData.home; mirrored: true }
+      bug: page.bug
+      away: page.hot(modelData.key, modelData.away); home: page.hot(modelData.key, modelData.home)
     }
   }
 

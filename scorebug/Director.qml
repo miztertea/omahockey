@@ -40,7 +40,7 @@ Item {
   // Something to send a notification about. side: who scored or won.
   signal notice(string kind, var game, string side)
 
-  GameClock { id: gameClock; shown: root.shown; listShown: root.shown && root.listOpen }
+  GameClock { id: gameClock; shown: root.shown || root.panelShown; listShown: root.shown && root.listOpen }
 
   function isFavorite(abbrev) { return demoing ? abbrev === "CAR" : config.favorites.includes(abbrev) }
   function isFollowed(abbrev) { return demoing ? abbrev === "CAR" : config.teams.includes(abbrev) }

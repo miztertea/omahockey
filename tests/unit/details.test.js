@@ -70,24 +70,33 @@ test("the season so far, without this one", () => {
 })
 
 test("where it happened, and who stopped it", () => {
-  const KOCHETKOV = 8481611, SILOVS = 8481668
-  const play = (typeDescKey, team, x, y, more) => ({
+  const KOCHETKOV = 8481611, SILOVS = 8481668, SODERBLOM = 8481725, BUSSI = 8483548
+  const play = (typeDescKey, team, x, y, details, more) => ({
     typeDescKey, periodDescriptor: { number: 1, periodType: "REG" }, homeTeamDefendingSide: "right",
-    details: { eventOwnerTeamId: team, xCoord: x, yCoord: y, goalieInNetId: team === 12 ? SILOVS : KOCHETKOV }, ...more
+    details: {
+      eventOwnerTeamId: team, xCoord: x, yCoord: y, goalieInNetId: team === 12 ? SILOVS : KOCHETKOV, ...details
+    },
+    ...more
   })
-  const { marks, saves } = Game.parsePlayByPlay(JSON.stringify({
+  const { marks, goalies, best } = Game.parsePlayByPlay(JSON.stringify({
     id: 2026020606, gameState: "LIVE", awayTeam: { id: 5, abbrev: "PIT" }, homeTeam: { id: 12, abbrev: "CAR" },
     rosterSpots: [{ playerId: KOCHETKOV, lastName: { default: "Kochetkov" } },
-      { playerId: SILOVS, lastName: { default: "Silovs" } }],
-    plays: [play("shot-on-goal", 12, -80, 5), play("goal", 5, 70, -14),
-      play("hit", 12, 10, 10, { homeTeamDefendingSide: "left" }),
+      { playerId: BUSSI, lastName: { default: "Bussi" } },
+      { playerId: SILOVS, lastName: { default: "Silovs" } },
+      { playerId: SODERBLOM, lastName: { default: "Soderblom" } }],
+    plays: [play("shot-on-goal", 5, null, null, { goalieInNetId: BUSSI }), play("shot-on-goal", 12, -80, 5),
+      play("goal", 5, 70, -14, { scoringPlayerId: SODERBLOM }),
+      play("hit", 12, 10, 10, {}, { homeTeamDefendingSide: "left" }),
       play("shot-on-goal", 5, "70", 0), play("missed-shot", 12, 5000, 0), play("faceoff", 12, 0, 0),
-      play("goal", 12, -80, 0, { periodDescriptor: { number: 5, periodType: "SO" } })]
+      play("goal", 12, -80, 0, {}, { periodDescriptor: { number: 5, periodType: "SO" } })]
   }))
   assert.deepEqual(marks.map(({ kind, side, x, y }) => [kind, side, x, y]),
     [["shot", "home", 80, -5], ["goal", "away", -70, 14], ["hit", "home", 10, 10]], "the home team shoots right")
   assert.deepEqual(marks.map(mark => mark.turned), [true, true, false], "but didn't always")
-  assert.deepEqual(saves, { away: [1, 1], home: [1, 2] }, "a shootout doesn't count")
+  const lines = side => goalies[side].map(({ who, saves, shots }) => [who, saves, shots])
+  assert.deepEqual(lines("away"), [["Silovs", 1, 1]], "a shootout doesn't count")
+  assert.deepEqual(lines("home"), [["Bussi", 1, 1], ["Kochetkov", 1, 2]], "in the order they came in")
+  assert.deepEqual([best.away.who, best.away.goals, best.away.shots, best.home], ["Soderblom", 1, 1, null])
 })
 
 test("the demo's game has what a real one has", () => {
