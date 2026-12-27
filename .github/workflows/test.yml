@@ -37,6 +37,6 @@ jobs:
           echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' >/etc/pacman.d/mirrorlist
           pacman -Syyuu --noconfirm --needed git jq nodejs quickshell qt6-declarative qt6-multimedia qt6-svg ttf-dejavu which
           pacman -Sdd --noconfirm omarchy
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: bash /usr/share/omarchy/bin/omarchy-plugin-validate .
       - run: ${{ matrix.run }}

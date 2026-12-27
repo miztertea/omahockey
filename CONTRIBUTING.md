@@ -3,6 +3,9 @@
 Bug reports, translations and scorebug designs are all welcome. For something larger,
 open an issue first, so nobody works for nothing.
 
+Fork it, make your change on a branch, and open a pull request. The tests have to pass, and
+the maintainer merges. Security problems go [another way](SECURITY.md).
+
 ## How it's put together
 
 | | |
@@ -65,6 +68,7 @@ whatever order your language needs.
 
 ## Releasing
 
-Everybody gets what's on `main` with their next update, so it has to work at all times. For
-a release, put the version in `manifest.json` and what's new in `CHANGELOG.md`, and push a
-tag: `git tag v0.20.0 && git push origin v0.20.0`. GitHub tests it and writes the release.
+Everybody gets what's on `main` with their next update, so it has to work at all times, and
+only takes pull requests. For a release, merge one with the version in `manifest.json` and
+what's new in `CHANGELOG.md`, and push a tag: `git tag v0.20.0 && git push origin v0.20.0`. GitHub tests it and writes the release, which
+can't be changed after.
