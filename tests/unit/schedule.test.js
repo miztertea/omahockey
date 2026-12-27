@@ -1,6 +1,6 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const { load } = require("../load")
-const Schedule = load("data/Schedule.js"), Cache = load("data/Cache.js")
+const Schedule = load("data/Schedule.js"), Cache = load("data/Cache.js"), Game = load("data/Game.js")
 
 const HOUR = 3600000, now = Date.parse("2026-12-27T01:00:00Z")
 const follow = (teams, games = {}, favorites = teams) => ({ teams, favorites, games })
@@ -111,9 +111,9 @@ test("the board: on now, later tonight, finished, with a clock that runs", () =>
   const board = Schedule.board(games, TEAMS, { [2026020000 + LIVE_CAR]: reading("LIVE", 1, 1) }, now)
   assert.deepEqual(ids(board), [LIVE_CAR, LIVE_BOS, TIME_UNKNOWN, OVER])
   const [line, unheard] = board
-  assert.equal(Schedule.secondsLeft(line, now + 5000), 595)
-  assert.equal(Schedule.secondsLeft(line, now - 5000), 600)
-  assert.equal(Schedule.secondsLeft({ ...line, running: false }, now + 5000), 600)
+  assert.equal(Game.secondsLeft(line, now + 5000), 595)
+  assert.equal(Game.secondsLeft(line, now - 5000), 600)
+  assert.equal(Game.secondsLeft({ ...line, running: false }, now + 5000), 600)
   assert.equal(unheard.seconds, -1)
 })
 

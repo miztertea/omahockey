@@ -142,7 +142,8 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     Director { id: director; feed: league }
     property var steps: [
       () => director.select("${IDS.over}"), () => {}, () => director.select("${IDS.next}"),
-      () => director.select("${IDS.car}"), () => director.select("2026029999")
+      () => director.select("${IDS.car}"), () => director.select("2026029999"),
+      () => { director.trayOpen = false; director.select("${IDS.car}") }, () => director.select("${IDS.car}", true)
     ]
     Timer { interval: 700; repeat: true; running: true; onTriggered: {
       if (!root.steps.length) return Qt.quit()
@@ -153,8 +154,8 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(await shell.exited, [])
     league.stop()
     const [, ...then] = said
-    assert.deepEqual(then, [[IDS.over, true], [IDS.next, true], [IDS.car, true], [IDS.car, true]],
-      "the one that's over once it's in, and none there isn't")
+    assert.deepEqual(then, [[IDS.over, true], [IDS.next, true], [IDS.car, true], [IDS.car, true],
+      [IDS.car, false], [IDS.car, true]], "the one that's over once it's in, and none there isn't")
   })
 
   test("anybody else's game opens too, and is followed until it's put away", async () => {

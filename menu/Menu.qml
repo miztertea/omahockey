@@ -246,7 +246,7 @@ KeyboardPanel {
     onPicked: id => menu.show(id)
     onRung: id => menu.service.ring(id)
   }
-  function show(id) { if (director.select(id)) dismissed() }
+  function show(id) { if (director.select(id, true)) dismissed() }
 
   readonly property Component standingsPage: StandingsTab {
     grow: menu.tableGrow

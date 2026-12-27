@@ -191,11 +191,7 @@ function line(game, reading) {
     away: { abbrev: game.away, score: game.awayScore }, home: { abbrev: game.home, score: game.homeScore },
     period: r.period, periodType: r.periodType, maxRegulation: r.maxRegulation, seconds: r.seconds,
     // The break counts down too.
-    running: !!r.running || !!r.intermission, intermission: !!r.intermission, taken: r.taken || 0
+    running: !!r.running || !!r.intermission, intermission: !!r.intermission, taken: r.taken || 0,
+    behind: r.behind || 0
   }
-}
-
-// Seconds left on a line's clock, counted on from when it was read.
-function secondsLeft(line, now) {
-  return Math.max(0, line.seconds - (line.running ? Math.max(0, now - line.taken) / 1000 : 0))
 }

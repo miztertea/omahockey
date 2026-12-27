@@ -126,7 +126,7 @@ Item {
     property string wanted: ""          // by whoever asked last
     onDone: output => {
       const reading = Game.parsePlayByPlay(output)
-      if (reading) root.take([reading], "game", 0)
+      if (reading) root.take(root.timed([reading], 0), "game")
       if (wanted !== game) root.look(wanted)
       else if (!reading) root.lookFailed()
     }
@@ -433,7 +433,7 @@ Item {
         // Another game was put up meanwhile.
         if (game !== live.game) timer.interval = 1
         const reading = isNews ? Game.parsePlayByPlay(reply.body) : null
-        if (reading) root.take([reading], "game", reply.age)
+        if (reading) root.take(root.timed([reading], reply.age), "game")
       }
     }
   }
@@ -465,27 +465,39 @@ Item {
       const scores = scoresTimer.heard(reply) ? Game.parseScores(reply.body) : null
       // Those with a play-by-play have the better feed.
       if (!scores) return
-      root.take(scores.filter(g => !root.isRead(g)), "scores", reply.age)
-      if (root.browsing) root.others = root.byId(scores, reply.age)
+      root.timed(scores, reply.age)
+      root.take(scores.filter(g => !root.isRead(g)), "scores")
+      if (root.browsing) root.others = root.byId(scores)
     }
   }
 
   onBrowsingChanged: if (browsing) fetchScores()
 
-  function byId(list, age) {
+  function byId(list) {
     const found = {}
-    list.forEach(game => { found[game.id] = Object.assign({}, game, { taken: Date.now() - age * 1000 }) })
+    list.forEach(game => { found[game.id] = game })
     return found
   }
 
-  // New readings, from one of the two feeds, taken age seconds ago.
-  function take(list, feed, age) {
+  // Notes on new readings that they were taken age seconds ago, with their
+  // clocks going on from the last ones.
+  function timed(list, age) {
+    const at = Date.now()
+    list.forEach(game => {
+      game.taken = at - age * 1000
+      Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
+    })
+    return list
+  }
+
+  // New readings, from one of the two feeds.
+  function take(list, feed) {
     const latest = Object.assign({}, readings), heard = {}
     schedule.filter(({ id }) => calls[id]).forEach(({ id }) => { heard[id] = calls[id] })
     const starts = [], overtimes = [], ends = [], goals = [], feats = []
     list.filter(isWanted).forEach(game => {
       const previous = latest[game.id]
-      Object.assign(game, { feed, taken: Date.now() - age * 1000 })
+      game.feed = feed
       if (Game.isStale(previous, game)) return
       latest[game.id] = game
       if (game.plays) heard[game.id] = game.plays

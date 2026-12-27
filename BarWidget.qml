@@ -171,7 +171,7 @@ BarWidget {
     if (!following && !director.demoing) return catalog.t("pickTeams")
     const config = Object.assign({}, settings, { teams })
     if (tonight) {
-      const shown = Object.assign({}, tonight, { seconds: Schedule.secondsLeft(tonight, now) })
+      const shown = Object.assign({}, tonight, { seconds: Game.secondsLeft(tonight, now) })
       return BarLine.join(BarLine.live(shown, config, playing.includes(tonight) ? playing.length - 1 : 0, catalog))
     }
     return next ? BarLine.join(BarLine.next(next, config, feed.now, catalog, Commons.I18n.formatLocale)) : ""

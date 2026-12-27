@@ -47,7 +47,7 @@ Item {
       const period = Format.period(entry, strings)
       if (entry.intermission) return strings.t("intermission").arg(period)
       if (entry.periodType === "SO") return period
-      return period + "  " + Format.clock(Schedule.secondsLeft(entry, now))
+      return period + "  " + Format.clock(Game.secondsLeft(entry, now))
     }
     if (entry.state === "PRE") return strings.t("pregame")
     return Format.startTime(entry, strings, Commons.I18n.formatLocale)

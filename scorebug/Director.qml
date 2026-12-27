@@ -210,8 +210,8 @@ Item {
   }
 
   // Puts any of the games in the lists up on the scorebug. One that's over or
-  // still to come is there for what's in the panel.
-  function select(id) {
+  // still to come is there for what's in the panel. all: open that for any.
+  function select(id, all = false) {
     if (demoing) return false
     const found = feed.find(id)
     if (!found) return false
@@ -225,11 +225,12 @@ Item {
       delete dismissed[id]
       sync()
       show("game")
+      if (all) trayOpen = true
     } else if (later) {
       show("next", 10000)
       trayOpen = true
     } else {
-      lookBack(id, !on)
+      lookBack(id, all || !on)
     }
     return true
   }

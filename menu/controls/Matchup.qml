@@ -1,5 +1,5 @@
 import QtQuick
-import "../../data/Schedule.js" as Schedule
+import "../../data/Game.js" as Game
 import "../../lib"
 import "../../scorebug"
 import "../../scorebug/panel"
@@ -22,7 +22,7 @@ Billboard {
     records: matchup.feed.records
     now: matchup.feed.now
     game: matchup.line
-    clockSeconds: Schedule.secondsLeft(matchup.line, matchup.now)
+    clockSeconds: Game.secondsLeft(matchup.line, matchup.now)
   }
   ClickArea { onClicked: matchup.picked() }
 }

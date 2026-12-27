@@ -20,6 +20,8 @@ What's new in each version. Until 1.0, anything may still change.
 - The radio went off at the final horn. Now you get the postgame too
 - The scorebug could say "Pregame" for a minute after the horn
 - With **Update in the background** off, what you have open now stays up to date
+- An intermission's clock could jump back up in the bar, the menu and the list of games
+- Clicking a live game in the menu opens its panel too, as it does for any other
 - The clock on My Schedule stood still between updates in an intermission
 
 ## 0.20.0

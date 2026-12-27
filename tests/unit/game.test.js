@@ -155,6 +155,29 @@ test("into overtime, once", () => {
   assert.ok(!Game.wentToOvertime(at(3, "REG"), at(4, "OT", "FINAL")), "over already")
 })
 
+test("a clock goes on smoothly from the last reading", () => {
+  const at = (seconds, taken, more) => ({ state: "LIVE", period: 1, running: true, intermission: false, seconds,
+    taken: taken * 1000, ...more })
+  const rest = { running: false, intermission: true }
+  // What it says when the next one, taken 3 seconds before, comes in, and 20 and 40 seconds later.
+  const shows = (previous, next) => {
+    const now = next.taken + 3000
+    Game.goOnFrom(previous, next, now)
+    return [0, 20, 40].map(later => Game.secondsLeft(next, now + later * 1000))
+  }
+  assert.deepEqual(shows(at(600, 0, rest), at(605, 10, rest)), [587, 567, 547], "a break never goes back up")
+  assert.deepEqual(shows(at(600, 0, rest), at(580, 10, rest)), [587, 557, 537], "but it can catch up, without a jump")
+  assert.deepEqual(shows(at(600, 0, rest), at(900, 10, rest)), [897, 877, 857], "or be extended")
+  assert.deepEqual(shows(at(600, 0), at(591, 10)), [587, 567, 547], "a second off is nothing")
+  assert.deepEqual(shows(at(600, 0), at(597, 10)), [594, 574, 554], "more is a stoppage")
+  assert.deepEqual(shows(at(600, 0), at(591, 10, { running: false })), [591, 591, 591], "stopped, it's the league's")
+  assert.deepEqual(shows(at(3, 0), at(1080, 10, rest)), [1077, 1057, 1037], "the break has begun")
+  const next = at(590, 10, { situation: { seconds: 51 } })
+  Game.goOnFrom(at(600, 0, { situation: { seconds: 60 } }), next, 10000)
+  assert.equal(Game.penaltyLeft(next, 15000), 45, "a power play too")
+  assert.equal(Game.penaltyLeft(at(600, 0), 0), -1)
+})
+
 test("the other feed can be behind; the same one only steps back for a reason", () => {
   const early = reading(1, 1), late = reading(2, 1, { clock: { secondsRemaining: 500 } })
   const other = game => ({ ...game, feed: "scores" })
