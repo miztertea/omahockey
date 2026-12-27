@@ -1,6 +1,7 @@
 import QtQuick
 import QtMultimedia
 import Quickshell.Io
+import "../../lib"
 import "../../lib/Format.js" as Format
 import "../parts"
 
@@ -42,22 +43,9 @@ Item {
   // Without its codecs it says nothing at all.
   Timer { interval: 20000; running: !player.started; onTriggered: player.failed() }
 
-  BugText {
-    bug: player.bug
-    anchors.centerIn: parent
-    visible: !player.started
-    text: player.bug.strings.t("panel.loading")
-    size: 20
-    color: "#9A9A9A"
-  }
+  Notice { bug: player.bug; anchors.centerIn: parent; visible: !player.started }
 
-  MouseArea {
-    id: mouse
-    anchors.fill: parent
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: if (player.playing) media.pause(); else media.play()
-  }
+  ClickArea { id: mouse; onClicked: if (player.playing) media.pause(); else media.play() }
   Rectangle {
     id: controls
     anchors.bottom: parent.bottom
@@ -83,12 +71,9 @@ Item {
         width: parent.width * media.position / Math.max(1, media.duration); height: parent.height; radius: parent.radius
         color: player.bug.gold
       }
-      MouseArea {
+      ClickArea {
         id: seek
-        anchors.fill: parent
         anchors.margins: -player.bug.px(10)
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
         function go(x) {
           media.position = media.duration * Math.max(0, Math.min(1, (x + anchors.margins) / track.width))
         }
@@ -103,12 +88,9 @@ Item {
       text: sound.muted ? "\u{F075F}" : "\u{F057E}"
       size: 24
       color: "#FFFFFF"
-      MouseArea {
+      ClickArea {
         id: mute
-        anchors.fill: parent
         anchors.margins: -player.bug.px(6)
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
         onClicked: sound.muted = !sound.muted
       }
     }

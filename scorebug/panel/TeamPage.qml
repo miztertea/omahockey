@@ -1,7 +1,6 @@
 import QtQuick
 import "../../data/Teams.js" as Teams
 import "../../lib/Format.js" as Format
-import "../parts"
 
 // All about a team: how it compares, who leads it, its news, the numbers in the
 // rafters, and everybody on it.
@@ -84,14 +83,7 @@ Column {
       }
     }
   }
-  BugText {
-    bug: page.bug
-    visible: !page.team
-    text: page.strings.t("panel.loading")
-    size: 20
-    bold: false
-    color: "#9A9A9A"
-  }
+  Notice { bug: page.bug; visible: !page.team }
 
   component Title: Heading { bug: page.bug }
 }

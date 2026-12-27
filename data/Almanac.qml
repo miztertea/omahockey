@@ -52,8 +52,9 @@ Item {
       root.recordsApi + "all-time-record-vs-franchise?cayenneExp=teamId=" + teams.home.id
         + "%20and%20opponentTeamId=" + teams.away.id
     ]
-    read: (story, away, home, record) =>
-      record ? { lineups: Lineups.parse(story, teams, { away, home }), meetings: Meetings.parse(record) } : null
+    // The lineups and the meetings are from different places: either will do.
+    read: (story, away, home, record) => story || record
+      ? { lineups: Lineups.parse(story, teams, { away, home }), meetings: Meetings.parse(record) } : null
   }
 
   Lookup {

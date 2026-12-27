@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls
 import "../../data/Teams.js" as Teams
 import "../../lib"
-import "../parts"
 
 // Everything the league has put up from this game, or before it, from the
 // team's last ones.
@@ -44,12 +43,9 @@ GridView {
     onClicked: page.opened({ video: modelData.id, title: modelData.title })
   }
 
-  BugText {
+  Notice {
     bug: page.bug
     visible: page.count === 0
     text: page.strings.t(page.bug.videos ? "videos.none" : "panel.loading")
-    size: 20
-    bold: false
-    color: "#9A9A9A"
   }
 }

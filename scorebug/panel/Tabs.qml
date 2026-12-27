@@ -30,13 +30,7 @@ Item {
           size: 21
           color: tab.modelData === tabs.value || mouse.containsMouse ? "#FFFFFF" : "#9A9A9A"
         }
-        MouseArea {
-          id: mouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: tabs.picked(tab.modelData)
-        }
+        ClickArea { id: mouse; onClicked: tabs.picked(tab.modelData) }
       }
     }
   }

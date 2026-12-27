@@ -1,5 +1,6 @@
 import QtQuick
 import "../../data/Details.js" as Details
+import "../../lib"
 import "../../lib/Format.js" as Format
 import "../parts"
 
@@ -18,15 +19,12 @@ RowList {
   model: JSON.parse(eventsKey).reverse()
   delegate: EventRow { width: list.rowW }
 
-  BugText {
+  Notice {
     bug: list.bug
     visible: list.count === 0
     height: list.rowH
     verticalAlignment: Text.AlignVCenter
     text: list.bug.strings.t("noEvents")
-    color: "#9A9A9A"
-    size: 20
-    bold: false
   }
 
   component EventRow: Rectangle {
@@ -38,12 +36,9 @@ RowList {
     // Goals stand out from the rest.
     color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.2 : isGoal ? 0.12 : 0.05)
 
-    MouseArea {
+    ClickArea {
       id: mouse
-      anchors.fill: parent
       enabled: row.isGoal || row.modelData.player !== ""
-      hoverEnabled: true
-      cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
       onClicked: row.isGoal ? list.opened(row.modelData) : list.bug.playerAsked(row.modelData.player)
     }
     Photo {

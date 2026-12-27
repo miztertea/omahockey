@@ -1,6 +1,5 @@
 import QtQuick
 import "../../lib/Format.js" as Format
-import "../parts"
 
 // After the game: the result, its three stars, and the highlights.
 Column {
@@ -15,25 +14,14 @@ Column {
   spacing: bug.px(10)
 
   Billboard { bug: page.bug }
-  Row {
-    id: cards
-    width: parent.width
-    spacing: page.bug.px(8)
+  Cards {
+    bug: page.bug
     visible: page.stars.length > 0
-    Repeater {
-      model: page.stars
-      delegate: PlayerCard {
-        required property var modelData
-        required property int index
-        bug: page.bug
-        width: (cards.width - 2 * cards.spacing) / 3
-        player: modelData.player; team: modelData.team; photo: modelData.photo
-        over: "★".repeat(index + 1)
-        who: modelData.who
-        under: modelData.goalie ? page.strings.t("recap.saved").arg(Format.saves(modelData.saved))
-          : page.strings.t("recap.points").arg(modelData.goals).arg(modelData.assists)
-      }
-    }
+    players: page.stars.map((star, i) => ({
+      player: star.player, team: star.team, photo: star.photo, who: star.who, over: "★".repeat(i + 1),
+      under: star.goalie ? page.strings.t("recap.saved").arg(Format.saves(star.saved))
+        : page.strings.t("recap.points").arg(star.goals).arg(star.assists)
+    }))
   }
   Row {
     spacing: page.bug.px(8)
@@ -48,12 +36,9 @@ Column {
     Video { video: page.details?.recap ?? ""; title: page.strings.t("recap.short") }
     Video { video: page.details?.condensed ?? ""; title: page.strings.t("recap.condensed") }
   }
-  BugText {
+  Notice {
     bug: page.bug
     visible: !page.stars.length && !page.details?.recap
     text: page.strings.t(page.details ? "recap.none" : "panel.loading")
-    size: 20
-    bold: false
-    color: "#9A9A9A"
   }
 }

@@ -90,6 +90,9 @@ omarchy-shell omahockey demo game
 There's nothing else to install: it needs only what Omarchy comes with. If you've
 removed `yt-dlp` or `ffmpeg`, videos and radio open in your browser instead.
 
+It adds about 10 MB to the shell's memory, and a video some 230 MB while it's
+open. About 80 MB of that, the system's video player, stays until the shell restarts.
+
 To remove it, and what it has cached:
 
 ```bash
@@ -246,7 +249,7 @@ how much it may and for how long, opens the folder, and clears it.
 | `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |
 | `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
 | `i18n/` | Every string. Another language is another file |
-| `tests/` | None of it ships |
+| `tests/` | Comes along when you install it, but never runs |
 
 The tests need Node 22, and all but the first an installed Omarchy:
 

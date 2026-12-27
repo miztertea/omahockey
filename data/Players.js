@@ -18,7 +18,7 @@ function parse(landing, skater, goalie) {
     id, isGoalie,
     first: Clean.name(p.firstName), who: Clean.name(p.lastName),
     team: Clean.abbrev(p.currentTeamAbbrev), number: String(Clean.integer(p.sweaterNumber, 99) || ""),
-    position: Clean.matching(p.position, /^[CLRDG]$/), hand: Clean.matching(p.shootsCatches, /^[LR]$/),
+    position: Clean.matching(p.position, /^[CLRDG]$/),
     photo: Clean.photo(p.headshot),
     inches: Clean.integer(p.heightInInches, 99), centimeters: Clean.integer(p.heightInCentimeters, 250),
     pounds: Clean.integer(p.weightInPounds, 500), kilograms: Clean.integer(p.weightInKilograms, 250),

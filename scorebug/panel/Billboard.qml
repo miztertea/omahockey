@@ -92,13 +92,7 @@ Item {
       }
     }
     Rectangle { anchors.fill: parent; color: "#FFFFFF"; opacity: mouse.containsMouse ? 0.08 : 0 }
-    MouseArea {
-      id: mouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: board.bug.teamAsked(half.team.side)
-    }
+    ClickArea { id: mouse; onClicked: board.bug.teamAsked(half.team.side) }
   }
   Team { team: board.bug.away }
   Team { team: board.bug.home }

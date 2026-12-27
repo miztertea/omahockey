@@ -38,6 +38,12 @@ function periodType(value) { return matching(value, /^(REG|OT|SO)$/, "REG") }
 // A player's picture, from the league's own server.
 function photo(value) { return matching(value, /^https:\/\/assets\.nhle\.com\/mugs\/[\w\/-]{1,80}\.png$/) }
 
+// And that of a video or a story, for a tile.
+function thumbnail(raw) {
+  const pattern = /^https:\/\/media\.d3\.nhle\.com\/image\/private\/\{formatInstructions\}\/[\w\/-]{1,80}$/
+  return matching(raw?.thumbnail?.templateUrl, pattern).replace("{formatInstructions}", "t_ratio16_9-size20")
+}
+
 // "7:05", as time elapsed in a period.
 function periodTime(value) { return matching(value, /^\d{1,2}:\d{2}$/) }
 

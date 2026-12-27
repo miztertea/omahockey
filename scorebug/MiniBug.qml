@@ -78,13 +78,7 @@ Item {
     border.color: mini.markColor
     border.width: Math.max(1, mini.px(1.5))
   }
-  MouseArea {
-    id: mouse
-    anchors.fill: parent
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: mini.clicked()
-  }
+  ClickArea { id: mouse; onClicked: mini.clicked() }
 
   // Logo, name and score from the outside in. Away is always on the left, as on
   // a broadcast, in every language.

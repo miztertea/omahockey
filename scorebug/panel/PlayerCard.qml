@@ -1,4 +1,5 @@
 import QtQuick
+import "../../lib"
 import "../parts"
 
 // A player: the picture, a line in gold, the name, and a line of detail.
@@ -7,12 +8,10 @@ Rectangle {
   id: card
 
   required property var bug
-  property string player: ""            // the league's number for them, if it's known
-  property string team: ""
-  property string photo: ""
-  property string over: ""
-  property string who: ""
-  property string under: ""
+  // { player, team, photo, over, who, under }, with player the league's number
+  // for them, if it's known.
+  required property var line
+  property string team: line?.team ?? ""
   property bool mirrored: false
   readonly property real pad: bug.px(8)
 
@@ -20,14 +19,7 @@ Rectangle {
   radius: bug.px(6)
   color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.16 : 0.06)
 
-  MouseArea {
-    id: mouse
-    anchors.fill: parent
-    enabled: card.player !== ""
-    hoverEnabled: true
-    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-    onClicked: card.bug.playerAsked(card.player)
-  }
+  ClickArea { id: mouse; enabled: !!card.line?.player; onClicked: card.bug.playerAsked(card.line.player) }
 
   Photo {
     id: picture
@@ -35,15 +27,15 @@ Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     width: height; height: parent.height - 2 * card.pad
     bug: card.bug
-    team: card.team; photo: card.photo
+    team: card.team; photo: card.line?.photo ?? ""
   }
   Column {
     x: card.mirrored ? card.pad : picture.width + 2 * card.pad
     width: parent.width - picture.width - 3 * card.pad
     anchors.verticalCenter: parent.verticalCenter
-    Line { text: card.over; size: 18; color: card.bug.gold }
-    Line { text: card.who; size: 21; color: "#FFFFFF" }
-    Line { text: card.under; size: 18; bold: false; color: "#9A9A9A" }
+    Line { text: card.line?.over ?? ""; size: 18; color: card.bug.gold }
+    Line { text: card.line?.who ?? ""; size: 21; color: "#FFFFFF" }
+    Line { text: card.line?.under ?? ""; size: 18; bold: false; color: "#9A9A9A" }
   }
   component Line: BugText {
     bug: card.bug

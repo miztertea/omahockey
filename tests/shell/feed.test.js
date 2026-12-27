@@ -91,6 +91,41 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     assert.deepEqual(seen, [[IDS.bos, 0, ""], null, [IDS.next, 1, "LW"]], "the last one opened, whole or in part")
   })
 
+  test("asks again soon for what didn't come, and shows the lineups without the record book", async () => {
+    const looks = {}, seen = []
+    const lineup = team => `**${team} projected lineup**\n\nA B -- C D -- E F\n\n`
+    const answers = {
+      landing: { id: Number(IDS.next), gameState: "FUT", awayTeam: { id: 1, abbrev: "CAR" },
+        homeTeam: { id: 2, abbrev: "BOS" } },
+      "right-rail": {}, videos: { items: [] },
+      "nhl-lineup-projections-2026-27-season": { parts: [{
+        type: "markdown", content: "## **HURRICANES at BRUINS**\n\n" + lineup("Hurricanes") + lineup("Bruins")
+      }] }
+    }
+    const league = await listen(({ url }, response) => {
+      const page = url.split("?")[0].split("/").pop()
+      looks[page] = (looks[page] || 0) + 1
+      const fails = !answers[page] || (["landing", "videos"].includes(page) && looks[page] === 1)
+      if (fails) return response.writeHead(503).end()
+      response.end(JSON.stringify(answers[page]))
+    })
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { settings: { teams: ["CAR"], autoRefresh: false }, cache: "retry", beat: 400 })}
+      watching: "${IDS.next}"
+    }
+    Timer { interval: 3500; running: true; onTriggered: {
+      const { lineups, meetings } = feed.almanac.preview ?? {}
+      root.say("end", [feed.details?.id, feed.videos, lineups?.home.forwards.length, meetings])
+      Qt.quit()
+    } }`, { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(seen, [[IDS.next, [], 1, { season: null, playoffs: null }]])
+    assert.deepEqual([looks.landing, looks.videos], [2, 2], "and no more once it's there")
+  })
+
   // This one publishes every 2 seconds and says so, and hands out the old copy
   // for a moment after each change.
   test("sees every copy the league publishes, soon, in few requests", async () => {

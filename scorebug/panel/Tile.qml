@@ -1,4 +1,5 @@
 import QtQuick
+import "../../lib"
 import "../../lib/Format.js" as Format
 import "../parts"
 
@@ -76,11 +77,5 @@ Item {
     elide: Text.ElideRight
     color: "#FFFFFF"
   }
-  MouseArea {
-    id: mouse
-    anchors.fill: parent
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: tile.clicked()
-  }
+  ClickArea { id: mouse; onClicked: tile.clicked() }
 }

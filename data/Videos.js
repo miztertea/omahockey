@@ -4,7 +4,6 @@
 // The league's videos of a game or a team, newest first:
 // [{ id, title, game, at, seconds, picture }].
 
-const PICTURE = /^https:\/\/media\.d3\.nhle\.com\/image\/private\/\{formatInstructions\}\/[\w\/-]{1,80}$/
 // "PIT@CAR: " or "PIT at CAR | ", as the ones named by a machine start.
 const MACHINE = /^[A-Z]{3}(@| at )[A-Z]{3}(:| \|) */
 
@@ -24,7 +23,7 @@ function read(raw) {
   return {
     id, title, game: tag ? tag.slice(7) : "", at: Clean.time(raw.contentDate),
     seconds: hours * 3600 + minutes * 60 + seconds,
-    picture: Clean.matching(raw.thumbnail?.templateUrl, PICTURE).replace("{formatInstructions}", "t_ratio16_9-size20")
+    picture: Clean.thumbnail(raw)
   }
 }
 

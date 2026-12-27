@@ -91,11 +91,8 @@ SettingsPage {
             border.width: on ? Math.max(2, Style.space(2)) : 0
             opacity: on || pick.containsMouse ? 1 : 0.6
             Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
-            MouseArea {
+            ClickArea {
               id: pick
-              anchors.fill: parent
-              hoverEnabled: true
-              cursorShape: Qt.PointingHandCursor
               onClicked: root.changed(Settings.wear(root.config, wardrobe.abbrev, choice.modelData))
             }
           }
@@ -133,11 +130,8 @@ SettingsPage {
       kitFor: root.feed.kit
       border.color: Commons.Color.accent
       border.width: wardrobeButton.containsMouse ? 1 : 0
-      MouseArea {
+      ClickArea {
         id: wardrobeButton
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
         onClicked: root.dressing = root.dressing === row.abbrev ? "" : row.abbrev
       }
     }
@@ -198,11 +192,8 @@ SettingsPage {
           border.color: Commons.Color.accent
           border.width: on ? Math.max(2, Style.space(2)) : 0
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
-          MouseArea {
+          ClickArea {
             id: mouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
             onClicked: root.changed(Settings.toggleTeam(root.config, badge.abbrev))
           }
         }

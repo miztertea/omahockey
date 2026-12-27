@@ -142,12 +142,11 @@ function stats(raw) {
 }
 
 // The meetings already played this season, but for this one:
-// [{ day, away, home, awayScore, homeScore }].
+// [{ away, home, awayScore, homeScore }].
 function series(raw, id) {
   return Clean.list(raw, 10)
     .filter(g => g && Clean.id(g.id) !== id && /^(OFF|FINAL)$/.test(g.gameState))
     .map(g => ({
-      day: Clean.day(g.gameDate),
       away: Clean.abbrev(g.awayTeam?.abbrev), home: Clean.abbrev(g.homeTeam?.abbrev),
       awayScore: Clean.integer(g.awayTeam?.score, 99), homeScore: Clean.integer(g.homeTeam?.score, 99)
     }))

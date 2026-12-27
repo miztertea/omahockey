@@ -41,13 +41,7 @@ Row {
           color: half.on || mouse.containsMouse ? half.modelData.textColor : "#BDBDBD"
         }
       }
-      MouseArea {
-        id: mouse
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        onClicked: pick.picked(half.modelData.side)
-      }
+      ClickArea { id: mouse; onClicked: pick.picked(half.modelData.side) }
     }
   }
 }

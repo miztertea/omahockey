@@ -122,12 +122,5 @@ Column {
     away: page.series
     home: page.channels ? page.strings.t("preview.tv").arg(page.channels) : ""
   }
-  BugText {
-    bug: page.bug
-    visible: !page.details
-    text: page.strings.t("panel.loading")
-    size: 20
-    bold: false
-    color: "#9A9A9A"
-  }
+  Notice { bug: page.bug; visible: !page.details }
 }

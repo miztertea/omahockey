@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
+import "../lib"
 import "../lib/Format.js" as Format
 import "../scorebug"
 import "controls"
@@ -66,13 +67,7 @@ Column {
           color: Commons.Color.popups.text
           opacity: ahead.containsMouse ? 0.08 : 0
         }
-        MouseArea {
-          id: ahead
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.picked(row.modelData.id)
-        }
+        ClickArea { id: ahead; onClicked: root.picked(row.modelData.id) }
         Row {
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(8)

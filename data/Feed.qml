@@ -383,6 +383,12 @@ Item {
     running: root.watching !== "" && root.config.autoRefresh
     onTriggered: root.fetchDetails()
   }
+  Timer {
+    // Somebody is waiting for what didn't come.
+    interval: root.beat; repeat: true
+    running: root.watching !== "" && !(root.details && root.videos)
+    onTriggered: if (root.details) root.fetchVideos(); else root.fetchDetails()
+  }
 
   function fetchDetails() {
     if (!watching || landingFetch.running || railFetch.running) return

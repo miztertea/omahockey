@@ -1,6 +1,5 @@
 import QtQuick
 import "../../lib/Format.js" as Format
-import "../parts"
 
 // The two teams' numbers: the score, who's leading the way, the goalies, and
 // everything else side by side.
@@ -52,12 +51,9 @@ Column {
       delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }
     }
   }
-  BugText {
+  Notice {
     bug: page.bug
     visible: !page.stats.length
     text: page.strings.t(page.bug.details ? "panel.noStats" : "panel.loading")
-    size: 20
-    bold: false
-    color: "#9A9A9A"
   }
 }

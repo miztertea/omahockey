@@ -16,6 +16,9 @@ Image {
 
   source: bug.album?.saved[address] ?? ""
   asynchronous: true
+  // No larger in memory than it's drawn, in steps so that resizing the scorebug
+  // doesn't load it over and over.
+  sourceSize.height: Math.ceil(height * 1.5 * Screen.devicePixelRatio / 64) * 64
   mipmap: true
 
   // Until it's there, in case the network wasn't.

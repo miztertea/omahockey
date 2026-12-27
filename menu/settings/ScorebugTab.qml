@@ -3,6 +3,7 @@ import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../../lib"
 import "../../lib/Demo.js" as Demo
 import "../../lib/Settings.js" as Settings
 import "../../scorebug"
@@ -102,13 +103,7 @@ SettingsPage {
       game: root.sample
       clockSeconds: root.sample.seconds
     }
-    MouseArea {
-      id: mouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: root.changed({ style: tile.modelData })
-    }
+    ClickArea { id: mouse; onClicked: root.changed({ style: tile.modelData }) }
   }
 
   component ScaleSlider: Item {

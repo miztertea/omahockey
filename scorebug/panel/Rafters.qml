@@ -7,7 +7,7 @@ Flow {
 
   required property var bug
   required property TeamSide team
-  required property var numbers         // [{ number, who, years }]
+  required property var numbers         // [{ number, who }]
   readonly property int perRow: 6
 
   width: parent?.width ?? 0

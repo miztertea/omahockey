@@ -18,11 +18,5 @@ Rectangle {
   Behavior on color { ColorAnimation { duration: Style.duration(120) } }
   Behavior on scale { EaseOut { ms: 100 } }
 
-  MouseArea {
-    id: mouse
-    anchors.fill: parent
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: tile.clicked()
-  }
+  ClickArea { id: mouse; onClicked: tile.clicked() }
 }

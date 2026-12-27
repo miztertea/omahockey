@@ -17,10 +17,9 @@ Grid {
     delegate: PlayerCard {
       required property var modelData
       bug: cards.bug
+      line: modelData
       width: Math.floor((cards.width - (cards.columns - 1) * cards.spacing) / cards.columns)
       height: cards.bug.px(cards.small ? 66 : 76)
-      player: modelData.player; team: modelData.team; photo: modelData.photo
-      over: modelData.over; who: modelData.who; under: modelData.under ?? ""
     }
   }
 }

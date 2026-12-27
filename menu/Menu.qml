@@ -69,12 +69,19 @@ KeyboardPanel {
       TabButtons { id: viewButtons; names: menu.views }
       TabButtons { anchors.right: parent.right; names: ["settings"] }
     }
-    SubTabs {
+    // The settings' own pages.
+    Item {
       id: subTabs
       visible: menu.inSettings
-      options: menu.named(menu.settings)
-      value: menu.page
-      onPicked: name => menu.goTo(name)
+      width: parent.width; height: words.height
+      Divider { anchors.bottom: parent.bottom }
+      Segments {
+        id: words
+        line: true
+        options: menu.named(menu.settings)
+        value: menu.page
+        onPicked: name => menu.goTo(name)
+      }
     }
 
     // Scrolls on a screen too short for it.

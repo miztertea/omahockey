@@ -181,11 +181,8 @@ SettingsPage {
             color: Util.alpha(Commons.Color.popups.text, mouse.containsMouse ? 0.6 : 0.25)
             Behavior on width { EaseOut { ms: 120 } }
           }
-          MouseArea {
+          ClickArea {
             id: mouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
             onContainsMouseChanged: places.hovered = containsMouse ? slot.index : -1
             onClicked: {
               if (slot.modelData === places.target) return

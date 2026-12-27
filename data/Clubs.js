@@ -5,8 +5,6 @@
 // All about a team: { roster, tracked, news, retired }, from roster/<team>,
 // club-stats/<team>, edge/team-detail/<id>, its stories, and the record book.
 
-const PICTURE = /^https:\/\/media\.d3\.nhle\.com\/image\/private\/\{formatInstructions\}\/[\w\/-]{1,80}$/
-
 function parse(roster, stats, edge, stories, franchise) {
   const players = Lineups.readRoster(roster)
   if (!players.length) return null
@@ -60,7 +58,7 @@ function story(raw) {
   return {
     title, link: "https://www.nhl.com/news/" + slug, at: Clean.time(raw.contentDate),
     summary: Clean.text(String(raw.summary || "").replace(/\s+/g, " "), 400),
-    picture: Clean.matching(raw.thumbnail?.templateUrl, PICTURE).replace("{formatInstructions}", "t_ratio16_9-size20")
+    picture: Clean.thumbnail(raw)
   }
 }
 
@@ -74,10 +72,10 @@ function decoded(html) {
 }
 
 // "<li>10 &ndash;&nbsp;Ron Francis (1981-91, 1998-04)</li>", and after another
-// heading some that are only honored: [{ number, who, years }].
+// heading some that are only honored: [{ number, who }].
 function retired(html) {
   const list = String(html || "").slice(0, 20000).split("</ul>")[0]
   return (list.match(/<li>[\s\S]*?<\/li>/g) || []).slice(0, 40)
-    .map(item => /^\s*(\d{1,2})\s*[–-]\s*([^(]+?)\s*(?:\(([^)]*)\).*)?$/.exec(decoded(item))).filter(Boolean)
-    .map(([, number, who, years]) => ({ number, who: Clean.text(who, 80), years: Clean.text(years, 40) }))
+    .map(item => /^\s*(\d{1,2})\s*[–-]\s*([^(]+?)\s*(?:\(.*)?$/.exec(decoded(item))).filter(Boolean)
+    .map(([, number, who]) => ({ number, who: Clean.text(who, 80) }))
 }

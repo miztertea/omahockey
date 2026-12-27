@@ -115,14 +115,7 @@ Column {
       }
     }
   }
-  BugText {
-    bug: page.bug
-    visible: !page.player
-    text: page.strings.t("panel.loading")
-    size: 20
-    bold: false
-    color: "#9A9A9A"
-  }
+  Notice { bug: page.bug; visible: !page.player }
 
   component Note: Plate { bug: page.bug; width: page.width; visible: text !== "" }
 

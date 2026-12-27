@@ -183,13 +183,7 @@ DropPanel {
     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
     size: 25
     color: idle
-    MouseArea {
-      id: mouse
-      anchors.fill: parent
-      hoverEnabled: true
-      cursorShape: Qt.PointingHandCursor
-      onClicked: button.clicked()
-    }
+    ClickArea { id: mouse; onClicked: button.clicked() }
     Rectangle {
       visible: mouse.containsMouse
       anchors { top: parent.bottom; right: parent.right }

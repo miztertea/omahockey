@@ -73,13 +73,7 @@ Item {
           muted: cell.option.value !== segments.value && !mouse.containsMouse
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
         }
-        MouseArea {
-          id: mouse
-          anchors.fill: parent
-          hoverEnabled: true
-          cursorShape: Qt.PointingHandCursor
-          onClicked: segments.pick(cell.option.value)
-        }
+        ClickArea { id: mouse; onClicked: segments.pick(cell.option.value) }
       }
     }
   }

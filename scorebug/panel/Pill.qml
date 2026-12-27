@@ -1,4 +1,5 @@
 import QtQuick
+import "../../lib"
 import "../parts"
 
 // A button on the panel.
@@ -23,11 +24,5 @@ Rectangle {
     size: 19
     color: pill.on ? "#FFFFFF" : "#9A9A9A"
   }
-  MouseArea {
-    id: mouse
-    anchors.fill: parent
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: pill.clicked()
-  }
+  ClickArea { id: mouse; onClicked: pill.clicked() }
 }

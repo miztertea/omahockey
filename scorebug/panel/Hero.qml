@@ -84,12 +84,5 @@ Item {
     Line { text: hero.under; size: 19; bold: false; opacity: 0.9 }
   }
   Rectangle { anchors.fill: parent; radius: hero.bug.px(6); color: "#FFFFFF"; opacity: mouse.containsMouse ? 0.08 : 0 }
-  MouseArea {
-    id: mouse
-    anchors.fill: parent
-    visible: hero.clickable
-    hoverEnabled: true
-    cursorShape: Qt.PointingHandCursor
-    onClicked: hero.clicked()
-  }
+  ClickArea { id: mouse; visible: hero.clickable; onClicked: hero.clicked() }
 }
