@@ -19,6 +19,7 @@ Item {
   required property var games           // see Springs.js
   required property var sides           // see Bracket.after, with their kits
   required property var dayOf           // a game's day, in words
+  required property var timeOf          // and a goal's time
   required property var overtime        // " 2OT", from how many
   property bool whole: false            // there's a panel for its games
   property color accent: Commons.Color.accent
@@ -199,10 +200,7 @@ Item {
           id: when
           unit: card.unit
           anchors { right: now.left; rightMargin: card.px(12); verticalCenter: parent.verticalCenter }
-          readonly property int extra: goal.modelData.period - 3
-          readonly property string period: extra > 0 ? card.overtime(extra).trim()
-            : card.strings.t("period." + Math.max(1, goal.modelData.period))
-          text: period + " " + goal.modelData.time
+          text: card.timeOf(goal.modelData)
           size: 11
           muted: true
         }

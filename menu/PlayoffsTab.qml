@@ -130,6 +130,10 @@ Item {
   function overtime(count) {
     return !count ? "" : count === 1 ? " " + strings.t("period.ot") : " " + strings.t("period.otN").arg(count)
   }
+  // When a goal was: "1st 12:23", "2OT 04:06".
+  function timeOf({ period, time }) {
+    return (period > 3 ? overtime(period - 3).trim() : strings.t("period." + Math.max(1, period))) + " " + time
+  }
   readonly property string caption: {
     if (!latest) return strings.t("playoffs.start")
     const { letter, round, number, game } = latest, [first, second] = teamsOf(letter)
@@ -156,11 +160,7 @@ Item {
       all.push({ label: strings.t("playoffs." + label), name, photo, kit: kitOf(team), detail })
     if (mvp) add("mvp", mvp, mvp.name === scorer?.name ? points(scorer.points) : mvp.team)
     else if (scorer) add("scorer", scorer, points(scorer.points))
-    if (clincher) {
-      const { period, time } = clincher
-      add("winner", clincher, period > 3 ? strings.t("playoffs.inOvertime").arg(time)
-        : strings.t("playoffs.inPeriod").arg(time).arg(period))
-    }
+    if (clincher) add("winner", clincher, timeOf(clincher))
     return all
   }
   function points(n) { return strings.tn("playoffs.points", n).arg(Commons.I18n.formatNumber(n)) }
@@ -350,7 +350,7 @@ Item {
     // From before, the league has little more than the goals.
     whole: root.year > 2010
     accent: root.accent
-    dayOf: root.dayOf; overtime: root.overtime
+    dayOf: root.dayOf; timeOf: root.timeOf; overtime: root.overtime
     onClosed: root.looking = ""
     onOpened: id => root.opened(id)
   }
