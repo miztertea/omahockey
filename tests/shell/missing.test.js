@@ -2,7 +2,7 @@
 // end up in the browser.
 const { describe, test } = require("node:test"), assert = require("node:assert/strict")
 const { execFileSync } = require("node:child_process"), fs = require("node:fs"), path = require("node:path")
-const { run, scratch } = require("../quickshell"), { root } = require("../load")
+const { run, scratch, atOnce } = require("../quickshell"), { root } = require("../load")
 
 // A PATH with only these on it, and a browser that only writes down what it's
 // asked to open.
@@ -56,7 +56,7 @@ async function troubles(qml, { env }, expected = /^$/) {
   return said
 }
 
-describe("without the players", { concurrency: true, timeout: 20000 }, () => {
+describe("without the players", { concurrency: atOnce, timeout: 20000 }, () => {
   test("a clip opens in the browser without yt-dlp", async () => {
     const bare = computer("no-yt-dlp")
     assert.deepEqual(await troubles(clipIn(root), bare), ["elsewhere"])

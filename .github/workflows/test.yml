@@ -11,8 +11,18 @@ concurrency:
   cancel-in-progress: true
 jobs:
   # The plugin itself, in the Quickshell and with the modules it runs with on Omarchy.
+  # The tests of the shell go by the clock, so each lot has a computer to itself.
   test:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Lint and unit, run: "sh tests/lint.sh && node --test tests/unit/*.test.js" }
+          - { name: Feed, run: node --test tests/shell/feed.test.js }
+          - { name: Director, run: node --test tests/shell/director.test.js }
+          - { name: Players and recorder, run: node --test tests/shell/missing.test.js tests/shell/record.test.js }
     timeout-minutes: 15
     container: archlinux:latest
     env:
@@ -27,6 +37,6 @@ jobs:
           echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' >/etc/pacman.d/mirrorlist
           pacman -Syyuu --noconfirm --needed git jq nodejs quickshell qt6-declarative qt6-multimedia qt6-svg ttf-dejavu which
           pacman -Sdd --noconfirm omarchy
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: bash /usr/share/omarchy/bin/omarchy-plugin-validate .
-      - run: sh tests/all.sh
+      - run: ${{ matrix.run }}

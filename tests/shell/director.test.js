@@ -1,6 +1,6 @@
 // The real Director.qml on top of the real Feed.qml: what comes up, and when.
 const { describe, test } = require("node:test"), assert = require("node:assert/strict")
-const { run, feedOptions } = require("../quickshell")
+const { run, feedOptions, atOnce } = require("../quickshell")
 const { IDS, openLeague } = require("./league")
 
 // Everything the director did in one pretend evening, by name. putAway hides
@@ -35,7 +35,7 @@ async function evening(cache, { settings, putAway = false } = {}) {
   return { notice: [], ...said, end: said.end[0] }
 }
 
-describe("the director", { concurrency: true, timeout: 30000 }, () => {
+describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
   test("up from puck drop to the horn, then on to the other game", async () => {
     const { shown, goal, atGoal, alert, win, atWin, end } = await evening("watching")
     assert.deepEqual(shown, [true], "comes up once and stays")

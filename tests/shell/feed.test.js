@@ -2,7 +2,7 @@
 const { describe, test } = require("node:test"), assert = require("node:assert/strict")
 const { execFileSync } = require("node:child_process"), fs = require("node:fs"), path = require("node:path")
 const http = require("node:http")
-const { run, feedOptions, scratch } = require("../quickshell")
+const { run, feedOptions, scratch, atOnce } = require("../quickshell")
 const { IDS, day, car, game, listen, openLeague } = require("./league")
 
 // Everything a Feed said in that time, by name.
@@ -33,7 +33,7 @@ async function watch(base, ms, options) {
   return { goal: [], copy: [], ...said, start: said.start[0], end: said.end[0] }
 }
 
-describe("the feed", { concurrency: true, timeout: 30000 }, () => {
+describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
   test("follows an evening, and has it at once the next time, offline", async () => {
     const league = await openLeague(), cache = "cache dir"
     const playoffs = {

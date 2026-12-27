@@ -9,6 +9,10 @@ const omarchyShell = path.join(process.env.OMARCHY_PATH || "/usr/share/omarchy",
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "omahockey-"))
 process.on("exit", () => fs.rmSync(scratch, { recursive: true, force: true }))
 
+// How many to run side by side: they go by the clock, so nobody may be short of time.
+const atOnce = Math.ceil(os.availableParallelism() / 2)
+process.setMaxListeners(0)
+
 // For a Feed: ask this server in place of the NHL, and keep the cache apart.
 // prefix is "feed." for a Service, which has one inside.
 function feedOptions(base, { cache = "cache", beat = 10000, settings = {}, prefix = "" }) {
@@ -67,4 +71,4 @@ ShellRoot {
   }
 }
 
-module.exports = { run, feedOptions, scratch }
+module.exports = { run, feedOptions, scratch, atOnce }
