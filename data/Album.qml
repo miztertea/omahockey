@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import "../lib/Paths.js" as Paths
 
 // The league's pictures, from a copy on disk: see pictures.sh. Whoever shows one
 // asks for it, and finds it in saved once it's there.
@@ -41,7 +42,7 @@ Item {
   function next() {
     if (fetch.running || !waiting.length) return
     fetch.batch = waiting.splice(0, 40)
-    const script = Qt.resolvedUrl("pictures.sh").toString().replace("file://", "")
+    const script = Paths.of(Qt.resolvedUrl("pictures.sh"))
     fetch.run(["sh", script, cacheDir, protocols]
       .concat(...fetch.batch.map(address => [nameOf(address), address])))
   }

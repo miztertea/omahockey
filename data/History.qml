@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Io
+import "../lib/Paths.js" as Paths
 import "Springs.js" as Springs
 import "Teams.js" as Teams
 
@@ -8,8 +9,8 @@ import "Teams.js" as Teams
 Item {
   id: history
 
-  property string api: "https://api-web.nhle.com/v1/"
-  property string recordsApi: "https://records.nhl.com/site/api/"
+  required property string api
+  required property string recordsApi
   property alias protocols: since.protocols
   required property int current         // this season's year
   required property bool begun          // and whether its playoffs have
@@ -25,11 +26,11 @@ Item {
     })
     return all
   }
-  function spring(year) { return since.found[year]?.value ?? Springs.unpack(file, year) }
+  function spring(year) { return Springs.unpack(file, year) ?? since.found[year]?.value ?? null }
 
   FileView {
     id: springsFile
-    path: Qt.resolvedUrl("springs.json").toString().replace("file://", "")
+    path: Paths.of(Qt.resolvedUrl("springs.json"))
     blockLoading: true
   }
 
@@ -45,7 +46,11 @@ Item {
       history.recordsApi + "award-details?cayenneExp=trophyId=7%20and%20seasonId=" + season,
       history.api + "skater-stats-leaders/" + season + "/3?categories=points&limit=1"
     ].concat("abcdefghijklmno".split("").map(letter => schedule + letter))
-    read: (bracket, awards, leaders, ...schedules) =>
-      Springs.parse(Number(topic), Teams.colors, bracket, schedules, { awards, leaders })
+    // Who scored the winner comes with the file, as it takes the last game's own page.
+    // A series that's won has games. Without, that page didn't come: again in a minute.
+    read: (bracket, awards, leaders, ...schedules) => {
+      const spring = Springs.parse(Number(topic), Teams.colors, bracket, schedules, { awards, leaders })
+      return spring?.series.some(({ won, games }) => won >= 0 && !games.length) ? null : spring
+    }
   }
 }

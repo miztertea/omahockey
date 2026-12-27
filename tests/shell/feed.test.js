@@ -1,6 +1,7 @@
 // The real Feed.qml in a Quickshell of its own, against a pretend NHL.
 const { describe, test } = require("node:test"), assert = require("node:assert/strict")
 const { execFileSync } = require("node:child_process"), fs = require("node:fs"), path = require("node:path")
+const http = require("node:http")
 const { run, feedOptions, scratch } = require("../quickshell")
 const { IDS, day, car, game, listen, openLeague } = require("./league")
 
@@ -327,5 +328,46 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     const [none, again] = seen("logos")
     assert.ok(none === 0 && again > 30, `${none} logos, then ${again}`)
     assert.deepEqual(fs.readdirSync(dir).sort(), ["league.json", "logos", "notes.txt"])
+  })
+
+  test("a page closed before its answer came is right when it's opened again", async () => {
+    const said = []
+    const server = http.createServer((request, response) => setTimeout(() => response.end(request.url), 600))
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
+    const shell = run(`
+    Lookup {
+      id: page
+      topic: "a"
+      protocols: "=http"
+      pages: ["http://127.0.0.1:${server.address().port}/" + topic]
+      read: text => text + " for " + topic
+      onValueChanged: root.say("value", value)
+    }
+    Timer { interval: 200; running: true; onTriggered: page.topic = "" }
+    Timer { interval: 1200; running: true; onTriggered: page.topic = "a" }
+    Timer { interval: 1400; running: true; onTriggered: page.topic = "b" }
+    Timer { interval: 4000; running: true; onTriggered: Qt.quit() }`,
+    { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    server.close()
+    assert.deepEqual(said.filter(Boolean), ["/b for b"])
+  })
+
+  test("logos of other years: one without a name is nothing, and one that failed can be tried again", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { cache: "old logos" })}
+      onSavedLogosChanged: root.say("read", 0)
+    }
+    function want() { feed.wantLogos(["", "nhl/BOS_19991999"]) }
+    Timer { interval: 1000; running: true; onTriggered: { root.say("start", 0); root.want() } }
+    Timer { interval: 2500; running: true; onTriggered: root.want() }
+    Timer { interval: 4000; running: true; onTriggered: Qt.quit() }`,
+    { onSaid: name => said.push(name) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said.slice(said.indexOf("start") + 1), ["read", "read"])
   })
 })

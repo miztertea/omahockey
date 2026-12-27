@@ -30,7 +30,9 @@ Item {
   readonly property color ink: Commons.Color.popups.text
   property int at: 0
   readonly property var game: games[at] ?? null
-  onGamesChanged: at = Math.max(0, games.length - 1)
+  // On the last one when it opens, and staying put as more are played.
+  readonly property string opener: games[0]?.id ?? ""
+  onOpenerChanged: at = Math.max(0, games.length - 1)
 
   Lookup {
     id: goals
@@ -98,7 +100,6 @@ Item {
       x: teams.x; y: teams.y + teams.height + card.px(12)
       width: card.px(330)
       spacing: card.px(4)
-      // As many as nine, in 1919's days.
       readonly property real rowH: Math.min(card.px(46), (sheet.height - y - card.px(12)) / card.games.length - spacing)
       Repeater {
         model: card.games
@@ -158,7 +159,7 @@ Item {
       boundsBehavior: Flickable.StopAtBounds
       spacing: card.px(4)
       model: goals.value ?? []
-      ScrollBar.vertical: ScrollMark { thickness: card.px(4) }
+      ScrollBar.vertical: ScrollMark { thickness: card.px(4); color: Util.alpha(card.ink, 0.35) }
       delegate: Item {
         id: goal
         required property var modelData
@@ -225,7 +226,7 @@ Item {
     }
     TextButton {
       id: more
-      visible: card.whole
+      visible: card.whole && card.game !== null
       anchors { right: parent.right; rightMargin: teams.x; bottom: parent.bottom; bottomMargin: card.px(12) }
       text: card.strings.t("playoffs.everything")
       onClicked: card.opened(card.game.id)

@@ -8,8 +8,6 @@ import QtQuick
 // look would be a little later than the last, all game long. The lean is partly
 // random, so that everybody's don't arrive at the same instant.
 Timer {
-  id: timer
-
   // The pace of things in ms: 10 seconds, but for the tests.
   required property int beat
   // When to look again if the league doesn't say.

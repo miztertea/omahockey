@@ -1,93 +1,106 @@
 <p align="center"><img src="docs/logo.png" alt="OmaHockey" width="720"></p>
 
 <p align="center"><b>The game, on top of whatever you're doing.</b><br>
-A live broadcast scorebug for your NHL teams, made for <a href="https://omarchy.org">Omarchy</a>.</p>
+A live, broadcast-style NHL scorebug for <a href="https://omarchy.org">Omarchy</a>, and everything that goes with it.</p>
+
+<p align="center">
+<a href="https://github.com/miztertea/omahockey/actions/workflows/test.yml"><img src="https://github.com/miztertea/omahockey/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+<a href="https://omarchy.org"><img src="https://img.shields.io/badge/Omarchy-4.6-7aa2f7" alt="For Omarchy 4.6"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-9ece6a" alt="MIT license"></a>
+</p>
+
+<p align="center">
+<a href="#features">Features</a> ·
+<a href="#install">Install</a> ·
+<a href="#controls">Controls</a> ·
+<a href="#settings">Settings</a> ·
+<a href="#privacy-and-network">Privacy</a> ·
+<a href="#questions">Questions</a> ·
+<a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
 <p align="center"><img src="preview.gif" alt="Carolina scores on the power play, Toronto pulls its goalie, and the Canes win" width="960"></p>
 
-You can't always watch, but you can always know. OmaHockey floats a scorebug over
-your desktop like the one on TV: it comes up at puck drop, celebrates when your
-team scores, and stays out of the way of everything under it.
+It comes up at puck drop, celebrates when your team scores, and leaves when the game
+is over. No account, no ads, no tracking, and no browser.
 
-## What you get
+## Features
 
-**A scorebug that knows hockey.** Score, period, clock and shots, updated as fast
-as the league publishes them. Tabs slide out for power plays, delayed penalties
-and pulled goalies. Shootouts go attempt by attempt.
+| | |
+|---|---|
+| **Live scorebug** | Score, clock, period, shots, power plays, pulled goalies and shootouts, in six designs |
+| **Game panel** | Goals, penalties, a shot map, stats, lineups, player and team pages, recaps |
+| **Video and radio** | The league's clips and your team's own radio broadcast, without a browser |
+| **Calendar** | The whole season, for your teams, a division or any one team |
+| **Standings** | All four divisions on one page |
+| **Playoffs** | This season's bracket, and every one since 1918, game by game |
+| **Notifications** | Puck drop, goals, overtime and the final score, each on its own switch |
+| **Bar** | The score or your next game, on any side of the screen |
+| **Hotkeys** | For the scorebug, the panel, the radio and more, set in the menu |
+| **Throwbacks** | Logos and colors of the '70s, '80s, '90s and 2000s |
+| **Your theme** | The menu takes its colors, font and text size from Omarchy |
 
-**The whole story, one click away.** Click the scorebug and it opens up. Before
-the game: the matchup with its goalies, the players on a roll, who's a goal or two
-from a milestone, both teams' last ten, every meeting ever, and where to watch.
-During it: every goal and penalty, a map of the shots, who's leading the way, and
-the numbers. After it: the three stars and the highlights. Click a goal to see who
-set it up, and to watch it. Drag it to a corner and pin it to keep the stats up
-all night.
+### Click the scorebug for the whole story
 
-**Everybody on the ice.** Projected lineups line by line on game day. Click any
-player for their season, career, last five games, and how their top speed and
-hardest shot compare with the league's. Click a team for its leaders, news,
-roster, and the numbers hanging in its rafters. And when one of yours scores
-their 200th, the scorebug says so.
+<p align="center"><img src="docs/panel.webp" alt="The panel under the scorebug: goals, the shot map, stats, a team, a player and videos" width="640"></p>
 
-![A player's page, a team's, and the projected lineups](docs/pages.png)
+| Before the game | During it | After it |
+|---|---|---|
+| Goalies and projected lineups | Every goal and penalty | The three stars |
+| Who's hot, who's hurt, who's near a milestone | Shots and hits on the rink, by period | The recap and highlights |
+| Last ten, head to head, where to watch | Team stats, and who leads the way | Every goal, with its clip |
 
-**Video and radio, no browser needed.** Every goal, big save and recap the league
-puts up plays right in the panel, or over the whole screen. Can't watch? Click the headphones for your
-team's own radio broadcast, or switch to the other one. Green waves around the puck
-in the bar show that it's on.
+Click any player or team in it for a page of their own. Drag the panel anywhere and pin
+it to keep it up.
 
-![The preview of a game, and its numbers, shot map and videos](docs/panel.png)
+![A preview, projected lineups, a goal, a player's page and the shot map](docs/pages.png)
 
-**Six designs.** Barn Burner, Top Shelf, Face-Off, Fresh Sheet, Five-Hole and Bar
-Down. Drag it anywhere along the top or bottom of the screen, at any size.
+### Relive any playoffs since 1918
 
-![The six designs, on a power play](docs/designs.png)
+<p align="center"><img src="docs/playoffs.webp" alt="Picking 2006, dragging through its playoffs until the Canes win the Cup, then 1980 and the Islanders" width="900"></p>
 
-**Throwbacks.** Put the league back in its '70s, '80s, '90s or 2000s logos and
-colors, from the NHL's own collection. The Canes are the Whalers again.
+Pick a champion along the top, and press play or drag along the bottom. Click a series
+for its games and who scored. This season's bracket shows where things stand today.
+
+### See the whole season
+
+<p align="center"><img src="docs/calendar.webp" alt="The calendar changing from the Canes' and Bruins' games to the Blackhawks', the Golden Knights' and the Canes'" width="900"></p>
+
+Click a logo for that team's season. Click a bell to follow any one game, whoever plays.
+
+<table>
+<tr>
+<td width="50%" valign="top"><b>My Schedule</b><br>What's next and where to watch it, tonight's scores, and your latest results</td>
+<td width="50%" valign="top"><b>Standings</b><br>Points, goal difference, the last ten and the streak</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/schedule.png" alt="My Schedule"></td>
+<td valign="top"><img src="docs/standings.png" alt="The standings"></td>
+</tr>
+</table>
+
+### Make it yours
+
+Six designs, any size, along the top or bottom of the screen:
+
+![Barn Burner, Top Shelf, Face-Off, Fresh Sheet, Five-Hole and Bar Down, on a power play](docs/designs.png)
+
+And in the '80s, when the Canes were the Whalers:
 
 ![The same game in '80s logos, with Carolina as the Hartford Whalers](docs/throwbacks.png)
 
-**All of your teams.** Follow as many as you like, in order. When several play at
-once, the top one gets the scorebug, and the rest are a click away as mini
-scorebugs. A whole division, or the whole league, is one click too.
-
-**And any other game.** Ring the bell of any game on the schedule or in the calendar
-and it's treated like a favorite's: it comes up at puck drop, sends its
-notifications, and is gone when it's over. Switch off the bell of one of your own
-teams' games and that one stays quiet.
-
-**The whole season on one page.** The calendar paints each day in the colors of
-who plays, with the opponent and the time, or how it went, and frames the next one in
-gold. See your own games,
-everybody's, a division's, or click any of the 32 logos for that team's season, and the
-whole page puts on its colors. Every
-other night says how many games there are, and a click lists them.
-
-![The calendar, with the games of the Canes and the Bruins](docs/calendar.png)
-
-**The road to the Cup.** The playoff bracket as it would be if the season ended
-today, with a lock on the teams that have clinched. Come spring it's the real one,
-game by game, and through the summer it belongs to whoever won.
-
-And so does every other spring since 1918. Pick a year from the champions along the
-top, and the whole page puts on their colors. Press play along the bottom to see it
-unfold, or drag to any night of it. Click a series for its games and who scored.
-
-![The playoff bracket, with the Canes winning the Cup](docs/playoffs.png)
-
-**The standings.** Every division at a glance: points, goal difference, the last
-ten and the streak, with your teams picked out.
-
-![The standings, with the Canes on top of the Metropolitan](docs/standings.png)
-
-**The rest of your day.** The score or your next game sits in the bar, with the
-schedule a right click away. You pick what shows and when: the whole game, only
-the big moments, or nothing until you ask. Notifications are there if you want
-them.
-
-**Nothing else.** No account, no ads, no tracking. It's free, and it takes its
-menu's colors and text size from your Omarchy theme.
+<table>
+<tr>
+<td width="33%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
+<td width="33%" valign="top"><b>Bar</b><br>The icon, and what's beside it</td>
+<td width="33%" valign="top"><b>Hotkeys</b><br>Click one, press the keys</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
+<td valign="top"><img src="docs/bar.png" alt="Settings: Bar"></td>
+<td valign="top"><img src="docs/hotkeys.png" alt="Settings: Hotkeys"></td>
+</tr>
+</table>
 
 ## Install
 
@@ -95,117 +108,76 @@ menu's colors and text size from your Omarchy theme.
 omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 ```
 
-It asks where on the bar to go; Enter puts it beside the clock. Then click **Pick
-your teams** in the bar. Put them in order, turn on the bell for those that may pop
-up on screen, and turn on notifications if you want them. **Send a test** shows you one:
+Then click **Pick your teams** in the bar:
 
-<p align="center"><img src="docs/teams.gif" alt="Opening the menu from the bar, picking three teams, moving one up, turning on another's bell, and turning on notifications" width="640"></p>
+<p align="center"><img src="docs/teams.webp" alt="Opening the menu from the bar, picking three teams, moving one up, ringing its bell, and looking at the scorebug's settings" width="560"></p>
 
-No game on? Under Settings, Scorebug, **Play a game** shows you the end of a close
-one, and **Open the panel** all there is to see about it.
+The highest team gets the scorebug when several play at once. A bell means it may pop up
+and notify you.
 
-There's nothing else to install: it needs only what Omarchy comes with. If you've
-removed `yt-dlp` or `ffmpeg`, videos and radio open in your browser instead.
+**No game on?** Settings, Scorebug, **Play a game** shows you the end of a close one.
 
-It adds about 10 MB to the shell's memory, and a video some 230 MB while it's
-open. About 80 MB of that, the system's video player, stays until the shell restarts.
-
-### Update
-
-```bash
-omarchy plugin update miztertea.omahockey
-omarchy restart shell
-```
-
-The new version starts with the shell, so don't skip the second line. Your teams
-and settings stay as they are.
-
-### Move to another computer
-
-Your teams and settings are in `~/.config/omarchy/shell.json`, along with the rest of
-your bar. Copy that file over, or keep it with your dotfiles, then on the new computer:
-
-```bash
-omarchy plugin add https://github.com/miztertea/omahockey.git --enable --yes
-omarchy restart shell
-```
-
-It finds its settings and its place on the bar there. Copying all of
-`~/.config/omarchy` brings the plugin itself too.
-
-### Remove
-
-```bash
-omarchy plugin remove miztertea.omahockey
-rm -r ~/.cache/omarchy/miztertea.omahockey
-```
-
-The second line is for the logos and pictures it saved. Removing it, or only
-disabling it, takes it off the bar, and Omarchy forgets its settings with that. To
-have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
-
-## Use
+### Requirements
 
 | | |
 |---|---|
-| Left click the puck | Show or hide the scorebug |
-| Right click the puck | The menu: schedule, standings, playoffs and settings |
-| Click the scorebug | All about the game: goals, shots, stats, the preview before it and the recap after |
-| Drag that panel by its top bar | Put it anywhere on the screen. Back near the scorebug, it snaps into place |
-| Click its pin | It stays when the scorebug goes, until you close it |
-| Click its headphones | Your team's radio broadcast, during a game. It goes on with the panel closed |
-| Click a player or a team there | All about them |
-| Click a goal | Who scored it, who set it up, and the clip once the league has it up |
-| Move the mouse over a video | Play and pause, skip along it, the volume, and fullscreen, where space, the arrow keys, M and Escape work too |
-| Click the button on its end | Your teams' other games. Click any of them to switch |
-| Click a game in the schedule | Anybody's: a finished one opens with its recap, one to come with its preview, and one that's on is followed until you put it away |
-| Right click a game there, or click its bell | Follow that one game, or keep it quiet. The bell on the game's panel does the same |
-| Click a logo in the calendar | That team's games only. Again for your own. The arrow keys move by day and week, Page Up and Page Down by month, and Home is today |
-| Click a year in the playoffs | That spring. The left and right arrows go a year back and on, Page Up and Page Down ten, Home is this season, up and down go game by game, and space plays it |
-| Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
+| Omarchy | Made and tested on 4.6 |
+| `curl` | Comes with Omarchy |
+| `yt-dlp`, `ffmpeg` | Come with Omarchy. Without them, videos and radio open in your browser |
 
-Everything else is in the menu. What there is to see is on the left, and the
-settings are on the right, on pages of their own. Each shows you what a change does
-as you make it:
+### Update, move and remove
 
-<table>
-<tr>
-<td width="50%" valign="top"><b>My Schedule</b><br>Your next game up top, what's coming and where to watch it, tonight's scores around the league, and your latest results</td>
-<td width="50%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when, on your own wallpaper</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/schedule.png" alt="Schedule"></td>
-<td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
-</tr>
-<tr>
-<td width="50%" valign="top"><b>Settings: Bar</b><br>What to show between games and during one, and where</td>
-<td width="50%" valign="top"><b>Settings: Hotkeys</b><br>For the scorebug, its panel, the radio and more</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/bar.png" alt="Settings: Bar"></td>
-<td valign="top"><img src="docs/hotkeys.png" alt="Settings: Hotkeys"></td>
-</tr>
-</table>
+| | |
+|---|---|
+| **Update** | `omarchy plugin update miztertea.omahockey`, then `omarchy restart shell`. Your settings stay |
+| **Move to another computer** | Copy `~/.config/omarchy/shell.json`, install it there, then `omarchy restart shell` |
+| **Remove** | `omarchy plugin remove miztertea.omahockey`, and `rm -r ~/.cache/omarchy/miztertea.omahockey` for the pictures it saved |
 
-For a hotkey, click its button under Settings, Hotkeys, and press the keys. If
-something else has them, it tells you what, and replaces it only if you say so.
-Your Hyprland config stays as it is: turn the hotkey off and the old one is back.
+Omarchy forgets a plugin's settings when you remove or disable it. To have them back
+later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 
-Under Settings, Bar picks the icon, what's beside it, and where on the bar it
-goes. It moves like any other widget too: drag it, or name a section (`left`,
-`centerBegin`, `center`, `centerEnd`, `tray` or `right`). On a bar down the side
-of the screen there's only the icon, and the rest is in its tooltip.
+## Controls
 
-```bash
-omarchy bar move miztertea.omahockey --section right
-```
+| In the bar | |
+|---|---|
+| Left click | Show or hide the scorebug |
+| Right click | Open the menu |
 
-## Details
+| Scorebug | |
+|---|---|
+| Click | Open or close the game panel |
+| Click the button on its end | Your teams' other games. Click one to switch |
+| Right click | Arrange it: drag to move, drag an end to resize, click when done |
 
-### Settings
+| Game panel | |
+|---|---|
+| Drag its top bar | Put it anywhere. Near the scorebug, it snaps back |
+| Pin | Keep it up after the scorebug goes |
+| Headphones | Your team's radio broadcast. It plays on with the panel closed |
+| Bell | Follow this one game, or keep it quiet |
+| Click a goal, a player or a team | All about it |
 
-All in the menu, under Settings. They're kept in the widget's entry
-in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
+| Menu | |
+|---|---|
+| Click a game | Its preview, its recap, or the live game |
+| Right click a game, or click its bell | Follow it, or keep it quiet |
+| Calendar keys | Arrows by day and week, Page Up and Page Down by month, Home for today |
+| Playoffs keys | Left and right by year, Page Up and Page Down by ten, up and down by game, Space to play, Home for this season |
+
+| Videos | |
+|---|---|
+| Fullscreen keys | Space to pause, arrows to skip and for the volume, M to mute, Escape to leave |
+
+**Hotkeys** are yours to pick under Settings. If something else has the keys, it says
+what, and only takes them over if you agree. Your Hyprland config isn't touched.
+
+## Settings
+
+It's all in the menu, and each setting shows what it does as you change it. For those who
+like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
+
+<details>
+<summary><b>Every setting</b></summary>
 
 | Key | Default | |
 |---|---|---|
@@ -242,10 +214,10 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `panelAt` | none | Where the panel about the game is, as shares of the screen: `{ "x": 0, "y": 0 }` is the top left. Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
-The menu takes its colors from your Omarchy theme; the scorebug keeps its
-broadcast look on every theme. Both follow `omarchy display text size`.
+</details>
 
-### Commands
+<details>
+<summary><b>Commands</b>, for scripts and your own key bindings</summary>
 
 `omarchy-shell omahockey <command>` takes:
 
@@ -261,100 +233,50 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
 
-## Your data and the network
+</details>
 
-Everything comes from the NHL's public web services (`api-web.nhle.com`, and
-logos from `assets.nhle.com`), fetched with `curl`. Nothing is fetched until you
-pick a team or a game, or open the schedule.
+## Privacy and network
 
-- The league schedule every 30 minutes, from two weeks back, and the standings every 6 hours.
-  The calendar gets the rest of a month when you open it, and a game you follow is looked
-  up by itself if it has moved.
-- While one of your games is on: that game, and one request for all your
-  others, each time the league publishes a new copy. It says when the next one
-  is due (every 20 seconds, last we looked), so there's no asking in between.
-  With the schedule open, that goes for the rest of the league's games too, and
-  for somebody else's game while you have it up.
-- Past playoffs come with the plugin. Only the logos, the pictures and the goals of
-  a game are asked for, as you look at them, and once a year's playoffs are on,
-  their schedule.
-- The playoff bracket along with the standings. Opening either tab brings both
-  up to date, and every 5 minutes while it's open.
-- More about a game while you have it open, once a minute during it and every 5
-  otherwise, with pictures of the players from `assets.nhle.com`.
-- With it, the list of its videos, or before it both teams' latest, from
-  `forge-dapi.d3.nhle.com`, and their
-  pictures from `media.d3.nhle.com`. A page that doesn't come is asked for again
-  after 10 seconds.
-- Before a game you have open: the lineups its writers expect, from
-  `forge-dapi.d3.nhle.com`, the rosters, and the two teams' record from
-  `records.nhl.com`. All about a player or a team when you open one. Each is good
-  for 10 minutes.
-- Who's close to a milestone, from `api.nhle.com`, every 3 hours but not during
-  your teams' games.
-- Radio while you listen, from the address the league gives for each team, played
-  by `ffmpeg`, which comes with Omarchy too.
-- A clip when you open it. `yt-dlp`, which comes with Omarchy, looks up the
-  league's video at its host, Brightcove, and it streams from there.
-- Logos once a month, and older ones when you pick them.
+Everything comes from the NHL's own public web services, over HTTPS. Nothing about you is
+sent anywhere, and nothing is fetched until you pick a team or open the menu.
 
-The schedule, standings, bracket, logos and pictures are cached in
-`~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login and a
-page you've seen opens at once. A picture is fetched once, and again after a week
-if it's still in use. Settings, General shows how much space it all takes, sets
-how much it may and for how long, opens the folder, and clears it.
+| What | From | When |
+|---|---|---|
+| Scores | `api-web.nhle.com` | During your games, each time the league publishes: about every 20 seconds |
+| Schedule | `api-web.nhle.com` | Every 30 minutes |
+| Standings and bracket | `api-web.nhle.com` | Every 6 hours, and every 5 minutes while you look at them |
+| Milestones | `api.nhle.com` | Every 3 hours, but not during your games |
+| A game, a player, a team | `api-web.nhle.com`, `records.nhl.com`, `forge-dapi.d3.nhle.com` | While you look at it |
+| Logos and photos | `assets.nhle.com`, `media.d3.nhle.com` | Once, then from your disk. Checked again after a week or a month |
+| Clips | The league's video host, Brightcove | When you play one |
+| Radio | The team's own stream | While you listen |
+| Past playoffs | They come with the plugin. Who scored is from `api-web.nhle.com` | When you open a series |
 
-## Development
+To stop all background updates, turn off **Update in the background** under Settings,
+General. That's also where you see how much space the saved pictures take, set a limit, and
+clear them. They're in `~/.cache/omarchy/miztertea.omahockey/`.
+
+## Questions
 
 | | |
 |---|---|
-| `Service.qml` | The long-lived half: ties the feed, the director and the scorebug together, and takes commands |
-| `BarWidget.qml` | The puck in the bar, and the menu's anchor |
-| `Notifier.qml` | Desktop notifications |
-| `Radio.qml` | The teams' radio broadcasts |
-| `Hotkeys.qml` | Puts the hotkeys into Hyprland while it runs |
-| `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches the games and `Almanac.qml` everything else; the `.js` files parse, and check everything on the way in |
-| `lib/` | Settings, times and scores in words, demo games |
-| `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |
-| `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
-| `i18n/` | Every string. Another language is another file |
-| `tests/` | Comes along when you install it, but never runs |
-| `tools/` | `springs.js` adds the latest finished playoffs to `data/springs.json`, once a year |
+| **Can I watch games with it?** | No. It plays the clips the league puts up for free, and your team's radio broadcast. The panel says which channels have the game |
+| **Will it spoil my stream?** | It can be ahead of one. Set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
+| **Is it heavy?** | About 10 MB of memory. A video takes some 230 MB while it's open, and about 80 MB of that stays until the shell restarts |
+| **Do I need an account?** | No, and no API key |
+| **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only the icon, and the rest is in its tooltip |
+| **Other leagues?** | No. It does one thing |
+| **Was AI used?** | Yes, it's written with Claude Code, directed and tested by a Canes fan, with about 150 automated tests |
 
-The tests need Node 22, and all but the first an installed Omarchy:
+Something wrong? [Open an issue](https://github.com/miztertea/omahockey/issues) with what
+you saw and the output of `omarchy-shell omahockey state`.
 
-```bash
-node --test tests/unit/*.test.js            # parsing, schedule, bracket, settings
-node --test tests/shell/*.test.js           # the real feed and director against a pretend NHL
-sh tests/render.sh Designs out.png   # every design in every situation, in one picture
-sh tests/render.sh Panels out.png    # every page of the panel under it
-sh tests/render.sh Brackets out.png  # the playoffs, from projected to won
-sh tests/render.sh Standings out.png # the league table
-sh tests/render.sh Pages out.png     # the schedule and the settings
-sh tests/render.sh Throwbacks out.png # every team in every era
-sh tests/install.sh                  # put this checkout in the running shell, over the installed one
-```
+## Contributing
 
-To test against a real game, record one and play it back:
-
-```bash
-node tests/record.js recordings CAR BOS     # each team's next game, start to finish
-node tests/replay.js recordings/<file>      # every goal and final has to come up, once
-node tests/replay.js recordings/<file> --screen --from 30   # on your screen, 30 minutes in
-node tests/replay.js recordings/<file> --stats              # how the league published it
-```
-
-The recorder waits for the first game and stops 10 minutes after the last one
-ends. Recordings stay out of the repo: the data is the NHL's.
-
-### Adding a scorebug design
-
-A design is one file in `scorebug/designs/`, built on `parts/Design.qml` from the
-pieces beside it. The banners, tabs, lists, clicks and resizing come with it. Add
-it to `DESIGNS` in `lib/Settings.js` and name it in `i18n/en.json` (`design.<id>`),
-then draw it in every situation with `tests/render.sh`.
+Bug reports, translations and new scorebug designs are welcome. [CONTRIBUTING.md](CONTRIBUTING.md)
+says how it's put together, how to test it without a live game, and how to add a design.
 
 ## License
 
-[MIT](LICENSE). An unofficial fan project, not affiliated with or endorsed by
-the NHL or its teams. Team names and logos belong to their owners.
+[MIT](LICENSE). An unofficial fan project, not affiliated with or endorsed by the NHL or
+its teams. Team names, logos and photos belong to their owners.

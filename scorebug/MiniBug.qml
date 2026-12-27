@@ -5,6 +5,7 @@ import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
 import "../lib"
+import "../lib/Skins.js" as Skins
 import "../lib/Format.js" as Format
 
 // One game as a small scorebug, for the list under the scorebug and the menu's
@@ -32,7 +33,7 @@ Item {
   readonly property color scoreFill: themed ? popup.text : "#F2F2F2"
   readonly property color loserFill: themed ? Util.alpha(popup.text, 0.55) : "#8E8E8E"
   readonly property color scoreColor: themed ? Qt.alpha(popup.background, 1) : "#111111"
-  readonly property color markColor: themed ? Commons.Color.accent : "#F5C542"
+  readonly property color markColor: themed ? Commons.Color.accent : Skins.GOLD
   readonly property color fill: themed
     ? Style.normalFillFor(popup.text, Commons.Color.accent, Commons.Color.urgent) : "#1E1E1E"
   readonly property color hoverFill: themed

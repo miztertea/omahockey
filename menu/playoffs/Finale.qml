@@ -5,6 +5,7 @@ import "../../data/Teams.js" as Teams
 import "../../lib"
 import "../../scorebug/panel"
 import "../../scorebug/panel/Paint.js" as Paint
+import "../../scorebug/parts"
 
 // The middle of the bracket: the Cup, the final under it, and whoever won it in
 // all their colors.
@@ -36,7 +37,7 @@ Item {
   function celebrate() {
     if (arrived === celebrated) return
     celebrated = arrived
-    if (arrived) { arrival.restart(); shining.restart() }
+    if (arrived) { arrival.restart(); shine.sweep() }
   }
 
   // ---- The stage -------------------------------------------------------------
@@ -102,32 +103,13 @@ Item {
       source: finale.winner?.kit.logo ?? ""
       NumberAnimation on scale {
         id: arrival
+        running: false
         from: 0.9; to: 1
         duration: Style.duration(280); easing.type: Easing.OutCubic
       }
     }
     // Light across it as it's won.
-    Rectangle {
-      id: shine
-      property real position: -0.4
-      x: position * parent.width; y: -parent.height / 2
-      width: finale.px(90); height: parent.height * 2
-      rotation: 18
-      visible: shining.running
-      opacity: 0.5
-      gradient: Gradient {
-        orientation: Gradient.Horizontal
-        GradientStop { position: 0; color: "#00FFFFFF" }
-        GradientStop { position: 0.5; color: "#FFFFFFFF" }
-        GradientStop { position: 1; color: "#00FFFFFF" }
-      }
-      NumberAnimation on position {
-        id: shining
-        running: false
-        from: -0.4; to: 1.3
-        duration: Style.duration(900); easing.type: Easing.OutCubic
-      }
-    }
+    Shine { id: shine; anchors.fill: parent; beam: finale.px(90) }
     Column {
       id: heading
       y: finale.px(9)

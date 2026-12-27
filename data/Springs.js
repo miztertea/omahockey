@@ -74,7 +74,7 @@ function readSeed(rank, abbrev, year) {
 
 function readGame(raw, { topSeedTeam }) {
   const { awayTeam: away, homeTeam: home } = raw ?? {}
-  if (!/^(FINAL|OFF)$/.test(raw?.gameState) || !Clean.id(raw.id)) return null
+  if (!/^(FINAL|OFF)$/.test(raw?.gameState) || !Clean.id(raw.id) || !home || !away || !topSeedTeam) return null
   // The evening it was there, not the day it was in Greenwich.
   const [hours, minutes] = Clean.matching(raw.easternUTCOffset, /^-0\d:\d\d$/, "-05:00").slice(1).split(":").map(Number)
   const day = new Date(Clean.time(raw.startTimeUTC) - (hours * 60 + minutes) * 60000).toISOString().slice(0, 10)
@@ -111,7 +111,7 @@ function readClincher(text) {
   if (!summary || !awayTeam || !homeTeam || awayTeam.score === homeTeam.score) return null
   const winner = awayTeam.score > homeTeam.score ? "away" : "home"
   const enough = Math.min(awayTeam.score, homeTeam.score) + 1
-  for (const { periodDescriptor, goals } of Clean.list(summary.scoring, 12)) {
+  for (const { periodDescriptor, goals } of Clean.list(summary.scoring, 12).filter(Boolean)) {
     const goal = Clean.list(goals, 30).find(goal => goal?.[winner + "Score"] === enough)
     if (goal) return {
       name: fullName(goal), team: Clean.abbrev(goal.teamAbbrev?.default),
@@ -126,7 +126,7 @@ function readClincher(text) {
 function readGoals(text) {
   const data = Clean.parseJson(text)
   if (!data) return null
-  return Clean.list(data.summary?.scoring, 12).reduce((all, { periodDescriptor, goals }) =>
+  return Clean.list(data.summary?.scoring, 12).filter(Boolean).reduce((all, { periodDescriptor, goals }) =>
     all.concat(Clean.list(goals, 30).filter(goal => goal?.teamAbbrev).map(goal => ({
       name: fullName(goal), team: Clean.abbrev(goal.teamAbbrev.default), photo: Clean.photo(goal.headshot),
       period: Clean.integer(periodDescriptor?.number, 12), time: Clean.periodTime(goal.timeInPeriod),

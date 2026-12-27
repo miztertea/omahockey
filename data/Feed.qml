@@ -14,6 +14,7 @@ import "Teams.js" as Teams
 import "Throwbacks.js" as Throwbacks
 import "Videos.js" as Videos
 import "../lib/Settings.js" as Settings
+import "../lib/Paths.js" as Paths
 
 // Everything OmaHockey knows about the league.
 //
@@ -104,14 +105,24 @@ Item {
 
   // All about a game that's over, once: it's asked for after a restart, or when
   // only its score was followed.
-  function look(id) { lookFetch.get(api + "gamecenter/" + id + "/play-by-play") }
+  function look(id) {
+    lookFetch.wanted = id
+    if (lookFetch.running) return
+    lookFetch.game = id
+    lookFetch.get(api + "gamecenter/" + id + "/play-by-play")
+  }
   Ask {
     id: lookFetch
+    property string game: ""
+    property string wanted: ""          // by whoever asked last
     onDone: output => {
       const reading = Game.parsePlayByPlay(output)
       if (reading) root.take([reading], "game", 0)
+      if (wanted !== game) root.look(wanted)
+      else if (!reading) root.lookFailed()
     }
   }
+  signal lookFailed()
 
   // What a team wears, in its own era or everybody's: { logo, primary, accent }.
   function eraOf(abbrev) { return config.ownLogos[abbrev] ?? config.logos }
@@ -261,7 +272,7 @@ Item {
       const moved = JSON.stringify(ends) !== JSON.stringify(root.ends)
       root.ends = ends
       if (moved) root.forget()
-      root.goFurther()
+      if (root.browsing) root.goFurther()
       root.scheduleDue = root.now + 30 * root.minute
       root.dropOldReadings()
       root.save()
@@ -334,7 +345,7 @@ Item {
         root.since = week
         root.weekEarlier = page.previous < week ? page.previous : ""
       }
-      root.goFurther()
+      if (root.browsing) root.goFurther()
     }
   }
 
@@ -568,11 +579,11 @@ Item {
 
   onSavedLogosChanged: disk.tidy()
 
+  readonly property string logosScript: Paths.of(Qt.resolvedUrl("logos.sh"))
   function fetchLogos() {
     if (logosFetch.running) return
     logosDue = Date.now() + 10 * minute
-    const script = Qt.resolvedUrl("logos.sh").toString().replace("file://", "")
-    logosFetch.run(["sh", script, cacheDir, logoBase, protocols].concat(logoNames))
+    logosFetch.run(["sh", logosScript, cacheDir, logoBase, protocols].concat(logoNames))
   }
 
   function readLogos(output) {
@@ -593,7 +604,7 @@ Item {
   // Those of other years, when somebody looks: "nhl/HFD_19791980-19911992", or
   // from a league that's no more.
   function wantLogos(logos) {
-    const names = logos.filter(logo => !oldLogosFetch.asked[logo] && !savedLogos[logo.replace(/^.*\//, "")])
+    const names = logos.filter(logo => logo && !oldLogosFetch.asked[logo] && !savedLogos[logo.replace(/^.*\//, "")])
     names.forEach(logo => { oldLogosFetch.asked[logo] = true })
     oldLogosFetch.waiting = oldLogosFetch.waiting.concat(names)
     oldLogosFetch.next()
@@ -602,15 +613,21 @@ Item {
     id: oldLogosFetch
     property var asked: ({})
     property var waiting: []
+    property var asking: []
     function next() {
       if (running || !waiting.length) return
       const league = waiting[0].split("/")[0] + "/", isIts = logo => logo.startsWith(league)
-      const script = Qt.resolvedUrl("logos.sh").toString().replace("file://", "")
-      const names = waiting.filter(isIts).map(logo => logo.replace(league, ""))
+      asking = waiting.filter(isIts)
       waiting = waiting.filter(logo => !isIts(logo))
-      run(["sh", script, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols].concat(names))
+      const names = asking.map(logo => logo.replace(league, ""))
+      run(["sh", root.logosScript, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols].concat(names))
     }
-    onDone: output => { root.readLogos(output); next() }
+    onDone: output => {
+      const saved = root.readLogos(output)
+      // What didn't come can be asked for again, the next time somebody looks.
+      asking.filter(logo => !saved[logo.replace(/^.*\//, "")]).forEach(logo => { delete asked[logo] })
+      next()
+    }
   }
 
   function save() { saveTimer.restart() }

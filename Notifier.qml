@@ -5,6 +5,7 @@ import "data/Game.js" as Game
 import "data/Teams.js" as Teams
 import "lib/Demo.js" as Demo
 import "lib/Format.js" as Format
+import "lib/Paths.js" as Paths
 
 // Desktop notifications, under our own name so that Omarchy's do not disturb
 // and the rest of its settings apply. A click brings the game up.
@@ -23,7 +24,7 @@ QtObject {
     const { title, body, image } = write(kind, game, side)
     Quickshell.execDetached(["omarchy-notification-send", "--app-name", "OmaHockey",
       Format.withoutMarkup(title), Format.withoutMarkup(body)]
-      .concat(image.startsWith("file://") ? ["--image", decodeURIComponent(image.replace("file://", ""))] : [])
+      .concat(image.startsWith("file://") ? ["--image", Paths.of(image)] : [])
       .concat(["--exec", "omarchy-shell", "-q", "omahockey", "show", game.id]))
   }
 

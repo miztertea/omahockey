@@ -6,6 +6,7 @@ import "../../data/Game.js" as Game
 import "../../data/Schedule.js" as Schedule
 import "../../data/Teams.js" as Teams
 import "../../lib"
+import "../../lib/Skins.js" as Skins
 import "../../lib/Format.js" as Format
 import "../controls"
 
@@ -50,7 +51,7 @@ Tile {
     return strings.t(result) + " " + scored + "–" + against
   }
 
-  readonly property color gold: "#F5C542"
+  readonly property color gold: Skins.GOLD
 
   clip: true
 

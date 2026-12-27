@@ -3,8 +3,6 @@ import QtQuick
 // Drags something around: moved gives how far since the start, against frame,
 // which stays put meanwhile. A press that goes nowhere is a tap.
 MouseArea {
-  id: area
-
   required property Item frame
   signal started()
   signal moved(real dx, real dy)

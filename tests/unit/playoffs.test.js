@@ -24,7 +24,7 @@ test("the league's bracket", () => {
 
 test("finished: everybody in place, and a champion", () => {
   const bracket = Playoffs.bracket(spring)
-  assert.deepEqual([bracket.state, bracket.champion], ["set", "CAR"])
+  assert.deepEqual([bracket.state, bracket.series.O[1].won], ["set", true])
   assert.deepEqual(names(bracket, "KLNJIMO"),
     ["COL MIN", "VGK ANA", "COL VGK", "CAR PHI", "BUF MTL", "MTL CAR", "VGK CAR"])
   const [west, east] = bracket.series.O
@@ -33,7 +33,7 @@ test("finished: everybody in place, and a champion", () => {
 
 test("nobody has clinched: all of it is projected", () => {
   const bracket = Playoffs.bracket({ year: 2027, clinched: [], over: false, series: firstRound })
-  assert.deepEqual([bracket.state, bracket.champion, locked(bracket)], ["projected", "", []])
+  assert.deepEqual([bracket.state, locked(bracket)], ["projected", []])
   assert.deepEqual(names(bracket, "ACIO"), ["BUF BOS", "CAR OTT", "() ()", "() ()"])
 })
 

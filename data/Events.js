@@ -128,7 +128,7 @@ function secondsInto(time) {
 }
 
 function goal(details, what, players, team) {
-  const scorer = players[Clean.id(details.scoringPlayerId)] 
+  const scorer = players[Clean.id(details.scoringPlayerId)]
     || { player: "", who: team, first: "", number: "", photo: "" }
   const assists = [details.assist1PlayerId, details.assist2PlayerId]
     .map(id => players[Clean.id(id)]).filter(Boolean)

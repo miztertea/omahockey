@@ -27,8 +27,8 @@ Item {
     border.width: Math.max(1, handles.bug.px(2))
   }
 
-  Grip { id: leftGrip; anchors.left: parent.left }
-  Grip { id: rightGrip; anchors.right: parent.right; atRight: true }
+  Grip { anchors.left: parent.left }
+  Grip { anchors.right: parent.right; atRight: true }
 
   component Grip: MouseArea {
     id: grip

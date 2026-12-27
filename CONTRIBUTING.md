@@ -1,0 +1,62 @@
+# Contributing
+
+Bug reports, translations and scorebug designs are all welcome. For something larger,
+open an issue first, so nobody works for nothing.
+
+## How it's put together
+
+| | |
+|---|---|
+| `Service.qml` | The long-lived half: ties the feed, the director and the scorebug together, and takes commands |
+| `BarWidget.qml` | The puck in the bar, and the menu's anchor |
+| `Notifier.qml` | Desktop notifications |
+| `Radio.qml` | The teams' radio broadcasts |
+| `Hotkeys.qml` | Puts the hotkeys into Hyprland while it runs |
+| `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches the games and `Almanac.qml` everything else; the `.js` files parse, and check everything on the way in |
+| `lib/` | Settings, times and scores in words, demo games |
+| `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |
+| `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
+| `i18n/` | Every string. Another language is another file |
+| `tests/` | Comes along when you install it, but never runs |
+| `tools/` | `springs.js` adds the latest finished playoffs to `data/springs.json`, once a year |
+
+## Testing
+
+The tests need Node 22, and all but the first an installed Omarchy:
+
+```bash
+node --test tests/unit/*.test.js       # parsing, schedule, bracket, settings
+node --test tests/shell/*.test.js      # the real feed and director against a pretend NHL
+sh tests/render.sh Designs out.png     # every design in every situation, in one picture
+sh tests/render.sh Panels out.png      # every page of the panel under it
+sh tests/render.sh Brackets out.png    # the playoffs, from projected to won
+sh tests/render.sh Standings out.png   # the league table
+sh tests/render.sh Pages out.png       # the schedule and the settings
+sh tests/render.sh Throwbacks out.png  # every team in every era
+sh tests/install.sh                    # put this checkout in the running shell, over the installed one
+```
+
+To test against a real game, record one and play it back:
+
+```bash
+node tests/record.js recordings CAR BOS                    # each team's next game, start to finish
+node tests/replay.js recordings/<file>                     # every goal and final has to come up, once
+node tests/replay.js recordings/<file> --screen --from 30  # on your screen, 30 minutes in
+node tests/replay.js recordings/<file> --stats             # how the league published it
+```
+
+The recorder waits for the first game and stops 10 minutes after the last one
+ends. Recordings stay out of the repo: the data is the NHL's.
+
+## Adding a scorebug design
+
+A design is one file in `scorebug/designs/`, built on `parts/Design.qml` from the
+pieces beside it. The banners, tabs, lists, clicks and resizing come with it. Add
+it to `DESIGNS` in `lib/Settings.js` and name it in `i18n/en.json` (`design.<id>`),
+then draw it in every situation with `tests/render.sh`.
+
+## Adding a language
+
+Copy `i18n/en.json` to your language's code, such as `fr.json`, and translate the values.
+What's missing falls back to English. `%1` and the like are filled in, so keep them, in
+whatever order your language needs.

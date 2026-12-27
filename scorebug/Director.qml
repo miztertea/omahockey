@@ -264,6 +264,13 @@ Item {
     if (showsAll) trayOpen = true
   }
 
+  // Out of reach, so everything is as it was.
+  function lookFailed() {
+    if (!awaited) return
+    awaited = ""
+    if (!shown && !trayOpen) feed.guest = ""
+  }
+
   // From a notification: this game, on or just over. Never puts it away.
   function showGame(id) {
     if (demoing) { hide(); demoing = false }
@@ -305,6 +312,7 @@ Item {
   Connections {
     target: root.feed
     function onUpdated() { root.lookedBack(); root.sync(); root.showPuckDrops() }
+    function onLookFailed() { root.lookFailed() }
     // Later, so a game that just ended can be held first.
     function onCurrentIdChanged() { Qt.callLater(root.sync) }
     function onNowChanged() { root.noticeSoon() }

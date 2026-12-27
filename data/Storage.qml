@@ -1,4 +1,5 @@
 import QtQuick
+import "../lib/Paths.js" as Paths
 
 // What's kept on disk: how much, keeping it within bounds, and clearing it. See
 // storage.sh.
@@ -26,7 +27,7 @@ Item {
   function next() {
     if (fetch.running || !pending.length) return
     fetch.what = pending.shift()
-    const script = Qt.resolvedUrl("storage.sh").toString().replace("file://", "")
+    const script = Paths.of(Qt.resolvedUrl("storage.sh"))
     fetch.run(["sh", script, cacheDir, fetch.what, limit * 1e6, days])
   }
 

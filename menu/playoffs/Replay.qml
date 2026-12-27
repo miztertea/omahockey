@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import "../../lib"
+import "../../lib/Skins.js" as Skins
 
 // A spring game by game: play it, or drag along to any night. Each game is a
 // mark in the winner's color, taller for each overtime.
@@ -24,7 +25,8 @@ Item {
     if (!playing && count >= games.length) picked(0)
     clock.running = !clock.running
   }
-  onSpringChanged: clock.stop()
+  readonly property int year: spring?.year ?? 0
+  onYearChanged: clock.stop()
 
   // The whole of it in half a minute or so.
   Timer {
@@ -123,7 +125,7 @@ Item {
       anchors.verticalCenter: rail.verticalCenter
       width: replay.px(13); height: width; radius: width / 2
       color: "#FFFFFF"
-      border { width: Math.max(1, replay.px(2)); color: "#F5C542" }
+      border { width: Math.max(1, replay.px(2)); color: Skins.GOLD }
     }
     MouseArea {
       anchors { fill: parent; topMargin: words.height }

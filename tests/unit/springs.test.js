@@ -69,4 +69,6 @@ test("nothing usable from the league", () => {
   for (const bracket of ["", "<html>", "{}", '{"series":[null,{}]}']) {
     assert.equal(Springs.parse(2027, colors, bracket, []), null)
   }
+  const holes = json({ summary: { scoring: [null] }, awayTeam: { score: 1 }, homeTeam: { score: 0 } })
+  assert.deepEqual(Springs.readGoals(holes), [])
 })

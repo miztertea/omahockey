@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons as Commons
 import "../data/Game.js" as Game
 import "../lib/Format.js" as Format
+import "../lib/Skins.js" as Skins
 import "../lib/Settings.js" as Settings
 import "parts"
 
@@ -75,7 +76,7 @@ Item {
   readonly property color dark: "#141414"
   readonly property color paper: "#F2F2F2"
   readonly property color ink: "#111111"
-  readonly property color gold: "#F5C542"
+  readonly property color gold: Skins.GOLD
   readonly property color amber: "#F2A324"
   readonly property real lettering: 0.74    // pixels to a point of BugText
 
@@ -136,7 +137,12 @@ Item {
     enter: 300; beats: 3; beat: 420; swell: 1.08; beatEasing: Easing.InOutSine; hold: 6000; leave: 220
     onStopped: root.nextHonor()
   }
-  Shine { id: shine; bug: root }
+  Shine {
+    id: shine
+    x: root.stripItem.x; y: root.shape ? root.shape.bodyY : 0
+    width: root.stripItem.width; height: root.shape ? root.shape.bodyH : 0
+    beam: root.px(110)
+  }
 
   // A win, or a player's round number: { side, words, detail, brief, won }.
   // detail goes under the words where there's room, and alone where there isn't. They wait for

@@ -14,7 +14,6 @@ const FEEDERS = {
   I: ["A", "B"], J: ["C", "D"], K: ["E", "F"], L: ["G", "H"],
   M: ["I", "J"], N: ["K", "L"], O: ["N", "M"]
 }
-const FINAL = "O"
 const WINS_NEEDED = 4
 
 // The same for Bracket.js, whoever is in it.
@@ -97,7 +96,6 @@ function bracket(playoffs) {
   const field = Object.keys(FIRST_ROUND).reduce((all, letter) => all.concat(series[letter]), [])
   return {
     year, series,
-    champion: series[FINAL].find(side => side.won)?.abbrev ?? "",
     state: !field.some(side => side.abbrev) ? "empty" : set ? "set"
       : field.some(side => side.locked) ? "filling" : "projected"
   }

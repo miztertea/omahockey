@@ -32,14 +32,14 @@ Item {
     property var read: null
     partial: true
     onDone: output => {
-      const value = read(...output.split("\u001e"))
+      // Closed, or on to another meanwhile: read goes by what's open now, so this can't be read.
+      const value = topic === lookup.topic ? read(...output.split("\u001e")) : null
       if (value) {
         const kept = Object.entries(lookup.found).filter(([name]) => name !== topic).slice(1 - lookup.most)
         const latest = {}
         kept.concat([[topic, { value, at: Date.now() }]]).forEach(([name, entry]) => { latest[name] = entry })
         lookup.found = latest
       }
-      // Something else was asked for meanwhile.
       if (topic !== lookup.topic) lookup.look()
     }
   }

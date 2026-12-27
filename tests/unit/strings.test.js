@@ -3,10 +3,10 @@ const fs = require("node:fs"), path = require("node:path")
 const { catalog, load, root } = require("../load")
 const Settings = load("lib/Settings.js"), { ERAS } = load("data/Throwbacks.js")
 
-const folders = ["", "data", "lib", "menu", "menu/controls", "menu/settings",
-  "scorebug", "scorebug/designs", "scorebug/panel", "scorebug/parts"]
-const sources = folders
-  .flatMap(dir => fs.readdirSync(path.join(root, dir)).map(file => path.join(root, dir, file)))
+const inside = folder => fs.readdirSync(path.join(root, folder), { recursive: true })
+  .map(file => path.join(root, folder, file))
+const sources = fs.readdirSync(root).map(file => path.join(root, file))
+  .concat(["data", "lib", "menu", "scorebug"].flatMap(inside))
   .filter(file => /\.(qml|js)$/.test(file))
 const code = sources.map(file => fs.readFileSync(file, "utf8")).join("\n")
 

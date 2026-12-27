@@ -99,7 +99,7 @@ RowList {
         anchors.verticalCenter: parent.verticalCenter
         width: list.bug.px(86)
         horizontalAlignment: Text.AlignRight
-        text: Format.period(row.modelData, list.bug.strings) + " " + row.modelData.time.replace(/^0/, "")
+        text: Format.goalTime(row.modelData, list.bug.strings)
         size: 20
         color: "#D8D8D8"
       }

@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import "../../lib"
+import "../../lib/Skins.js" as Skins
 
 // Every spring since the league began, each as who won it. Scroll, drag, or
 // click one.
@@ -27,7 +28,7 @@ Item {
     anchors.horizontalCenter: parent.horizontalCenter
     spacing: timeline.px(2)
     Repeater {
-      model: Math.floor(timeline.last / 10) - Math.ceil(timeline.first / 10) + 2
+      model: Math.floor(timeline.last / 10) - Math.floor(timeline.first / 10) + 1
       delegate: Item {
         id: decade
         required property int index
@@ -94,7 +95,7 @@ Item {
         radius: Math.min(Style.cornerRadius, Style.space(4))
         color: spring.kit ? Qt.darker(spring.kit.primary, 1.25) : Util.alpha(timeline.ink, 0.08)
         border.width: spring.on ? Math.max(1, timeline.px(2)) : 0
-        border.color: "#F5C542"
+        border.color: Skins.GOLD
         opacity: spring.on || mouse.containsMouse ? 1 : 0.72
         Logo {
           anchors { fill: parent; margins: timeline.px(2) }

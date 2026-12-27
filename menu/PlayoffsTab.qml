@@ -34,7 +34,7 @@ Item {
 
   History {
     id: history
-    protocols: root.feed.protocols
+    api: root.feed.api; recordsApi: root.feed.almanac.recordsApi; protocols: root.feed.protocols
     current: root.feed.playoffs?.year ?? newest
     begun: root.league.state === "set"
   }
@@ -100,7 +100,7 @@ Item {
     const named = team && Object.assign({}, team, { name: nameIn(team), kit: feed.oldKit(team) })
     return Object.assign({}, side, { team: named })
   }
-  // The Canes are what they call themselves.
+  // Today's teams go by their nickname, as everywhere else.
   function nameIn({ abbrev, name }) { return Teams.find(abbrev) ? Teams.nickname(abbrev) : name }
   readonly property var nobody: ({
     team: null, seed: "", wins: 0, won: false, lost: false, playing: false, locked: false
@@ -130,9 +130,9 @@ Item {
   function overtime(count) {
     return !count ? "" : count === 1 ? " " + strings.t("period.ot") : " " + strings.t("period.otN").arg(count)
   }
-  // When a goal was: "1st 12:23", "2OT 04:06".
+  // When a goal was: "1st 12:23", "2OT 4:06".
   function timeOf({ period, time }) {
-    return (period > 3 ? overtime(period - 3).trim() : strings.t("period." + Math.max(1, period))) + " " + time
+    return Format.goalTime({ period, time, periodType: "REG", maxRegulation: 3 }, strings)
   }
   readonly property string caption: {
     if (!latest) return strings.t("playoffs.start")
@@ -300,8 +300,7 @@ Item {
       }
       Lettering {
         unit: root.unit
-        text: root.league.state === "empty" && root.open ? root.strings.t("playoffs.empty")
-          : root.strings.t("playoffs.lockout")
+        text: root.strings.t("playoffs.lockout")
         size: 17
       }
     }

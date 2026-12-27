@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import "../../lib"
+import "../../lib/Skins.js" as Skins
 
 // A series on the bracket: both teams, one over the other.
 Item {
@@ -37,7 +38,7 @@ Item {
     visible: matchup.lit || matchup.ours || mouse.containsMouse
     color: "transparent"
     border.width: Math.max(1, Math.round((matchup.lit ? 2.5 : 1.5) * matchup.unit))
-    border.color: matchup.lit ? "#F5C542" : mouse.containsMouse ? Commons.Color.popups.text : matchup.accent
+    border.color: matchup.lit ? Skins.GOLD : mouse.containsMouse ? Commons.Color.popups.text : matchup.accent
   }
   ClickArea {
     id: mouse

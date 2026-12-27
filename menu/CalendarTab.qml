@@ -47,7 +47,7 @@ Column {
 
   readonly property var byDay: Month.byDay(Schedule.join([feed.further, feed.games], 3000)
     .filter(game => !Game.isCalledOff(game.state)))
-  // As { matching, others }, the most important first of what matches.
+  // As { matching, others }.
   function on(ms) {
     const games = byDay[Month.key(ms)] ?? []
     const matching = games.filter(matches), others = games.filter(game => !matching.includes(game))
