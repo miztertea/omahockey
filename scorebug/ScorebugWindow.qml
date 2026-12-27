@@ -137,6 +137,7 @@ PanelWindow {
     penaltySeconds: win.director.clock.penaltySeconds
     now: win.director.clock.now
     board: win.director.board
+    details: win.director.details
     trayOpen: win.director.trayOpen
     listOpen: win.director.listOpen
     listAlert: win.director.listAlert

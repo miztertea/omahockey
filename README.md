@@ -13,8 +13,15 @@ team scores, and stays out of the way of everything under it.
 
 **A scorebug that knows hockey.** Score, period, clock and shots, updated as fast
 as the league publishes them. Tabs slide out for power plays, delayed penalties
-and pulled goalies. Shootouts go attempt by attempt. Click it for every goal and
-penalty so far.
+and pulled goalies. Shootouts go attempt by attempt.
+
+**The whole story, one click away.** Click the scorebug and it opens up. Before
+the game: the goalies, who's out, how both teams have been going, and where to
+watch. During it: every goal and penalty, a map of the shots, and the numbers.
+After it: the three stars and the highlights. Click a goal to see who set it up,
+and to watch it: the league's clips play right there, no browser needed.
+
+![The goals, the shot map and the numbers of a game, and the preview of one](docs/panel.png)
 
 **Six designs.** Barn Burner, Top Shelf, Face-Off, Fresh Sheet, Five-Hole and Bar
 Down. Drag it anywhere along the top or bottom of the screen, at any size.
@@ -82,7 +89,8 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 |---|---|
 | Left click the puck | Show or hide the scorebug |
 | Right click the puck | The menu: schedule, standings, playoffs and settings |
-| Click the scorebug | Goals and penalties |
+| Click the scorebug | All about the game: goals, shots, stats, the preview before it and the recap after |
+| Click a goal | Who scored it, who set it up, and the clip once the league has it up |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
@@ -162,7 +170,7 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 
 | | |
 |---|---|
-| `toggle`, `tray`, `list` | The scorebug, its goals and penalties, the other games |
+| `toggle`, `tray`, `list` | The scorebug, the panel under it, the other games |
 | `resize` | Arrange it, as a right click does |
 | `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `bar` or `notifications` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`... An unknown name lists them all, and `off` stops |
@@ -181,6 +189,10 @@ pick a team.
   is due (every 20 seconds, last we looked), so there's no asking in between.
 - The playoff bracket along with the standings. Opening either tab brings both
   up to date, and every 5 minutes while it's open.
+- More about a game while you have it open, once a minute, with pictures of the
+  players from `assets.nhle.com`.
+- A clip when you open it. `yt-dlp`, which comes with Omarchy, looks up the
+  league's video at its host, Brightcove, and it streams from there.
 - Logos once a month, and older ones when you pick them.
 
 The schedule, standings, bracket and logos are cached in
@@ -195,7 +207,7 @@ The schedule, standings, bracket and logos are cached in
 | `Notifier.qml` | Desktop notifications |
 | `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches; the `.js` files parse, and check everything on the way in |
 | `lib/` | Settings, times and scores in words, demo games |
-| `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/` |
+| `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |
 | `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
 | `i18n/` | Every string. Another language is another file |
 | `tests/` | None of it ships |
@@ -206,6 +218,7 @@ The tests need Node 22, and all but the first an installed Omarchy:
 node --test tests/unit/*.test.js            # parsing, schedule, bracket, settings
 node --test tests/shell/*.test.js           # the real feed and director against a pretend NHL
 sh tests/render.sh Designs out.png   # every design in every situation, in one picture
+sh tests/render.sh Panels out.png    # every page of the panel under it
 sh tests/render.sh Brackets out.png  # the playoffs, from projected to won
 sh tests/render.sh Standings out.png # the league table
 sh tests/render.sh Pages out.png     # the schedule and the settings

@@ -72,6 +72,24 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     assert.deepEqual(logos, ["CAR_dark.svg", "CAR.svg", "HFD_19791980-19911992.svg"], "the league's, then our own")
   })
 
+  test("looks further into a game only while it's open", async () => {
+    const league = await openLeague(), seen = []
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { settings: { teams: ["CAR"] }, cache: "details" })}
+      onDetailsChanged: root.say("details", details && [details.id, details.tv.length, details.lastTen.away])
+    }
+    Timer { interval: 700; running: true; onTriggered: { feed.watching = "${IDS.next}"; feed.watching = "${IDS.bos}" } }
+    Timer { interval: 1700; running: true; onTriggered: feed.watching = "" }
+    Timer { interval: 1900; running: true; onTriggered: feed.watching = "${IDS.next}" }
+    Timer { interval: 2900; running: true; onTriggered: Qt.quit() }`,
+    { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(seen, [[IDS.bos, 0, ""], null, [IDS.next, 1, "7-3-0"]], "the last one opened, whole or in part")
+  })
+
   // This one publishes every 2 seconds and says so, and hands out the old copy
   // for a moment after each change.
   test("sees every copy the league publishes, soon, in few requests", async () => {

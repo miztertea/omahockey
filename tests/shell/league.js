@@ -38,6 +38,9 @@ const pages = {
   ["score/" + day]: n => ({ games: [car(1), bos(n), dal(n), edm(n), van()] }),
   [`gamecenter/${IDS.car}/play-by-play`]: n => ({ ...car(n), plays: [] }),
   [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
+  [`gamecenter/${IDS.next}/landing`]: () => ({ id: Number(IDS.next), tvBroadcasts: [{ network: "HHN" }] }),
+  [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: { awayTeam: { record: "7-3-0" } } }),
+  [`gamecenter/${IDS.bos}/landing`]: () => ({ id: Number(IDS.bos) }),
   "standings/now": () => ({
     standings: [{
       seasonId: 20262027, clinchIndicator: "x", teamAbbrev: { default: "CAR" }, wins: 22, losses: 4, otLosses: 3

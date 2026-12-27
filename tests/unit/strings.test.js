@@ -4,7 +4,7 @@ const { catalog, load, root } = require("../load")
 const Settings = load("lib/Settings.js"), { ERAS } = load("data/Throwbacks.js")
 
 const folders = ["", "data", "lib", "menu", "menu/controls", "menu/settings",
-  "scorebug", "scorebug/designs", "scorebug/parts"]
+  "scorebug", "scorebug/designs", "scorebug/panel", "scorebug/parts"]
 const sources = folders
   .flatMap(dir => fs.readdirSync(path.join(root, dir)).map(file => path.join(root, dir, file)))
   .filter(file => /\.(qml|js)$/.test(file))

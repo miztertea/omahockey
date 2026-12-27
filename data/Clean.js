@@ -35,6 +35,9 @@ function day(value) { return matching(value, /^\d{4}-\d{2}-\d{2}$/) }
 function gameState(value) { return matching(value, /^(FUT|PRE|LIVE|CRIT|FINAL|OFF|PPD|SUSP|CNCL)$/) }
 function periodType(value) { return matching(value, /^(REG|OT|SO)$/, "REG") }
 
+// A player's picture, from the league's own server.
+function photo(value) { return matching(value, /^https:\/\/assets\.nhle\.com\/mugs\/[\w\/-]{1,80}\.png$/) }
+
 // "7:05", as time elapsed in a period.
 function periodTime(value) { return matching(value, /^\d{1,2}:\d{2}$/) }
 

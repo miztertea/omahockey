@@ -1,0 +1,75 @@
+const test = require("node:test"), assert = require("node:assert/strict")
+const { load } = require("../load")
+const Details = load("data/Details.js"), Game = load("data/Game.js"), Demo = load("lib/Demo.js")
+
+const parse = (landing, rail) => Details.parse(JSON.stringify({ id: 2026020606, ...landing }), JSON.stringify(rail))
+const MUGS = "https://assets.nhle.com/mugs/nhl/20262027/CAR/8478427.png"
+
+test("nothing without a game, and a game without the rest", () => {
+  assert.equal(Details.parse("not json", "{}"), null)
+  const { id, clips, stars, stats, series } = Details.parse('{"id":2026020606}', "")
+  assert.deepEqual([id, clips, stars, stats, series], ["2026020606", {}, [], [], []])
+})
+
+test("a goal's clip is found from the play-by-play's side", () => {
+  const goal = (highlightClip, timeInPeriod) => ({ highlightClip, timeInPeriod, teamAbbrev: { default: "CAR" } })
+  const goals = [goal(6410207922112, "17:54"), goal("6410207922112&x=1", "18:00"), goal(undefined, "19:00")]
+  const { clips } = parse({ summary: { scoring: [{ periodDescriptor: { number: 1 }, goals }, null] } })
+  assert.deepEqual(clips, { "1 17:54 CAR": "6410207922112" }, "and only a number is a clip")
+  assert.ok(clips[Details.goalKey({ period: 1, time: "17:54", team: "CAR" })])
+})
+
+test("the stars, with pictures only from the league", () => {
+  const star = headshot => ({ name: { default: "S. Aho" }, teamAbbrev: "CAR", position: "C", goals: 1, headshot })
+  const { stars } = parse({ summary: { threeStars: [star(MUGS), star("https://example.invalid/t.png"), {}] } })
+  assert.deepEqual(stars.map(({ who, photo, goals, assists }) => [who, photo, goals, assists]),
+    [["S. Aho", MUGS, 1, 0], ["S. Aho", "", 1, 0]])
+})
+
+test("the numbers, in our order, without the odd ones", () => {
+  const row = (category, awayValue, homeValue) => ({ category, awayValue, homeValue })
+  const { stats } = parse({}, { teamGameStats: [row("hits", 0, 0), row("powerPlay", "0/1", "<b>"),
+    row("sog", 5, 15), row("pim", "4", 2), row("shiny", 1, 2)] })
+  assert.deepEqual(stats, [{ key: "sog", away: 5, home: 15, part: 0.25 }, { key: "hits", away: 0, home: 0, part: -1 }])
+})
+
+test("the season so far, without this one", () => {
+  const met = (id, gameState, away, home) => ({
+    id, gameState, gameDate: "2026-11-25",
+    awayTeam: { abbrev: "CAR", score: away }, homeTeam: { abbrev: "TBL", score: home }
+  })
+  const { series } = parse({}, { seasonSeries: [met(2026020300, "OFF", 3, 1), met(2026020400, "OFF", 1, 2),
+    met(2026020606, "LIVE", 1, 0), met(2026020900, "FUT")] })
+  assert.deepEqual([series.length, Details.won(series, "CAR"), Details.won(series, "TBL")], [2, 1, 1])
+})
+
+test("where it happened, and who stopped it", () => {
+  const KOCHETKOV = 8481611, SILOVS = 8481668
+  const play = (typeDescKey, team, x, y, more) => ({
+    typeDescKey, periodDescriptor: { number: 1, periodType: "REG" }, homeTeamDefendingSide: "right",
+    details: { eventOwnerTeamId: team, xCoord: x, yCoord: y, goalieInNetId: team === 12 ? SILOVS : KOCHETKOV }, ...more
+  })
+  const { marks, goalies } = Game.parsePlayByPlay(JSON.stringify({
+    id: 2026020606, gameState: "LIVE", awayTeam: { id: 5, abbrev: "PIT" }, homeTeam: { id: 12, abbrev: "CAR" },
+    rosterSpots: [{ playerId: KOCHETKOV, lastName: { default: "Kochetkov" } },
+      { playerId: SILOVS, lastName: { default: "Silovs" } }],
+    plays: [play("shot-on-goal", 12, -80, 5), play("goal", 5, 70, -14),
+      play("hit", 12, 10, 10, { homeTeamDefendingSide: "left" }),
+      play("shot-on-goal", 5, "70", 0), play("missed-shot", 12, 5000, 0), play("faceoff", 12, 0, 0),
+      play("goal", 12, -80, 0, { periodDescriptor: { number: 5, periodType: "SO" } })]
+  }))
+  assert.deepEqual(marks.map(({ kind, side, x, y }) => [kind, side, x, y]),
+    [["shot", "home", 80, -5], ["goal", "away", -70, 14], ["hit", "home", 10, 10]], "the home team shoots right")
+  assert.deepEqual(goalies, {
+    away: [{ who: "Silovs", saves: 1, shots: 1 }], home: [{ who: "Kochetkov", saves: 1, shots: 2 }]
+  }, "a shootout doesn't count")
+})
+
+test("the demo's game has what a real one has", () => {
+  const keys = value => Object.keys(value).sort()
+  assert.deepEqual(keys(Demo.details()), keys(parse({}, {})))
+  const { marks, home, away } = Demo.game("live")
+  const on = (side, ...kinds) => marks.filter(mark => mark.side === side && kinds.includes(mark.kind)).length
+  assert.deepEqual([on("home", "goal", "shot"), on("home", "goal")], [home.shots, home.score])
+  assert.deepEqual([on("away", "goal", "shot"), on("away", "goal")], [away.shots, away.score])
+})

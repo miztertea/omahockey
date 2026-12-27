@@ -1,13 +1,14 @@
 .pragma library
 .import "Clean.js" as Clean
 .import "Events.js" as Events
+.import "Shots.js" as Shots
 
 // One game as the league last reported it. A reading, from either feed:
 //   { id, state, start, away: { abbrev, score, shots }, home: {...},
 //     period, periodType, maxRegulation, seconds, running, intermission,
-//     situation, shootout, events }
-// seconds is what's left on the clock. situation, shootout and events come
-// only from the play-by-play.
+//     situation, shootout, events, marks, goalies }
+// seconds is what's left on the clock. From situation on, it all comes only from
+// the play-by-play; see Shots.js for the last two.
 
 const MAX_PLAYS = 1500
 const PERIOD_SECONDS = 1200
@@ -45,6 +46,7 @@ function read(raw) {
   const clock = raw.clock || {}, period = raw.periodDescriptor || {}
   const maxRegulation = Clean.integer(period.maxRegulationPeriods, 5) || 3
   const plays = Array.isArray(raw.plays) ? raw.plays.slice(-MAX_PLAYS).filter(Boolean) : []
+  const players = Events.rosterOf(raw.rosterSpots)
   const side = (t, abbrev) => ({ abbrev, score: Clean.integer(t.score, 99), shots: Clean.integer(t.sog, 199) })
   return {
     id, maxRegulation,
@@ -59,7 +61,9 @@ function read(raw) {
     intermission: clock.inIntermission === true,
     situation: delayedPenalty(plays, teams, raw.situation) || situation(plays, teams, raw.situation),
     shootout: shootout(plays, teams),
-    events: Events.fromPlays(plays, raw.rosterSpots, teams, maxRegulation)
+    events: Events.fromPlays(plays, players, teams, maxRegulation),
+    marks: Shots.marks(plays, teams),
+    goalies: Shots.goalies(plays, players, teams)
   }
 }
 

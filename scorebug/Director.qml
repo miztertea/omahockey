@@ -15,7 +15,7 @@ Item {
   property var game: null             // on the scorebug: a reading from the feed
   property string mode: "game"        // or "next", for the next game's matchup
   property bool shown: false
-  property bool trayOpen: false       // the goals and penalties
+  property bool trayOpen: false       // the panel about the game
   property bool listOpen: false       // the other games
   property bool listAlert: false      // somebody scored in one of those
   property bool goalFlash: false      // a followed team just did, for the bar
@@ -25,7 +25,10 @@ Item {
   readonly property var board: demoing ? demoBoard
     : Schedule.board(feed.games, config.teams, feed.readings, feed.now)
   readonly property var nextGame: feed.nextGames[0] || null
-  readonly property bool trayAvailable: !!game && mode === "game"
+  readonly property bool trayAvailable: mode === "next" ? !!nextGame : !!game
+  // The game somebody has the panel open on, to look further into.
+  readonly property string watching: !trayOpen || demoing ? "" : (mode === "next" ? nextGame : game)?.id ?? ""
+  readonly property var details: demoing ? Demo.details() : feed.details
 
   signal celebrateGoal(string side, bool big, bool both)
   signal celebrateWin(string side, string abbrev)
@@ -140,9 +143,8 @@ Item {
   }
 
   function toggleTray() {
-    if (!game) return "no game"
     if (shown) trayOpen = !trayOpen && trayAvailable
-    else if (toggle() === "shown" && mode === "game") trayOpen = true
+    else if (toggle() === "shown" && trayAvailable) trayOpen = true
     else return "no game"
     if (trayOpen) listOpen = false
     return trayOpen ? "tray open" : "tray closed"

@@ -3,6 +3,7 @@ import qs.Commons as Commons
 import "../data/Game.js" as Game
 import "../lib/Format.js" as Format
 import "../lib/Settings.js" as Settings
+import "panel"
 import "parts"
 
 // The broadcast scorebug: a strip in one of the designs, with the tab, banners
@@ -27,6 +28,7 @@ Item {
   property real penaltySeconds: -1      // left in a power play, or -1
   property real now: Date.now()
   property var board: []                // tonight's games, see Schedule.board
+  property var details: null            // around the game, see Details.js
   property bool trayOpen: false
   property bool listOpen: false
   property bool listAlert: false        // somebody scored in another game
@@ -58,6 +60,7 @@ Item {
   signal moved(real dx, real dy)        // since the start
   signal moveEnded()
 
+  readonly property alias panel: tray
   // For the window's click mask.
   readonly property Item stripItem: strip
   readonly property Item panelItem: panelArea
@@ -174,7 +177,7 @@ Item {
     shine.stop()
   }
 
-  // ---- The lists -----------------------------------------------------------
+  // ---- The panel and the list ----------------------------------------------
 
   // Down to the end of the strip, or of the tab under it.
   readonly property real foot: Math.max(stripH, tab.reach)
@@ -191,7 +194,7 @@ Item {
       Math.min(strip.x + strip.width + rightRoom - w, strip.x + (strip.width - w) / 2)))
   }
 
-  EventTray { id: tray; bug: root; shown: root.trayOpen && !root.nextMode && !!root.game }
+  GamePanel { id: tray; bug: root; shown: root.trayOpen && (root.nextMode || !!root.game) }
   GamesList { id: list; bug: root; shown: root.listOpen && root.hasList }
 
   // The open one's share of the click mask.

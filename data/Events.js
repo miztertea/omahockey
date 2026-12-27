@@ -4,7 +4,9 @@
 // The goals and penalties in a game, from its play-by-play:
 //   { period, periodType, maxRegulation, time, kind, team, who, number, what, mins, major }
 // kind is "goal" or "penalty", who the player's last name, and what the
-// rulebook's name for it.
+// rulebook's name for it. A goal also has { first, photo, total, assists }: the
+// rest of the scorer's name, a picture, their goals this season, and the last
+// names of those who set it up.
 
 const MAX_EVENTS = 150
 
@@ -81,7 +83,11 @@ function rosterOf(spots) {
   const players = {}
   Clean.list(spots, 120).forEach(spot => {
     const id = Clean.id(spot && spot.playerId)
-    if (id) players[id] = { who: Clean.name(spot.lastName), number: sweater(spot.sweaterNumber) }
+    if (!id) return
+    players[id] = {
+      who: Clean.name(spot.lastName), first: Clean.name(spot.firstName), number: sweater(spot.sweaterNumber),
+      photo: Clean.photo(spot.headshot)
+    }
   })
   return players
 }
@@ -120,9 +126,17 @@ function secondsInto(time) {
   return minutes * 60 + seconds
 }
 
-// teams: { away: { id, abbrev }, home: { id, abbrev } }.
-function fromPlays(plays, rosterSpots, teams, maxRegulation) {
-  const players = rosterOf(rosterSpots)
+function goal(details, what, players, team) {
+  const scorer = players[Clean.id(details.scoringPlayerId)] || { who: team, first: "", number: "", photo: "" }
+  const assists = [details.assist1PlayerId, details.assist2PlayerId]
+    .map(id => players[Clean.id(id)]?.who).filter(Boolean)
+  return Object.assign({
+    kind: "goal", what, mins: 0, major: false, assists, total: Clean.integer(details.scoringPlayerTotal, 200)
+  }, scorer)
+}
+
+// teams: { away: { id, abbrev }, home: { id, abbrev } }, players: see rosterOf.
+function fromPlays(plays, players, teams, maxRegulation) {
   const events = []
   plays.forEach(play => {
     if (!play || (play.typeDescKey !== "goal" && play.typeDescKey !== "penalty")) return
@@ -132,14 +146,13 @@ function fromPlays(plays, rosterSpots, teams, maxRegulation) {
     if (!side || !time) return
 
     const team = teams[side].abbrev
-    const player = id => players[Clean.id(id)] || { who: team, number: "" }
     let event = null
-    if (play.typeDescKey === "penalty") event = penalty(details, player(details.committedByPlayerId))
-    // A shootout's goals are kept apart: see Game.js.
-    else if (periodType !== "SO") {
-      event = Object.assign({ kind: "goal", what: goalName(play.situationCode, side), mins: 0, major: false },
-        player(details.scoringPlayerId))
+    if (play.typeDescKey === "penalty") {
+      const { who, number } = players[Clean.id(details.committedByPlayerId)] || { who: team, number: "" }
+      event = penalty(details, { who, number })
     }
+    // A shootout's goals are kept apart: see Game.js.
+    else if (periodType !== "SO") event = goal(details, goalName(play.situationCode, side), players, team)
     if (event) events.push(Object.assign(event, {
       team, time, periodType, maxRegulation, period: Clean.integer(descriptor.number, 20)
     }))

@@ -73,6 +73,20 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
     assert.deepEqual([shown, end.game], [[true], IDS.dal])
   })
 
+  test("the panel opens on the next game too, and is only then looked into", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    Feed { id: league; watching: director.watching
+      ${feedOptions(league.base, { settings: { teams: ["VAN"] }, cache: "panel" })} }
+    Director { id: director; feed: league; onWatchingChanged: root.say("watching", watching) }
+    Timer { interval: 1500; running: true; onTriggered: { director.toggleTray(); root.say("tray", director.trayOpen) } }
+    Timer { interval: 2000; running: true; onTriggered: { director.toggleTray(); Qt.quit() } }`,
+    { onSaid: (name, value) => said.push([name, value]) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said, [["watching", IDS.van], ["tray", true], ["watching", ""]])
+  })
+
   test("never by itself", async () => {
     const { shown, end } = await evening("asked", { settings: { show: "asked" } })
     assert.deepEqual([shown, end.shown], [undefined, false])

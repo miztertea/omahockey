@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import "Cache.js" as Cache
+import "Details.js" as Details
 import "Game.js" as Game
 import "Playoffs.js" as Playoffs
 import "Reply.js" as Reply
@@ -17,8 +18,9 @@ import "../lib/Settings.js" as Settings
 // All of it comes from the NHL: the schedule every 30 minutes, the standings
 // and bracket every 6 hours and after a followed game, and logos once a month.
 // While a followed game is on, its play-by-play as each new copy is published;
-// when several are, one request for the scores covers the rest. Nothing is
-// fetched until a team is picked, or in the background with autoRefresh off.
+// when several are, one request for the scores covers the rest. More about a
+// game only while somebody has it open. Nothing is fetched until a team is
+// picked, or in the background with autoRefresh off.
 //
 // All but the live games is kept in cacheDir, so there's something to show at
 // login before the network is up.
@@ -43,6 +45,8 @@ Item {
   property var playoffs: null   // see Playoffs.js
   property var savedLogos: ({}) // the ones on disk, by name
   property string pinned: ""    // the game picked by hand
+  property string watching: ""  // the game that's open, if any
+  property var details: null    // about that one, see Details.js
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
@@ -322,6 +326,46 @@ Item {
     const kept = {}
     schedule.forEach(({ id }) => { if (readings[id]) kept[id] = readings[id] })
     readings = kept
+  }
+
+  // ---- The open game -------------------------------------------------------
+
+  // Kept when it closes, to have something at once the next time.
+  onWatchingChanged: {
+    if (!watching) return
+    if (details?.id !== watching) details = null
+    fetchDetails()
+  }
+
+  Timer {
+    interval: root.minute
+    repeat: true
+    running: root.watching !== "" && root.config.autoRefresh
+    onTriggered: root.fetchDetails()
+  }
+
+  function fetchDetails() {
+    if (!watching || landingFetch.running || railFetch.running) return
+    landingFetch.get("gamecenter/" + watching + "/landing")
+  }
+
+  // The league has it in two halves.
+  Fetch {
+    id: landingFetch
+    onDone: output => {
+      railFetch.landing = output
+      if (root.watching) railFetch.get("gamecenter/" + root.watching + "/right-rail")
+    }
+  }
+  Fetch {
+    id: railFetch
+    property string landing: ""
+    onDone: output => {
+      const latest = Details.parse(landing, output)
+      if (latest && latest.id === root.watching) root.details = latest
+      // Another game was opened meanwhile.
+      else if (latest) root.fetchDetails()
+    }
   }
 
   // ---- Logos and cache -----------------------------------------------------
