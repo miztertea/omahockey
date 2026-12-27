@@ -1,0 +1,18 @@
+import QtQuick
+import qs.Commons
+import qs.Commons as Commons
+import "../../lib"
+
+// A team's badge to click, that can be on.
+TeamBadge {
+  id: button
+
+  property bool on: false
+  signal clicked()
+
+  opacity: on || mouse.containsMouse ? 1 : 0.45
+  border.color: Commons.Color.accent
+  border.width: on ? Math.max(2, Style.space(2)) : 0
+  Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
+  ClickArea { id: mouse; onClicked: button.clicked() }
+}

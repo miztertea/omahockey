@@ -31,13 +31,10 @@ SettingsPage {
   Section {
     title: root.strings.t("teams.all")
     about: root.strings.t("teams.allAbout")
-    Column {
-      width: parent.width
-      spacing: Style.space(8)
-      Repeater {
-        model: Teams.DIVISIONS
-        delegate: Division { width: parent.width }
-      }
+    TeamGrid {
+      page: root
+      picked: root.config.teams
+      onClicked: abbrev => root.changed(Settings.toggleTeam(root.config, abbrev))
     }
   }
 
@@ -182,41 +179,6 @@ SettingsPage {
         iconText: "\u{F0156}"                               // close
         tooltipText: root.strings.t("teams.drop")
         onClicked: root.changed(Settings.toggleTeam(root.config, row.abbrev))
-      }
-    }
-  }
-
-  component Division: Column {
-    id: division
-    required property string modelData
-    spacing: Style.space(4)
-
-    Label {
-      text: root.strings.t("division." + division.modelData)
-      font.pixelSize: Style.font.caption
-      muted: true
-    }
-    Row {
-      id: badges
-      spacing: Style.space(4)
-      Repeater {
-        model: Teams.TEAMS.filter(team => team.division === division.modelData)
-        delegate: TeamBadge {
-          id: badge
-          required property var modelData
-          readonly property bool on: root.config.teams.includes(abbrev)
-          abbrev: modelData.abbrev
-          kitFor: root.feed.kit
-          width: (division.width - 7 * badges.spacing) / 8; height: Math.round(width * 0.72)
-          opacity: on || mouse.containsMouse ? 1 : 0.45
-          border.color: Commons.Color.accent
-          border.width: on ? Math.max(2, Style.space(2)) : 0
-          Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
-          ClickArea {
-            id: mouse
-            onClicked: root.changed(Settings.toggleTeam(root.config, badge.abbrev))
-          }
-        }
       }
     }
   }

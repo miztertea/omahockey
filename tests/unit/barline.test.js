@@ -43,3 +43,14 @@ test("little room, and the whole of it", () => {
   const all = { ...config({ barScore: false, barClock: false }), ...BarLine.FULL }
   assert.equal(BarLine.join(BarLine.live(Demo.game("live"), all, 2, strings)), "TOR 1–4 CAR · 2nd 8:46  +2")
 })
+
+test("the logo is the top team's, but for another's game day", () => {
+  const logo = (more, away, home, today) =>
+    BarLine.logoTeam(config({ teams: ["CAR", "BOS"], ...more }), away && BarLine.sides({ away, home }), today)
+  assert.equal(logo({}, null), "CAR", "nothing coming up")
+  assert.equal(logo({}, "BOS", "NYR", false), "CAR", "that's days off")
+  assert.equal(logo({}, "BOS", "NYR", true), "BOS")
+  assert.equal(logo({}, "BOS", "CAR", true), "CAR", "each other")
+  assert.equal(logo({ barNextTeams: "opponent" }, "BOS", "NYR", false), "BOS", "beside @ NYR, it has to be")
+  assert.equal(logo({ barLogo: "SEA" }, "BOS", "NYR", true), "SEA")
+})

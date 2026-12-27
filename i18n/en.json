@@ -391,6 +391,10 @@
   "bar.look": "What it shows",
   "bar.vertical": "A bar on the side has room for the icon only. Hover over it for the rest.",
   "bar.noIcon": "None",
+  "bar.autoLogo": "Auto",
+  "bar.autoLogoMany": "The %1, and another of your teams when they're the ones playing.",
+  "bar.autoLogoOne": "Always the %1, until you follow another team.",
+  "bar.allTeams": "All teams",
   "bar.place": "Where it goes",
 
   "barState.next": "Between games",

@@ -142,22 +142,35 @@ BarWidget {
     onTriggered: root.now = Date.now()
   }
 
+  // What there is to tell about: a game on the board, if one is on or just over.
+  readonly property var playing: (director?.board ?? []).filter(g => Game.isLive(g.state) || g.state === "PRE")
+  readonly property var tonight: {
+    if (!director) return null
+    const id = director.demoing && director.game ? director.game.id : feed.currentId
+    // Last night's score gives way to a game later today.
+    return playing.find(g => g.id === id) ?? playing[0]
+      ?? director.board.find(g => Schedule.isRecent(g, feed.now)) ?? null
+  }
+  // Or else the next one.
+  readonly property var next: feed?.nextGames[0] ?? null
+
   function describe(settings) {
     if (!director) return ""
     if (!teams.length && !director.demoing) return catalog.t("pickTeams")
     const config = Object.assign({}, settings, { teams })
-
-    const board = director.board
-    const on = board.filter(g => Game.isLive(g.state) || g.state === "PRE")
-    const id = director.demoing && director.game ? director.game.id : feed.currentId
-    // Last night's score gives way to a game later today.
-    const game = on.find(g => g.id === id) || board.find(g => Schedule.isRecent(g, feed.now))
-    if (game) {
-      const shown = Object.assign({}, game, { seconds: Schedule.secondsLeft(game, now) })
-      return BarLine.join(BarLine.live(shown, config, on.includes(game) ? on.length - 1 : 0, catalog))
+    if (tonight) {
+      const shown = Object.assign({}, tonight, { seconds: Schedule.secondsLeft(tonight, now) })
+      return BarLine.join(BarLine.live(shown, config, playing.includes(tonight) ? playing.length - 1 : 0, catalog))
     }
-    if (!feed.nextGames[0]) return ""
-    return BarLine.join(BarLine.next(feed.nextGames[0], config, feed.now, catalog, Commons.I18n.formatLocale))
+    return next ? BarLine.join(BarLine.next(next, config, feed.now, catalog, Commons.I18n.formatLocale)) : ""
+  }
+
+  readonly property string logoTeam: {
+    if (!teams.length) return ""
+    const soon = !!next && director.board.some(g => g.id === next.id)
+    // With no words beside it there's nobody to mix up.
+    const config = vertical ? Object.assign({}, feed.config, { barNextTeams: "both" }) : feed.config
+    return BarLine.logoTeam(config, tonight ?? (next && BarLine.sides(next)), !!tonight || soon)
   }
 
   // With neither there would be nothing to click.
@@ -177,7 +190,7 @@ BarWidget {
         anchors.centerIn: parent
         width: Style.space(24); height: width
         visible: root.icon === "logo"
-        source: visible ? root.feed.kit(root.teams[0]).logo : ""
+        source: visible ? root.feed.kit(root.logoTeam).logo : ""
       }
       RadioWaves {
         anchors.centerIn: parent

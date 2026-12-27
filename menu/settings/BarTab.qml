@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import "../../data/Teams.js" as Teams
 import "../../lib"
 import "../../lib/BarLine.js" as BarLine
 import "../../lib/Demo.js" as Demo
@@ -60,6 +61,7 @@ SettingsPage {
         }
       }
     }
+    LogoPick { visible: root.config.barIcon === "logo" }
     Choice {
       visible: !root.vertical && !root.live
       page: root; key: "barNextTeams"; values: Settings.BAR_TEAMS
@@ -87,6 +89,63 @@ SettingsPage {
     Places { id: spots; width: parent.width }
   }
 
+  readonly property string logoTeam: BarLine.logoTeam(look, null, false) ?? "CAR"
+
+  // Whose logo: whichever of yours is playing, one of yours, or anybody's.
+  component LogoPick: Column {
+    id: pick
+    property bool all: false
+    readonly property var ours: root.config.teams
+    readonly property string chosen: root.config.barLogo
+    function choose(barLogo) { root.changed({ barLogo }) }
+
+    width: parent.width
+    spacing: Style.space(8)
+    Flow {
+      id: row
+      readonly property real cell: (width - 6 * spacing) / 7
+      width: parent.width
+      spacing: Style.space(6)
+      Tile {
+        width: row.cell; height: Style.space(40)
+        on: pick.chosen === "auto"
+        onClicked: pick.choose("auto")
+        Label { anchors.centerIn: parent; text: root.strings.t("bar.autoLogo") }
+      }
+      Repeater {
+        model: pick.ours.concat(pick.ours.concat("auto").includes(pick.chosen) ? [] : pick.chosen)
+        delegate: TeamButton {
+          required property string modelData
+          width: row.cell; height: Style.space(40)
+          abbrev: modelData
+          kitFor: root.feed.kit
+          on: pick.chosen === abbrev
+          onClicked: pick.choose(abbrev)
+        }
+      }
+      Tile {
+        width: 2 * row.cell + row.spacing; height: Style.space(40)
+        on: pick.all
+        onClicked: pick.all = !pick.all
+        Label {
+          anchors.centerIn: parent
+          text: root.strings.t("bar.allTeams") + "  " + (pick.all ? "\u{F0143}" : "\u{F0140}")
+        }
+      }
+    }
+    About {
+      visible: pick.chosen === "auto" && pick.ours.length > 0
+      text: root.strings.t(pick.ours.length > 1 ? "bar.autoLogoMany" : "bar.autoLogoOne")
+        .arg(Teams.nickname(pick.ours[0]))
+    }
+    TeamGrid {
+      visible: pick.all
+      page: root
+      picked: [pick.chosen]
+      onClicked: abbrev => pick.choose(abbrev)
+    }
+  }
+
   component Icon: Item {
     id: icon
     property string name: ""
@@ -101,7 +160,7 @@ SettingsPage {
       // They have a margin of their own.
       anchors { fill: parent; margins: -icon.size * 0.2 }
       visible: icon.name === "logo"
-      source: visible ? root.feed.kit(root.config.teams[0] ?? "CAR").logo : ""
+      source: visible ? root.feed.kit(root.logoTeam).logo : ""
     }
   }
 

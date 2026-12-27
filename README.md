@@ -203,7 +203,8 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `autoRefresh` | `true` | Update in the background |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
 | `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
-| `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, your top team's `logo`, or `none` |
+| `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, a team's `logo`, or `none` |
+| `barLogo` | `auto` | Whose logo that is: `auto` for your top team, or another of yours on the day it plays, or any team, like `BOS` |
 | `barNextTeams` | `opponent`, or `both` with several teams | Between games: `both` teams, just the `opponent`, or `off` |
 | `barNextWhen` | `time` | Between games: the `time`, a `countdown`, or `off` |
 | `barLiveTeams` | `both` | During a game: `both` teams, just the `opponent`, or `off` |

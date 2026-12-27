@@ -32,6 +32,11 @@ test("anything odd falls back to the default", () => {
   assert.deepEqual(read({ teams: ["CAR", "BOS"] }, "barNextTeams"), ["both"], "with two teams, say which one")
 })
 
+test("the bar can wear any team's logo", () => {
+  assert.deepEqual(["BOS", "auto", "XYZ", "<b>", null, {}].map(barLogo => read({ barLogo }, "barLogo")[0]),
+    ["BOS", "auto", "auto", "auto", "auto", "auto"])
+})
+
 test("every design has its file", () => {
   for (const name of Object.values(Settings.DESIGNS)) {
     assert.ok(fs.existsSync(path.join(root, "scorebug/designs", name + ".qml")), name)
