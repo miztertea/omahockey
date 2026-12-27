@@ -1,26 +1,24 @@
 import QtQuick
 
-// A picture from the league. They share a connection, so closing a page while
-// it's loading can take others down with it: those try again.
+// One of the league's pictures, from the copy on disk.
 Image {
   id: picture
 
+  required property var bug
   property string address: ""
-  property int tries: 0
 
+  function ask() { bug.album?.want(address) }
+  onAddressChanged: ask()
+  Component.onCompleted: ask()
+
+  source: bug.album?.saved[address] ?? ""
   asynchronous: true
   mipmap: true
-  source: address
-  onAddressChanged: { tries = 0; source = address }
-  onStatusChanged: if (status === Image.Error && tries < 4) again.start()
 
+  // Until it's there, in case the network wasn't.
   Timer {
-    id: again
-    interval: 400 * (picture.tries + 1)
-    onTriggered: {
-      picture.tries++
-      picture.source = ""
-      picture.source = picture.address
-    }
+    interval: 61000; repeat: true
+    running: picture.visible && picture.address !== "" && picture.source.toString() === ""
+    onTriggered: picture.ask()
   }
 }

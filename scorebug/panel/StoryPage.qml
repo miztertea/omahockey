@@ -13,6 +13,7 @@ Column {
   spacing: bug.px(10)
 
   Picture {
+    bug: page.bug
     width: parent.width; height: Math.round(width * 9 / 16)
     address: page.story.picture.replace("size20", "size40")
     fillMode: Image.PreserveAspectCrop

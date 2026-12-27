@@ -30,6 +30,7 @@ Item {
   property var details: null            // around the game, see Details.js
   property var videos: null             // see Videos.js
   property var almanac: null            // players and teams, see Almanac.qml
+  property var album: null              // their pictures, see Album.qml
   property string ourSide: "home"       // the followed team, or the top one of two
   property bool listOpen: false
   property bool listAlert: false        // somebody scored in another game

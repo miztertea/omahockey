@@ -1,6 +1,7 @@
 // The real Feed.qml in a Quickshell of its own, against a pretend NHL.
 const { describe, test } = require("node:test"), assert = require("node:assert/strict")
-const { run, feedOptions } = require("../quickshell")
+const { execFileSync } = require("node:child_process"), fs = require("node:fs"), path = require("node:path")
+const { run, feedOptions, scratch } = require("../quickshell")
 const { IDS, day, car, game, listen, openLeague } = require("./league")
 
 // Everything a Feed said in that time, by name.
@@ -158,5 +159,40 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
       preview: { lineups: null, meetings: { season: { away: 1, home: 3, part: 0.25 }, playoffs: null } }
     })
     assert.deepEqual([said.closed, said.again], [[null], ["Hall"]], "kept for the next time")
+  })
+
+  test("fetches a picture once, and only keeps pictures", async () => {
+    const asked = [], png = Buffer.from("89504e470d0a1a0a", "hex")
+    const server = await listen(({ url }, response) => {
+      asked.push(url)
+      response.end(url.endsWith(".png") ? png : "<html>sorry</html>")
+    })
+    const look = async () => {
+      const said = []
+      const shell = run(`
+      Album {
+        id: album
+        cacheDir: "${scratch}/album"; protocols: "=http"
+        Component.onCompleted: ["/a/1.png", "/a/1.png", "/b/2.png", "/c"].forEach(path => want("${server.base}" + path))
+        onSavedChanged: {
+          if (!Object.keys(saved).length) return
+          root.say("saved", Object.values(saved))
+          Qt.quit()
+        }
+      }`, { onSaid: (name, value) => said.push(value) })
+      assert.deepEqual(await shell.exited, [])
+      return said[0].map(file => file.split("/pictures/")[1])
+    }
+    assert.deepEqual(await look(), ["a_1.png", "b_2.png"])
+    assert.deepEqual(asked.splice(0).sort(), ["/a/1.png", "/b/2.png", "/c"])
+    assert.deepEqual(await look(), ["a_1.png", "b_2.png"])
+    assert.deepEqual(asked, ["/c"], "the rest from disk")
+
+    // A month later nobody has asked for the second.
+    const old = new Date(Date.now() - 31 * 24 * 3600000), file = path.join(scratch, "album/pictures/b_2.png")
+    fs.utimesSync(file, old, old)
+    execFileSync("sh", [path.join(__dirname, "../../data/pictures.sh"), scratch + "/album", "=http"])
+    assert.deepEqual(fs.readdirSync(path.dirname(file)), ["a_1.png"])
+    server.stop()
   })
 })

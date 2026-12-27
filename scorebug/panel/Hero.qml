@@ -61,6 +61,7 @@ Item {
     }
     Picture {
       id: face
+      bug: hero.bug
       anchors.fill: parent
       address: hero.photo
       fillMode: Image.PreserveAspectFit

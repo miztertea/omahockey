@@ -26,8 +26,8 @@ import "../lib/Settings.js" as Settings
 // Nothing is fetched until a team is picked, or in the background with
 // autoRefresh off.
 //
-// All but the live games is kept in cacheDir, so there's something to show at
-// login before the network is up.
+// The league, its logos and its pictures are kept in cacheDir, so there's
+// something to show at login before the network is up.
 Item {
   id: root
 
@@ -56,6 +56,7 @@ Item {
   property var details: null    // about that one, see Details.js
   property var videos: null     // of it, see Videos.js
   readonly property alias almanac: books
+  readonly property alias album: pictures
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
@@ -110,6 +111,8 @@ Item {
     playing: root.activeGames.length > 0
     ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
   }
+
+  Album { id: pictures; cacheDir: root.cacheDir; protocols: root.protocols }
 
   // ---- When ----------------------------------------------------------------
 

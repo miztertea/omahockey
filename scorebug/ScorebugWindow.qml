@@ -136,6 +136,7 @@ OverlayWindow {
     details: win.director.details
     videos: win.director.videos
     almanac: win.director.almanac
+    album: win.feed.album
     ourSide: win.director.ourSide
     listOpen: win.director.listOpen
     listAlert: win.director.listAlert

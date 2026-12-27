@@ -22,6 +22,7 @@ Item {
     color: "#000000"
     clip: true
     Picture {
+      bug: tile.bug
       anchors.fill: parent
       address: tile.picture
       fillMode: Image.PreserveAspectCrop

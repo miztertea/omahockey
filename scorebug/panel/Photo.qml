@@ -19,6 +19,7 @@ Rectangle {
   }
   Picture {
     id: picture
+    bug: frame.bug
     anchors.fill: parent
     address: frame.photo
     fillMode: Image.PreserveAspectFit

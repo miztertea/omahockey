@@ -225,8 +225,11 @@ pick a team.
   league's video at its host, Brightcove, and it streams from there.
 - Logos once a month, and older ones when you pick them.
 
-The schedule, standings, bracket and logos are cached in
-`~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login.
+The schedule, standings, bracket, logos and pictures are cached in
+`~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login and a
+page you've seen opens at once. A picture is fetched once, and again after a week
+if it's still in use. Those that aren't are gone after 30 days, and there are
+never more than 500.
 
 ## Development
 

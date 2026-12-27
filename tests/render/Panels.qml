@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../../data"
 import "../../lib/Demo.js" as Demo
 import "../../scorebug"
@@ -12,6 +13,7 @@ Sheet {
 
   name: "Panels"
   color: "#5A6B78"
+  readonly property var album: Album { cacheDir: Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey" }
   columns: 2; columnSpacing: 24; rowSpacing: 24
 
   Repeater {
@@ -27,6 +29,7 @@ Sheet {
         id: bug
         width: parent.width
         strings: sheet.strings
+        album: sheet.album
         kitFor: sheet.kitFor
         records: ({ TOR: "15-15-5", CAR: "27-6-3" })
         now: Date.parse("2026-12-26T16:46:00")
