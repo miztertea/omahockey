@@ -2,8 +2,8 @@
 .import "Clean.js" as Clean
 .import "Events.js" as Events
 
-// Where on the ice things happened, and how the goalies are doing, from the
-// play-by-play.
+// Where on the ice things happened, and how many the goalies stopped, from
+// the play-by-play.
 
 const KINDS = { "goal": "goal", "shot-on-goal": "shot", "missed-shot": "miss", "hit": "hit" }
 const MAX_MARKS = 600
@@ -30,18 +30,18 @@ function marks(plays, players, teams) {
   return found.slice(-MAX_MARKS)
 }
 
-// { away: [{ who, saves, shots }], home: [...] }, in the order they came in.
-function goalies(plays, players, teams) {
-  const faced = { away: {}, home: {} }
+// { away: [saves, shots against], home: [...] }.
+function saves(plays, teams) {
+  const faced = { away: [0, 0], home: [0, 0] }
   plays.forEach(play => {
     const isGoal = play.typeDescKey === "goal"
     if ((!isGoal && play.typeDescKey !== "shot-on-goal") || inShootout(play)) return
-    const id = Clean.id(play.details?.goalieInNetId), shooter = Events.sideOf(play.details?.eventOwnerTeamId, teams)
-    if (!players[id] || !shooter) return
-    const own = faced[shooter === "home" ? "away" : "home"]
-    const line = own[id] = own[id] || { who: players[id].who, saves: 0, shots: 0 }
-    line.shots++
-    if (!isGoal) line.saves++
+    const shooter = Events.sideOf(play.details?.eventOwnerTeamId, teams)
+    // Nobody to stop one into an empty net.
+    if (!shooter || !Clean.id(play.details.goalieInNetId)) return
+    const line = faced[shooter === "home" ? "away" : "home"]
+    line[1]++
+    if (!isGoal) line[0]++
   })
-  return { away: Object.values(faced.away), home: Object.values(faced.home) }
+  return faced
 }

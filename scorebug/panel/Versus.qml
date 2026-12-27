@@ -11,9 +11,10 @@ Item {
   property string label: ""
   property string away: ""
   property string home: ""
-  property real part: -1                // the away team's of the whole, or -1 for no bar
+  property bool compared: false         // with the bar
+  property real part: -1                // the away team's of the whole, or -1 when there's nothing yet
 
-  width: parent.width; height: bug.px(part >= 0 ? 36 : 28)
+  width: parent.width; height: bug.px(compared ? 36 : 28)
 
   component Words: BugText {
     bug: row.bug
@@ -45,8 +46,9 @@ Item {
   // Teams in the same color still have a gap between them.
   component Bar: Rectangle {
     y: row.bug.px(29); height: row.bug.px(4); radius: height / 2
-    visible: row.part >= 0
+    visible: row.compared && row.part >= 0
   }
+  Bar { visible: row.compared && row.part < 0; width: row.width; color: Qt.rgba(1, 1, 1, 0.15) }
   Bar { width: Math.max(0, row.width * row.part - row.bug.px(2)); color: row.shown(row.bug.away) }
   Bar {
     anchors.right: parent.right

@@ -63,7 +63,16 @@ function star(raw) {
   }
 }
 
-// { key, away, home, part }: part is the away team's of the two together, or -1.
+// How much of the two together is the away team's, or -1 when both have none.
+function part(away, home) { return away + home > 0 ? away / (away + home) : -1 }
+
+// Two teams' successes, as [how many, of how many], in a row for stats.
+function successes(key, away, home) {
+  const rate = ([made, tries]) => tries ? made / tries : 0
+  return { key, away: away.join("/"), home: home.join("/"), part: part(rate(away), rate(home)) }
+}
+
+// { key, away, home, part }
 function stats(raw) {
   const rows = Clean.list(raw, 30)
   return STATS.map(key => {
@@ -71,11 +80,11 @@ function stats(raw) {
     if (!row) return null
     const [away, home] = [row.awayValue, row.homeValue]
     if (key === "powerPlay") {
-      const text = value => Clean.matching(value, /^\d{1,2}\/\d{1,2}$/)
-      return text(away) && text(home) ? { key, away: text(away), home: text(home), part: -1 } : null
+      const both = [away, home].map(value => Clean.matching(value, /^\d{1,2}\/\d{1,2}$/))
+      return both.every(Boolean) ? successes(key, ...both.map(value => value.split("/").map(Number))) : null
     }
     if (![away, home].every(n => typeof n === "number" && n >= 0 && n < 1000)) return null
-    return { key, away, home, part: away + home > 0 ? away / (away + home) : -1 }
+    return { key, away, home, part: part(away, home) }
   }).filter(Boolean)
 }
 

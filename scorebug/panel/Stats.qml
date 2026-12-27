@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons as Commons
+import "../../data/Details.js" as Details
 import "../parts"
 
 // The two teams' numbers, side by side.
@@ -8,14 +9,15 @@ Column {
 
   required property var bug
   readonly property var strings: bug.strings
-  readonly property var stats: bug.details?.stats ?? []
+  // The saves come with the game itself, and go under the shots.
+  readonly property var stats: {
+    const [shots, ...others] = bug.details?.stats ?? [], saves = bug.game?.saves
+    return shots ? [shots, ...(saves ? [Details.successes("saves", saves.away, saves.home)] : []), ...others] : []
+  }
 
   function words({ key }, value) {
     return key === "faceoffWinningPctg" ? strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(value * 100)))
       : String(value)
-  }
-  function goalie(line) {
-    return line ? strings.t("panel.saves").arg(line.who).arg(line.saves).arg(line.shots) : ""
   }
 
   Matchup { bug: page.bug }
@@ -26,18 +28,7 @@ Column {
       bug: page.bug
       label: page.strings.t("stat." + modelData.key)
       away: page.words(modelData, modelData.away); home: page.words(modelData, modelData.home)
-      part: modelData.part
-    }
-  }
-  Repeater {
-    readonly property var goalies: page.bug.game?.goalies ?? { away: [], home: [] }
-    model: Math.max(goalies.away.length, goalies.home.length)
-    delegate: Versus {
-      required property int index
-      readonly property var lines: page.bug.game?.goalies
-      bug: page.bug
-      label: index === 0 ? page.strings.t("stat.saves") : ""
-      away: page.goalie(lines?.away[index]); home: page.goalie(lines?.home[index])
+      compared: true; part: modelData.part
     }
   }
   BugText {

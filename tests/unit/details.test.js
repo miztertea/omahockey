@@ -33,6 +33,13 @@ test("the numbers, in our order, without the odd ones", () => {
   assert.deepEqual(stats, [{ key: "sog", away: 5, home: 15, part: 0.25 }, { key: "hits", away: 0, home: 0, part: -1 }])
 })
 
+test("successes compare by how often, not how many", () => {
+  const row = (awayValue, homeValue) =>
+    parse({}, { teamGameStats: [{ category: "powerPlay", awayValue, homeValue }] }).stats[0]
+  assert.deepEqual(row("1/1", "1/4"), { key: "powerPlay", away: "1/1", home: "1/4", part: 0.8 })
+  assert.equal(row("0/0", "0/3").part, -1)
+})
+
 test("the season so far, without this one", () => {
   const met = (id, gameState, away, home) => ({
     id, gameState, gameDate: "2026-11-25",
@@ -49,7 +56,7 @@ test("where it happened, and who stopped it", () => {
     typeDescKey, periodDescriptor: { number: 1, periodType: "REG" }, homeTeamDefendingSide: "right",
     details: { eventOwnerTeamId: team, xCoord: x, yCoord: y, goalieInNetId: team === 12 ? SILOVS : KOCHETKOV }, ...more
   })
-  const { marks, goalies } = Game.parsePlayByPlay(JSON.stringify({
+  const { marks, saves } = Game.parsePlayByPlay(JSON.stringify({
     id: 2026020606, gameState: "LIVE", awayTeam: { id: 5, abbrev: "PIT" }, homeTeam: { id: 12, abbrev: "CAR" },
     rosterSpots: [{ playerId: KOCHETKOV, lastName: { default: "Kochetkov" } },
       { playerId: SILOVS, lastName: { default: "Silovs" } }],
@@ -61,9 +68,7 @@ test("where it happened, and who stopped it", () => {
   assert.deepEqual(marks.map(({ kind, side, x, y }) => [kind, side, x, y]),
     [["shot", "home", 80, -5], ["goal", "away", -70, 14], ["hit", "home", 10, 10]], "the home team shoots right")
   assert.deepEqual(marks.map(mark => mark.turned), [true, true, false], "but didn't always")
-  assert.deepEqual(goalies, {
-    away: [{ who: "Silovs", saves: 1, shots: 1 }], home: [{ who: "Kochetkov", saves: 1, shots: 2 }]
-  }, "a shootout doesn't count")
+  assert.deepEqual(saves, { away: [1, 1], home: [1, 2] }, "a shootout doesn't count")
 })
 
 test("the demo's game has what a real one has", () => {
