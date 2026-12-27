@@ -27,7 +27,8 @@ DropPanel {
   readonly property var details: bug.details
   readonly property var pages: bug.nextMode || bug.pregame
     ? ["preview"].concat(bug.almanac?.preview?.lineups ? ["lineups"] : [], ["teams", "videos"])
-    : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats", "teams", "videos"])
+    : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats", "teams"])
+      .concat(bug.ended && bug.videos?.game?.length === 0 ? [] : ["videos"])
   property string picked: ""
   readonly property string page: pages.includes(picked) ? picked : pages[0]
   property int period: 0                // on the shot map, or 0 for all

@@ -4,7 +4,6 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "../lib"
-import "../lib/Demo.js" as Demo
 import "../lib/Settings.js" as Settings
 import "controls"
 import "settings"
@@ -45,7 +44,6 @@ KeyboardPanel {
     arriving.restart()
   }
 
-  onOpenChanged: if (!open) service.playoffsDemo = false
   focusTarget: layout
   padding: Style.spacing.popupPadding + Style.space(10)
 
@@ -58,7 +56,9 @@ KeyboardPanel {
   readonly property real tableGrow: Util.clamp(Math.min(fittedContentWidth(Infinity) / Style.space(1050),
     room / Style.space(640)), 1, 1.4)
   readonly property real fullW: fittedContentWidth(Style.space(inSettings ? 700
-    : page === "standings" ? 1050 * tableGrow : 1050)) - sidesW - sideW
+    : page === "standings" ? 1050 * tableGrow : page === "playoffs" ? bracketW : 1050)) - sidesW - sideW
+  // The bracket is as wide as it's of use for its height.
+  readonly property real bracketW: Util.clamp((room / 0.62 + sidesW) / Style.space(1), 1050, 1560)
   readonly property real shrink: inSettings ? 1 : Math.min(1, room / Math.max(1, current.implicitHeight))
   readonly property int targetW: Math.round(fullW * shrink + sideW + sidesW)
   contentWidth: targetW
@@ -68,21 +68,25 @@ KeyboardPanel {
   readonly property real aboveView: header.height + layout.spacing
 
   // A page can be dressed as a team, down to the card itself.
-  readonly property string skin: current.item?.skin ?? ""
+  readonly property var skin: current.item?.skin ?? null
   readonly property color accent: current.item?.accent ?? Commons.Color.accent
   Skin {
     parent: layout.parent
     anchors { fill: parent; margins: -menu.padding }
-    visible: menu.skin !== ""
-    kit: menu.feed.kit(menu.skin)
+    kit: menu.skin
   }
 
   Column {
     id: layout
     anchors.fill: parent
     spacing: Style.space(20)
-    Keys.onEscapePressed: menu.dismissed()
-    Keys.onPressed: event => { if (menu.page === "calendar") event.accepted = current.item.press(event) }
+    // Escape is for the page first, if it has something open.
+    Keys.onPressed: event => {
+      event.accepted = !!current.item?.press?.(event)
+      if (event.accepted || event.key !== Qt.Key_Escape) return
+      event.accepted = true
+      menu.dismissed()
+    }
 
     // Everybody's scores, for as long as somebody is looking.
     Binding {
@@ -193,7 +197,8 @@ KeyboardPanel {
   readonly property Component playoffsPage: PlayoffsTab {
     strings: menu.strings
     feed: menu.feed
-    playoffs: menu.service.playoffsDemo ? Demo.playoffs() : menu.feed.playoffs
+    room: menu.room
+    onOpened: id => { menu.director.lookBack(id, true); menu.dismissed() }
     KeepFresh {}
   }
 

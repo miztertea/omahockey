@@ -249,6 +249,8 @@ Item {
   function lookBack(id, all) {
     awaited = id
     showsAll = all
+    // One of another year is nobody's but whoever looks at it.
+    if (!feed.find(id)) feed.guest = id
     if (feed.readings[id]?.feed === "game") lookedBack()
     else feed.look(id)
   }

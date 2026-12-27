@@ -8,7 +8,7 @@ mkdir -p "$dir" || exit 1
 
 stale=
 for name in "$@"; do
-  case $name in *[!A-Z0-9_-]* | "") continue ;; esac
+  case $name in *[!A-Za-z0-9_-]* | "") continue ;; esac
   [ -n "$(find "$dir/$name.svg" -size +0 -mtime -30 2>/dev/null)" ] || stale=$stale,$name
 done
 if [ -n "$stale" ]; then

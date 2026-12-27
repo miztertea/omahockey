@@ -8,6 +8,7 @@ import "../data/Teams.js" as Teams
 import "../lib"
 import "../lib/Format.js" as Format
 import "../lib/Month.js" as Month
+import "../lib/Skins.js" as Skins
 import "../lib/Settings.js" as Settings
 import "calendar"
 import "controls"
@@ -59,13 +60,8 @@ Column {
   // ---- In whose colors -----------------------------------------------------
 
   // The whole page is dressed as this team, down to what's behind it: see Menu.
-  readonly property string skin: ours[0] ?? ""
-  readonly property color accent: {
-    const { background, text } = Commons.Color.popups
-    if (!skin) return Commons.Color.accent
-    const kit = feed.kit(skin), behind = Util.mix(Qt.alpha(background, 1), Qt.color(kit.primary), 0.3)
-    return Teams.mark(kit, String(behind), String(Qt.alpha(text, 1)))
-  }
+  readonly property var skin: ours[0] ? feed.kit(ours[0]) : null
+  readonly property color accent: Skins.accentOn(skin, Commons.Color)
 
   // ---- Which days ----------------------------------------------------------
 
@@ -129,7 +125,7 @@ Column {
   Banner {
     id: banner
     feed: root.feed
-    team: root.skin
+    team: root.ours[0] ?? ""
     textX: back.x + back.width + Style.space(8)
     textW: Style.space(290)
     icon: Settings.PAGE_ICONS.calendar

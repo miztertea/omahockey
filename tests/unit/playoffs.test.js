@@ -1,7 +1,7 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const { load } = require("../load")
 const Playoffs = load("data/Playoffs.js")
-const spring = load("lib/Demo.js").playoffs()
+const spring = load("tests/spring.js").playoffs()
 
 const names = (bracket, letters) => letters.split("")
   .map(letter => bracket.series[letter].map(side => side.abbrev || `(${side.seed})`).join(" "))
@@ -26,7 +26,7 @@ test("finished: everybody in place, and a champion", () => {
   const bracket = Playoffs.bracket(spring)
   assert.deepEqual([bracket.state, bracket.champion], ["set", "CAR"])
   assert.deepEqual(names(bracket, "KLNJIMO"),
-    ["COL MIN", "VGK ANA", "COL VGK", "CAR PHI", "BUF MTL", "CAR MTL", "VGK CAR"])
+    ["COL MIN", "VGK ANA", "COL VGK", "CAR PHI", "BUF MTL", "MTL CAR", "VGK CAR"])
   const [west, east] = bracket.series.O
   assert.deepEqual([west.wins, west.lost, east.wins, east.won], [2, true, 4, true])
 })

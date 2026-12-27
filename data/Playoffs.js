@@ -12,10 +12,14 @@ const LETTERS = "ABCDEFGHIJKLMNO".split("")
 const FIRST_ROUND = { A: "A", B: "A", C: "M", D: "M", E: "C", F: "C", G: "P", H: "P" }
 const FEEDERS = {
   I: ["A", "B"], J: ["C", "D"], K: ["E", "F"], L: ["G", "H"],
-  M: ["J", "I"], N: ["K", "L"], O: ["N", "M"]
+  M: ["I", "J"], N: ["K", "L"], O: ["N", "M"]
 }
 const FINAL = "O"
 const WINS_NEEDED = 4
+
+// The same for Bracket.js, whoever is in it.
+const SHAPE = LETTERS.map(letter => ({ letter, round: letter < "I" ? 0 : letter < "M" ? 1 : letter < "O" ? 2 : 3 }))
+const FROM = LETTERS.reduce((all, letter) => Object.assign(all, { [letter]: FEEDERS[letter] ?? ["", ""] }), {})
 
 // Who's in each half of a first-round series before there's a matchup: a
 // division winner has a wild card, second place has third.

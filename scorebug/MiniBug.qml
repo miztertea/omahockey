@@ -61,9 +61,12 @@ Item {
     radius: mini.themed ? Math.min(Style.cornerRadius, mini.height / 2) : mini.px(5)
     color: mouse.containsMouse ? mini.hoverFill : mini.fill
 
-    Side { anchors.left: parent.left; team: mini.entry.away; other: mini.entry.home }
+    Side { id: away; anchors.left: parent.left; team: mini.entry.away; other: mini.entry.home }
     Lettering {
       anchors.centerIn: parent
+      width: parent.width - 2 * away.width - mini.px(12)
+      horizontalAlignment: Text.AlignHCenter
+      fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
       text: mini.status
       color: mini.live ? mini.textColor : mini.dimColor
       size: 15

@@ -128,7 +128,8 @@ OverlayWindow {
     mode: win.director.mode
     game: win.director.game
     nextGame: win.director.nextGame
-    records: win.feed.records
+    // This season's, so not under a game of another.
+    records: game && Number(game.id.slice(0, 4)) !== win.feed.playoffs?.year - 1 ? {} : win.feed.records
     clockSeconds: win.director.clock.seconds
     penaltySeconds: win.director.clock.penaltySeconds
     now: win.director.clock.now

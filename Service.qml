@@ -107,8 +107,6 @@ Item {
   // For the bar widget on that screen.
   signal menuRequested(string screen, string tab)
   function openMenu(tab) { menuRequested(Hyprland.focusedMonitor?.name ?? "", tab) }
-  // The bracket shows last spring's, to see a full one.
-  property bool playoffsDemo: false
 
   ShellIpc {
     target: "omahockey"
@@ -127,8 +125,7 @@ Item {
       return "ok"
     }
     function demo(name: string): string {
-      root.playoffsDemo = name === "playoffs"
-      return root.playoffsDemo ? card("playoffs") : conductor.demo(name)
+      return conductor.demo(name)
     }
     // What each notification looks like, whatever the settings.
     function notify(kind: string): string {

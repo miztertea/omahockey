@@ -7,7 +7,7 @@ Image {
   required property var bug
   property string address: ""
 
-  function ask() { bug.album?.want(address) }
+  function ask() { bug?.album?.want(address) }
   onAddressChanged: ask()
   Component.onCompleted: ask()
 

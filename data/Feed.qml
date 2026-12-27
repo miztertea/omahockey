@@ -122,6 +122,12 @@ Item {
     return { logo, primary, accent }
   }
 
+  // The same for a team of another year, see Springs.js.
+  function oldKit({ logo, primary, accent }) {
+    const file = logo.replace(/^.*\//, "")
+    return { logo: savedLogos[file] ? Util.fileUrl(cacheDir + "/logos/" + file + ".svg") : "", primary, accent }
+  }
+
   function refresh() {
     if (!needed) return
     now = Date.now()
@@ -152,6 +158,7 @@ Item {
     onDropped: names => pictures.drop(names)
     onCleared: {
       root.savedLogos = {}
+      oldLogosFetch.asked = {}
       pictures.forget()
       root.fetchLogos()
       root.refresh()
@@ -568,14 +575,42 @@ Item {
     logosFetch.run(["sh", script, cacheDir, logoBase, protocols].concat(logoNames))
   }
 
+  function readLogos(output) {
+    const saved = {}
+    output.split("\n").filter(Boolean).forEach(name => { saved[name] = true })
+    savedLogos = saved
+    return saved
+  }
+
   Ask {
     id: logosFetch
     onDone: output => {
-      const saved = {}
-      output.split("\n").filter(Boolean).forEach(name => { saved[name] = true })
-      root.savedLogos = saved
+      const saved = root.readLogos(output)
       if (root.logoNames.every(name => saved[name])) root.logosDue = Date.now() + 24 * root.hour
     }
+  }
+
+  // Those of other years, when somebody looks: "nhl/HFD_19791980-19911992", or
+  // from a league that's no more.
+  function wantLogos(logos) {
+    const names = logos.filter(logo => !oldLogosFetch.asked[logo] && !savedLogos[logo.replace(/^.*\//, "")])
+    names.forEach(logo => { oldLogosFetch.asked[logo] = true })
+    oldLogosFetch.waiting = oldLogosFetch.waiting.concat(names)
+    oldLogosFetch.next()
+  }
+  Ask {
+    id: oldLogosFetch
+    property var asked: ({})
+    property var waiting: []
+    function next() {
+      if (running || !waiting.length) return
+      const league = waiting[0].split("/")[0] + "/", isIts = logo => logo.startsWith(league)
+      const script = Qt.resolvedUrl("logos.sh").toString().replace("file://", "")
+      const names = waiting.filter(isIts).map(logo => logo.replace(league, ""))
+      waiting = waiting.filter(logo => !isIts(logo))
+      run(["sh", script, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols].concat(names))
+    }
+    onDone: output => { root.readLogos(output); next() }
   }
 
   function save() { saveTimer.restart() }

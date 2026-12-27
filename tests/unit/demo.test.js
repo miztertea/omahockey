@@ -3,7 +3,7 @@ const Demo = require("../load").load("lib/Demo.js")
 
 test("every demo there is a name for can be played", () => {
   // These three have nothing made up in them, or aren't on the scorebug.
-  for (const name of Demo.NAMES.filter(name => !["next", "playoffs", "off"].includes(name))) {
+  for (const name of Demo.NAMES.filter(name => !["next", "off"].includes(name))) {
     assert.ok(Demo.story(name), name)
   }
   assert.equal(Demo.story("nope"), null)

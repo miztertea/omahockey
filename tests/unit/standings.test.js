@@ -1,7 +1,7 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const { load } = require("../load")
 const Teams = load("data/Teams.js"), Standings = load("data/Standings.js")
-const spring = load("lib/Demo.js").playoffs()
+const spring = load("tests/spring.js").playoffs()
 
 const row = (abbrev, more) => ({ seasonId: 20262027, teamAbbrev: { default: abbrev }, ...more })
 const parse = standings => Standings.parse(JSON.stringify({ standings }))

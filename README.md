@@ -68,7 +68,11 @@ other night says how many games there are, and a click lists them.
 
 **The road to the Cup.** The playoff bracket as it would be if the season ended
 today, with a lock on the teams that have clinched. Come spring it's the real one,
-series by series.
+game by game, and through the summer it belongs to whoever won.
+
+And so does every other spring since 1918. Pick a year from the champions along the
+top, and the whole page puts on their colors. Press play along the bottom to see it
+unfold, or drag to any night of it. Click a series for its games and who scored.
 
 ![The playoff bracket, with the Canes winning the Cup](docs/playoffs.png)
 
@@ -157,6 +161,7 @@ have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`
 | Click a game in the schedule | Anybody's: a finished one opens with its recap, one to come with its preview, and one that's on is followed until you put it away |
 | Right click a game there, or click its bell | Follow that one game, or keep it quiet. The bell on the game's panel does the same |
 | Click a logo in the calendar | That team's games only. Again for your own. The arrow keys move by day and week, Page Up and Page Down by month, and Home is today |
+| Click a year in the playoffs | That spring. The left and right arrows go a year back and on, Page Up and Page Down ten, Home is this season, up and down go game by game, and space plays it |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 Everything else is in the menu. What there is to see is on the left, and the
@@ -270,6 +275,9 @@ pick a team or a game, or open the schedule.
   is due (every 20 seconds, last we looked), so there's no asking in between.
   With the schedule open, that goes for the rest of the league's games too, and
   for somebody else's game while you have it up.
+- Past playoffs come with the plugin. Only the logos, the pictures and the goals of
+  a game are asked for, as you look at them, and once a year's playoffs are on,
+  their schedule.
 - The playoff bracket along with the standings. Opening either tab brings both
   up to date, and every 5 minutes while it's open.
 - More about a game while you have it open, once a minute during it and every 5
@@ -311,6 +319,7 @@ how much it may and for how long, opens the folder, and clears it.
 | `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
 | `i18n/` | Every string. Another language is another file |
 | `tests/` | Comes along when you install it, but never runs |
+| `tools/` | `springs.js` adds the latest finished playoffs to `data/springs.json`, once a year |
 
 The tests need Node 22, and all but the first an installed Omarchy:
 
