@@ -74,9 +74,12 @@ Item {
 
   // ---- The bracket -------------------------------------------------------------
 
-  readonly property var from: open ? Playoffs.FROM : spring ? Bracket.feeders(spring.series) : {}
-  readonly property var shape: open || spring ? Bracket.layout(open ? Playoffs.SHAPE : spring.series, from)
-    : { places: {}, final: "", left: 0, right: 0 }
+  // Where each series goes, and which ones lead to it.
+  readonly property var shape: {
+    if (!open && !spring) return { from: {}, places: {}, final: "", left: 0, right: 0 }
+    const from = open ? Playoffs.FROM : Bracket.feeders(spring.series)
+    return Object.assign({ from }, Bracket.layout(open ? Playoffs.SHAPE : spring.series, from))
+  }
   readonly property var series: {
     const all = {}
     if (open) {
@@ -212,8 +215,8 @@ Item {
     }
     // Out of the side of each box, and over to the one its winner goes to.
     function connectors() {
-      const { places } = root.shape, lines = []
-      Object.keys(places).forEach(to => (root.from[to] ?? []).filter(Boolean).forEach(earlier => {
+      const { from, places } = root.shape, lines = []
+      Object.keys(places).forEach(to => from[to].filter(Boolean).forEach(earlier => {
         const a = places[earlier], b = places[to], right = b.column > a.column
         const x1 = xOf(a.column) + (right ? boxW : 0), x2 = xOf(b.column) + (right ? 0 : b.column ? boxW : middleW)
         const y1 = yOf(a.y), y2 = b.column ? yOf(b.y) : y1, turn = (right ? x2 - gap / 2 : x2 + gap / 2)
@@ -226,7 +229,8 @@ Item {
       model: Object.keys(root.shape.places).filter(letter => letter !== root.shape.final)
       delegate: Matchup {
         required property string modelData
-        readonly property var place: root.shape.places[modelData]
+        // Another year's has gone by the time its boxes do.
+        readonly property var place: root.shape.places[modelData] ?? { column: 0, y: 0 }
         unit: root.unit
         x: tree.xOf(place.column); y: tree.yOf(place.y) - height / 2
         width: tree.boxW; height: tree.boxH
@@ -252,10 +256,12 @@ Item {
       delegate: Lettering {
         required property var modelData
         unit: root.unit
-        // Out over the gaps, as some are long.
-        x: Util.clamp(tree.xOf(modelData.column) - tree.gap / 2, 0, tree.width - width)
+        // Out over the gaps, as some are long, but not over the edges.
+        readonly property real start: tree.xOf(modelData.column)
+        readonly property real over: Math.max(0, Math.min(tree.gap / 2, start, tree.width - start - tree.boxW))
+        x: start - over
         y: tree.yOf(modelData.y) - tree.boxH / 2 - height - root.px(4)
-        width: tree.boxW + tree.gap
+        width: tree.boxW + 2 * over
         horizontalAlignment: Text.AlignHCenter
         fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
         text: root.nameOf(modelData.round)

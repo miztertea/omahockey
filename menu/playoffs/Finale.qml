@@ -28,7 +28,16 @@ Item {
   readonly property var winner: sides.find(side => side.won)?.team ?? null
   readonly property color ink: winner ? Teams.textOn(winner.kit.primary) : Commons.Color.popups.text
 
-  onWinnerChanged: if (winner) { arrival.restart(); shining.restart() }
+  // Once for each winner, as soon as its logo is here. The others' may still be
+  // on their way, and everything is made anew as they come.
+  readonly property string arrived: winner?.kit.logo ? title + winner.abbrev : ""
+  property string celebrated: ""
+  onArrivedChanged: Qt.callLater(celebrate)
+  function celebrate() {
+    if (arrived === celebrated) return
+    celebrated = arrived
+    if (arrived) { arrival.restart(); shining.restart() }
+  }
 
   // ---- The stage -------------------------------------------------------------
 
@@ -199,14 +208,12 @@ Item {
             component Fact: Lettering {
               unit: finale.unit
               width: parent.width
+              fontSizeMode: Text.HorizontalFit; minimumPixelSize: 7
               elide: Text.ElideRight
               visible: text !== ""
             }
             Fact { text: card.modelData.label; size: 9.5; color: finale.accent; font.bold: true }
-            Fact {
-              text: card.modelData.name; size: 12; font.bold: true
-              fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8
-            }
+            Fact { text: card.modelData.name; size: 12; font.bold: true }
             Fact { text: card.modelData.detail; size: 9.5; muted: true }
           }
         }
