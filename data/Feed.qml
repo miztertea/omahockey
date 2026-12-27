@@ -11,6 +11,7 @@ import "Schedule.js" as Schedule
 import "Standings.js" as Standings
 import "Teams.js" as Teams
 import "Throwbacks.js" as Throwbacks
+import "Videos.js" as Videos
 import "../lib/Settings.js" as Settings
 
 // Everything OmaHockey knows about the league.
@@ -33,6 +34,7 @@ Item {
   property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache")
     + "/omarchy/miztertea.omahockey"
   property string api: "https://api-web.nhle.com/v1/"
+  property string videoApi: "https://forge-dapi.d3.nhle.com/v2/content/en-us/videos"
   property string logoBase: "https://assets.nhle.com/logos/nhl/svg/"
   property string protocols: "=https"
   property int beat: 10000
@@ -47,6 +49,7 @@ Item {
   property string pinned: ""    // the game picked by hand
   property string watching: ""  // the game that's open, if any
   property var details: null    // about that one, see Details.js
+  property var videos: null     // of it, see Videos.js
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
@@ -148,9 +151,10 @@ Item {
     id: fetch
     property string output: ""
     signal done(string output)
-    function get(path, options = []) {
+    function get(path, options = []) { getFrom(root.api, path, options) }
+    function getFrom(base, path, options = []) {
       run(["curl", "-fsSL", "--compressed", "--proto", root.protocols, "--max-time", "9",
-        "--max-filesize", "3000000", root.api + path].concat(options))
+        "--max-filesize", "3000000", base + path].concat(options))
     }
     function run(argv) {
       if (running) return
@@ -333,7 +337,7 @@ Item {
   // Kept when it closes, to have something at once the next time.
   onWatchingChanged: {
     if (!watching) return
-    if (details?.id !== watching) details = null
+    if (details?.id !== watching) details = videos = null
     fetchDetails()
   }
 
@@ -363,9 +367,27 @@ Item {
     property string landing: ""
     onDone: output => {
       const latest = Details.parse(landing, output)
-      if (latest && latest.id === root.watching) root.details = latest
+      if (latest && latest.id === root.watching) { root.details = latest; root.fetchVideos() }
       // Another game was opened meanwhile.
       else if (latest) root.fetchDetails()
+    }
+  }
+
+  // Before the game there are none of it yet, but of the team's last ones.
+  function fetchVideos() {
+    if (videosFetch.running) return
+    const { id, started, teams } = details, ours = Teams.topSide(teams, config.teams)
+    videosFetch.game = id
+    const tag = started ? "gameid-" + id : "teamid-" + teams[ours].id
+    videosFetch.getFrom(videoApi, "?$limit=50&tags.slug=" + tag)
+  }
+
+  Fetch {
+    id: videosFetch
+    property string game: ""
+    onDone: output => {
+      const latest = Videos.parse(output)
+      if (latest && game === root.watching) root.videos = latest
     }
   }
 

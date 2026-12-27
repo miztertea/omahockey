@@ -13,7 +13,8 @@ process.on("exit", () => fs.rmSync(scratch, { recursive: true, force: true }))
 // prefix is "feed." for a Service, which has one inside.
 function feedOptions(base, { cache = "cache", beat = 10000, settings = {}, prefix = "" }) {
   return `settings: (${JSON.stringify(settings)})
-    ${prefix}api: "${base}/v1/"; ${prefix}logoBase: "${base}/logo/"; ${prefix}protocols: "=http"
+    ${prefix}api: "${base}/v1/"; ${prefix}videoApi: "${base}/videos"
+    ${prefix}logoBase: "${base}/logo/"; ${prefix}protocols: "=http"
     ${prefix}cacheDir: "${scratch}/${cache}"; ${prefix}beat: ${beat}`
 }
 

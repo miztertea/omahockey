@@ -1,6 +1,7 @@
 import QtQuick
 import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
+import "../data/Teams.js" as Teams
 import "../lib/Demo.js" as Demo
 
 // Decides what the scorebug shows and when: which game, popping up for
@@ -34,6 +35,7 @@ Item {
   // The game somebody has the panel open on, to look further into.
   readonly property string watching: !trayOpen || demoing ? "" : (mode === "next" ? nextGame : game)?.id ?? ""
   readonly property var details: demoing ? Demo.details() : feed.details
+  readonly property var videos: demoing ? Demo.videos() : feed.videos
 
   signal celebrateGoal(string side, bool big, bool both)
   signal celebrateWin(string side, string abbrev)
@@ -232,6 +234,7 @@ Item {
   }
 
   function setGame(next) {
+    if (game?.id !== next.id) radio = ""
     gameClock.set(next)
     game = next
   }
@@ -326,6 +329,28 @@ Item {
   component Cue: Timer {
     property var what: []
     function play(...args) { what = args; restart() }
+  }
+
+  // ---- Radio ---------------------------------------------------------------
+
+  property string radio: ""           // whose broadcast is on: "away" or "home"
+  property bool radioFailed: false
+  readonly property string radioLink: game?.radio?.[radio] ?? ""
+
+  // side: "" for our own team's, or off if any is on.
+  function toggleRadio(side) {
+    if (!side && !radio) side = Teams.topSide(game ?? { away: {}, home: {} }, config.teams)
+    radioFailed = false
+    radio = side !== radio && game?.radio?.[side] ? side : ""
+    return radio ? "on" : "off"
+  }
+  function stopRadio() { radio = ""; radioFailed = true }
+
+  // Not all night, if it's forgotten.
+  Timer {
+    interval: 30 * 60000
+    running: root.radio !== "" && Game.isFinal(root.game?.state)
+    onTriggered: root.radio = ""
   }
 
   // ---- Notifications -------------------------------------------------------

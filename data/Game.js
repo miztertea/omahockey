@@ -6,9 +6,10 @@
 // One game as the league last reported it. A reading, from either feed:
 //   { id, state, start, away: { abbrev, score, shots }, home: {...},
 //     period, periodType, maxRegulation, seconds, running, intermission,
-//     situation, shootout, events, marks, goalies, best }
+//     situation, shootout, events, marks, goalies, best, radio }
 // seconds is what's left on the clock. From situation on, it all comes only from
-// the play-by-play; see Shots.js for the last three.
+// the play-by-play; see Shots.js for the marks,
+// goalies and best. radio is a link to each team's own broadcast, or "".
 
 const MAX_PLAYS = 1500
 const PERIOD_SECONDS = 1200
@@ -64,9 +65,12 @@ function read(raw) {
     events: Events.fromPlays(plays, players, teams, maxRegulation),
     marks: Shots.marks(plays, players, teams),
     goalies: Shots.goalies(plays, players, teams),
-    best: Shots.best(plays, players, teams)
+    best: Shots.best(plays, players, teams),
+    radio: { away: radio(away), home: radio(home) }
   }
 }
+
+function radio(team) { return Clean.matching(team.radioLink, /^https:\/\/[\w.-]+\/[\w\/.-]{1,120}\.m3u8$/) }
 
 // ---- The situation on the ice ----------------------------------------------
 

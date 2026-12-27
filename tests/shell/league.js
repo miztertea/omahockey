@@ -36,10 +36,16 @@ const pages = {
     gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
   }),
   ["score/" + day]: n => ({ games: [car(1), bos(n), dal(n), edm(n), van()] }),
-  [`gamecenter/${IDS.car}/play-by-play`]: n => ({ ...car(n), plays: [] }),
+  [`gamecenter/${IDS.car}/play-by-play`]: n => {
+    const game = car(n)
+    game.homeTeam.radioLink = "https://example.invalid/car.m3u8"
+    return { ...game, plays: [] }
+  },
   [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
   [`gamecenter/${IDS.next}/landing`]: () => ({ id: Number(IDS.next), tvBroadcasts: [{ network: "HHN" }] }),
-  [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: { awayTeam: { pastGameResults: [{ gameResult: "SOW" }, { gameResult: "L" }] } } }),
+  [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: { 
+    awayTeam: { pastGameResults: [{ gameResult: "SOW" }, { gameResult: "L" }] }
+  } }),
   [`gamecenter/${IDS.bos}/landing`]: () => ({ id: Number(IDS.bos) }),
   "standings/now": () => ({
     standings: [{

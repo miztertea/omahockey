@@ -1,4 +1,5 @@
 import QtQuick
+import "../../data/Details.js" as Details
 import "../../lib"
 import "../parts"
 
@@ -9,6 +10,9 @@ DropPanel {
 
   property bool pinned: false           // stays when the scorebug goes
   property bool sliding: true           // out from the strip
+  property string radio: ""             // whose is on, see Director
+  property bool radioFailed: false
+  signal radioToggled(string side)
   signal pinToggled()
   signal closed()
   signal moveStarted()
@@ -16,14 +20,17 @@ DropPanel {
   signal moveEnded()
 
   readonly property var details: bug.details
-  readonly property var pages: bug.nextMode || bug.pregame ? ["preview"]
-    : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats"])
+  readonly property var pages: bug.nextMode || bug.pregame ? ["preview", "videos"]
+    : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats", "videos"])
   property string picked: ""
   readonly property string page: pages.includes(picked) ? picked : pages[0]
   property int period: 0                // on the shot map, or 0 for all
   // Over the pages: { goal } or { video, title }.
   property var opened: null
   function open(what) { opened = what }
+  // What's playing.
+  readonly property string video: !shown || !opened ? "" : opened.video
+    ?? details?.clips[Details.goalKey(opened.goal)] ?? ""
 
   onVisibleChanged: if (!visible) { opened = null; picked = ""; period = 0 }
   // It was about another game.
@@ -65,17 +72,48 @@ DropPanel {
       Pill {
         visible: panel.opened !== null
         bug: panel.bug
-        text: "‹  " + (panel.opened?.title ?? panel.bug.strings.t("panel.goals"))
+        text: "‹  " + panel.bug.strings.t("panel." + panel.page)
         onClicked: panel.opened = null
       }
       Row {
         anchors.right: parent.right
+        HeaderButton {
+          visible: panel.bug.live && !!(panel.bug.game.radio?.away || panel.bug.game.radio?.home) || panel.radio !== ""
+          icon: "\u{F02CB}"
+          color: panel.radio ? panel.bug.gold : idle
+          onClicked: panel.radioToggled("")
+        }
         HeaderButton {
           icon: panel.pinned ? "\u{F0403}" : "\u{F0931}"
           color: panel.pinned ? panel.bug.gold : idle
           onClicked: panel.pinToggled()
         }
         HeaderButton { icon: "\u{F0156}"; onClicked: panel.closed() }
+      }
+    }
+    Row {
+      id: stations
+      visible: panel.radio !== "" || panel.radioFailed
+      spacing: panel.bug.px(8)
+      Repeater {
+        model: ["away", "home"].filter(side => panel.bug.game?.radio?.[side])
+        delegate: Pill {
+          required property string modelData
+          bug: panel.bug
+          on: panel.radio === modelData
+          text: (on ? "\u{F057E}  " : "") + panel.bug.strings.t("radio.team").arg(panel.bug[modelData].abbrev)
+          onClicked: panel.radioToggled(modelData)
+        }
+      }
+      BugText {
+        bug: panel.bug
+        visible: panel.radioFailed
+        height: parent.height
+        verticalAlignment: Text.AlignVCenter
+        text: panel.bug.strings.t("radio.failed")
+        size: 19
+        bold: false
+        color: "#9A9A9A"
       }
     }
     // Only the long pages of a very large scorebug ever have to scroll.
@@ -88,6 +126,7 @@ DropPanel {
       Loader {
         id: content
         property real room: panel.room - header.height - body.spacing
+          - (stations.visible ? stations.height + body.spacing : 0)
         // Nothing to keep up to date while it's closed.
         active: panel.visible
         width: parent.width
@@ -129,6 +168,26 @@ DropPanel {
     onPeriodPicked: period => panel.period = period
   }
   readonly property Component statsPage: Stats { bug: panel.bug }
-  Component { id: goalCard; GoalCard { bug: panel.bug; goal: panel.opened.goal; room: content.room } }
-  Component { id: clipPage; Clip { bug: panel.bug; video: panel.opened.video; room: content.room } }
+  readonly property Component videosPage: Videos {
+    bug: panel.bug
+    room: content.room
+    onOpened: what => panel.open(what)
+  }
+  Component {
+    id: goalCard
+    GoalCard {
+      bug: panel.bug
+      goal: panel.opened.goal
+      video: panel.video
+      room: content.room
+    }
+  }
+  Component {
+    id: clipPage
+    Column {
+      spacing: panel.bug.px(8)
+      Clip { bug: panel.bug; video: panel.opened.video; room: content.room - title.height - parent.spacing }
+      BugText { id: title; bug: panel.bug; text: panel.opened.title; size: 22; maxWidth: body.width; color: "#FFFFFF" }
+    }
+  }
 }

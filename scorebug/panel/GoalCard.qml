@@ -1,5 +1,4 @@
 import QtQuick
-import "../../data/Details.js" as Details
 import "../../lib/Format.js" as Format
 import "../parts"
 
@@ -9,9 +8,9 @@ Column {
 
   required property var bug
   required property var goal            // see Events.js
+  property string video: ""             // the league's number for its clip, if it's up
   property real room: 0
   readonly property var strings: bug.strings
-  readonly property string video: bug.details?.clips[Details.goalKey(goal)] ?? ""
 
   spacing: bug.px(8)
 

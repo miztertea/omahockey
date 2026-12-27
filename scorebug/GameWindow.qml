@@ -12,6 +12,7 @@ OverlayWindow {
   required property var director
   required property var dock            // the ScorebugWindow
   signal changed(var values)            // settings to save
+  readonly property bool playing: panel.video !== ""
 
   screen: dock.screen
   visible: panel.visible
@@ -56,6 +57,8 @@ OverlayWindow {
     bug: win.dock.bug
     shown: win.director.panelShown
     pinned: win.director.pinned
+    radio: win.director.radio
+    radioFailed: win.director.radioFailed
     sliding: win.docked
     room: win.docked ? dockRoom : win.areaH - 2 * (win.gap + pad)
 
@@ -63,6 +66,7 @@ OverlayWindow {
     y: Math.round(Util.clamp(win.spot.y, win.gap, Math.max(win.gap, win.areaH - height - win.gap)))
 
     onPinToggled: win.director.pinned = !win.director.pinned
+    onRadioToggled: side => win.director.toggleRadio(side)
     onClosed: win.director.trayOpen = false
 
     onMoveStarted: { win.start = Qt.point(x, y); win.held = win.start; win.moving = true }

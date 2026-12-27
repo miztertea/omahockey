@@ -26,6 +26,14 @@ test("nonsense makes no reading, or an empty value in it", () => {
   assert.deepEqual([game.away.score, game.away.shots, game.situation, game.events], [0, 0, null, []])
 })
 
+test("radio only from a proper link", () => {
+  const link = "https://example.net/car/20262027/car-radio.m3u8"
+  const { radio } = parse({
+    awayTeam: { abbrev: "BOS", radioLink: "file:///etc/x.m3u8" }, homeTeam: { abbrev: "CAR", radioLink: link }
+  })
+  assert.deepEqual(radio, { away: "", home: link })
+})
+
 test("a postponed game isn't ahead", () => {
   assert.equal(Game.stateOf({ gameState: "FUT", gameScheduleState: "PPD" }), "PPD")
   assert.equal(Game.stateOf({ gameState: "FUT", gameScheduleState: "OK" }), "FUT")
@@ -99,9 +107,10 @@ test("a pulled goalie shows from the plays, and a goal into the empty net is one
 })
 
 test("infractions go by the rulebook's names", () => {
-  assert.deepEqual(["interference-goalkeeper", "too-many-men-on-the-ice", "some-new-thing", "high-sticking-double-minor"]
-    .map(Events.infraction),
-  ["Goaltender Interference", "Too Many Men on the Ice", "Some New Thing", "High-Sticking"])
+  const keys = ["interference-goalkeeper", "too-many-men-on-the-ice", "some-new-thing", "high-sticking-double-minor"]
+  assert.deepEqual(keys.map(Events.infraction), [
+    "Goaltender Interference", "Too Many Men on the Ice", "Some New Thing", "High-Sticking"
+  ])
 })
 
 test("a shootout: attempts in order, and none of it among the goals", () => {

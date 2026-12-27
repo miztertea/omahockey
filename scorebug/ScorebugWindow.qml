@@ -134,6 +134,7 @@ OverlayWindow {
     now: win.director.clock.now
     board: win.director.board
     details: win.director.details
+    videos: win.director.videos
     listOpen: win.director.listOpen
     listAlert: win.director.listAlert
     arranging: win.director.arranging

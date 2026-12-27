@@ -13,7 +13,7 @@ Sheet {
   columns: 2; columnSpacing: 24; rowSpacing: 24
 
   Repeater {
-    model: sheet.args.length ? sheet.args : ["goals", "goal", "shots", "period2", "stats", "recap", "preview"]
+    model: sheet.args.length ? sheet.args : ["goals", "goal", "shots", "period2", "stats", "recap", "preview", "videos"]
     delegate: Item {
       id: cell
       required property string modelData
@@ -29,8 +29,10 @@ Sheet {
         clickable: true
         mode: cell.modelData === "preview" ? "next" : "game"
         nextGame: ({ away: "TOR", home: "CAR", start: Date.parse("2026-12-26T19:00:00") })
-        game: Demo.game(cell.modelData === "recap" ? "final" : "live")
+        game: Object.assign(Demo.game(cell.modelData === "recap" ? "final" : "live"),
+          { radio: { away: "-", home: "-" } })
         details: Demo.details()
+        videos: Demo.videos()
         clockSeconds: game.seconds
 
         GamePanel {
@@ -38,6 +40,7 @@ Sheet {
           bug: bug
           shown: true
           pinned: cell.modelData === "stats"
+          radio: cell.modelData === "stats" ? "home" : ""
           Component.onCompleted: {
             if (cell.modelData === "period2") period = 2
             if (cell.modelData === "goal") open({ goal: bug.game.events.find(e => e.who === "Svechnikov") })

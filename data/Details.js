@@ -29,6 +29,12 @@ function parse(landing, rail) {
   const names = (list, max) => Clean.list(list, max).map(p => Clean.name(p?.lastName)).filter(Boolean)
   return {
     id,
+    // For finding its videos, see Feed.qml.
+    started: /^(LIVE|CRIT|FINAL|OFF)$/.test(game.gameState),
+    teams: bothSides(side => {
+      const team = game[side + "Team"]
+      return { id: Clean.integer(team?.id, 999), abbrev: Clean.abbrev(team?.abbrev) }
+    }),
     clips: clips(summary.scoring),
     stars: Clean.list(summary.threeStars, 3).map(star).filter(s => s.who),
     recap: clip(more.gameVideo?.threeMinRecap),

@@ -91,6 +91,21 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
       ["watching", ""], ["closed", [false, false]]])
   })
 
+  test("the radio is our own team's, if it has one", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { settings: { teams: ["CAR"] }, cache: "radio" })} }
+    Director { id: director; feed: league }
+    Timer { interval: 1500; running: true; onTriggered: {
+      for (const side of ["", "", "away", "home"]) root.say(side, [director.toggleRadio(side), director.radioLink])
+      Qt.quit() } }`,
+    { onSaid: (side, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const on = ["on", "https://example.invalid/car.m3u8"], off = ["off", ""]
+    assert.deepEqual(said, [on, off, off, on])
+  })
+
   test("never by itself", async () => {
     const { shown, end } = await evening("asked", { settings: { show: "asked" } })
     assert.deepEqual([shown, end.shown], [undefined, false])

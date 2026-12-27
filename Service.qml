@@ -38,10 +38,19 @@ Item {
   }
 
   GameWindow {
+    id: gameWindow
     config: league.config
     director: conductor
     dock: scorebugWindow
     onChanged: values => root.saveSettings(values)
+  }
+
+  // Goes on with the panel closed, and quiet for a clip.
+  Radio {
+    link: conductor.radioLink
+    name: catalog.t("radio.team").arg(conductor.game?.[conductor.radio]?.abbrev ?? "")
+    quiet: gameWindow.playing
+    onFailed: conductor.stopRadio()
   }
 
   // They live in the widget's entry in shell.json.
@@ -61,6 +70,7 @@ Item {
     target: "omahockey"
     function toggle(): string { return conductor.toggle() }
     function tray(): string { return conductor.toggleTray() }
+    function radio(): string { return conductor.toggleRadio("") }
     function list(): string { return conductor.toggleList() }
     function select(id: string): string { return conductor.select(id) ? "ok" : "not on now" }
     function show(id: string): string { return conductor.showGame(id) }

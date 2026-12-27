@@ -47,6 +47,12 @@ function find(abbrev) { return TEAMS.find(t => t.abbrev === abbrev) || null }
 function colors(abbrev) { return find(abbrev) || UNKNOWN }
 
 // "Red Wings", "Bruins", and what Carolina calls its own.
+// Of a game's two teams, the side that's higher on a list; home if neither is.
+function topSide({ away, home }, list) {
+  const first = list.find(abbrev => abbrev === away.abbrev || abbrev === home.abbrev)
+  return first === away.abbrev ? "away" : "home"
+}
+
 function nickname(abbrev) {
   const team = find(abbrev)
   if (!team) return abbrev

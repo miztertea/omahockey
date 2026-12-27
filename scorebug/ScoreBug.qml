@@ -28,6 +28,7 @@ Item {
   property real now: Date.now()
   property var board: []                // tonight's games, see Schedule.board
   property var details: null            // around the game, see Details.js
+  property var videos: null             // see Videos.js
   property bool listOpen: false
   property bool listAlert: false        // somebody scored in another game
   property string winText: ""
