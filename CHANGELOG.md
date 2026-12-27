@@ -9,7 +9,6 @@ What's new in each version. Until 1.0, anything may still change.
 - The radio plays on when the scorebug moves to another game
 - A game you listen to joins the ones you follow
 - The hotkey stops the radio, or starts the last broadcast again, or your top team's
-
 - A lost signal comes back by itself, if it can
 - The play-by-play is there at once when you come back to it
 
@@ -17,6 +16,7 @@ What's new in each version. Until 1.0, anything may still change.
 - Drag it by its top bar, and pin it to keep it up next to your apps
 
 **Fixed**
+- Unplugging or switching off a display could crash Omarchy's shell
 - The radio went off at the final horn. Now you get the postgame too
 - The scorebug could say "Pregame" for a minute after the horn
 - With **Update in the background** off, what you have open now stays up to date

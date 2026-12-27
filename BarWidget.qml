@@ -81,21 +81,26 @@ BarWidget {
 
   // What the menu hangs from: the widget's place when it opened, or was moved.
   // From the widget itself the menu would slip out from under the mouse whenever
-  // the text beside the icon got longer or shorter.
+  // the text beside the icon got longer or shorter. It stays a child of the
+  // widget: in the window's own item it crashed the shell when a display went.
   Item {
     id: hook
-    parent: root.QsWindow.window?.contentItem ?? root
+    property point place
     function follow() {
-      const at = root.mapToItem(parent, 0, 0)
-      x = at.x; y = at.y
+      place = root.mapToItem(null, 0, 0)
       width = root.width; height = root.height
+      hold()
+    }
+    function hold() {
+      const at = root.mapToItem(null, 0, 0)
+      x = place.x - at.x; y = place.y - at.y
     }
     // The bar takes a moment to lay itself out.
     function settle() { follow(); settling.restart() }
   }
   TransformWatcher {
-    a: hook.parent; b: root
-    onTransformChanged: if (settling.running) hook.follow()
+    a: root.QsWindow.window?.contentItem ?? null; b: root
+    onTransformChanged: settling.running ? hook.follow() : hook.hold()
   }
   Timer { id: settling; interval: 500 }
   onSectionChanged: hook.settle()
