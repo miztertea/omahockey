@@ -1,7 +1,6 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
-import qs.Ui
 import "../../lib"
 import "../../lib/Settings.js" as Settings
 import "../controls"
@@ -89,11 +88,11 @@ SettingsPage {
     Row {
       anchors.right: parent.right
       spacing: Style.space(8)
-      CacheButton {
+      TextButton {
         text: root.strings.t("general.cacheView")
         onClicked: { Util.execArgv(["xdg-open", root.storage.cacheDir]); root.leaving() }
       }
-      CacheButton {
+      TextButton {
         text: root.strings.t(justCleared.running ? "general.cacheCleared" : "general.cacheClear")
         onClicked: root.storage.clear()
       }
@@ -138,10 +137,5 @@ SettingsPage {
       muted: true
     }
     Label { text: root.sized(root.used[kind.modelData.key]); font.pixelSize: Style.font.caption }
-  }
-
-  component CacheButton: Button {
-    bordered: true
-    foreground: Commons.Color.popups.text
   }
 }

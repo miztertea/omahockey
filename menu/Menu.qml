@@ -23,7 +23,7 @@ KeyboardPanel {
   readonly property var director: service.director
 
   readonly property var views: ["schedule", "standings", "playoffs"]
-  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "general"]
+  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "hotkeys", "general"]
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
@@ -176,11 +176,21 @@ KeyboardPanel {
     onChanged: values => menu.service.saveSettings(values)
     onSizing: scale => menu.service.window.previewSize(scale)
     onSized: menu.service.window.endPreview()
+    demoing: menu.director.demoing
+    // Out of the way, to see it.
+    onDemo: name => { menu.director.demo(name); if (name !== "off") menu.dismissed() }
   }
 
   readonly property Component notificationsPage: NotificationsTab {
     strings: menu.strings
     feed: menu.feed
+    onChanged: values => menu.service.saveSettings(values)
+  }
+
+  readonly property Component hotkeysPage: HotkeysTab {
+    strings: menu.strings
+    feed: menu.feed
+    taken: menu.service.hotkeys.taken
     onChanged: values => menu.service.saveSettings(values)
   }
 

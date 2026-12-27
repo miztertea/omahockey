@@ -64,7 +64,7 @@ Item {
         required property int index
         readonly property var option: segments.options[index] ?? { value: "", label: "" }
         width: segments.stretch ? (segments.width - 2 * segments.inset) / cells.count
-          : label.implicitWidth + Style.space(22)
+          : label.implicitWidth + Style.space(segments.line ? 16 : 22)
         height: row.height
         Label {
           id: label

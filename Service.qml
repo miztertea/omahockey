@@ -16,6 +16,7 @@ Item {
   readonly property alias feed: league
   readonly property alias director: conductor
   readonly property alias window: scorebugWindow
+  readonly property alias hotkeys: keys
 
   Translations { id: catalog; directory: Qt.resolvedUrl("i18n") }
 
@@ -54,6 +55,16 @@ Item {
     onFailed: conductor.loseRadio("failed")
   }
 
+  Hotkeys {
+    id: keys
+    strings: catalog
+    hotkeys: league.config.hotkeys
+    onPressed: action => ({
+      scorebug: conductor.toggle, panel: conductor.toggleTray, pin: conductor.togglePin,
+      radio: () => conductor.toggleRadio(""), games: conductor.toggleList, menu: () => root.openMenu("")
+    })[action]()
+  }
+
   // They live in the widget's entry in shell.json.
   function saveSettings(values) {
     const entry = Object.assign({}, settings, values, { id: "miztertea.omahockey" })
@@ -64,6 +75,7 @@ Item {
 
   // For the bar widget on that screen.
   signal menuRequested(string screen, string tab)
+  function openMenu(tab) { menuRequested(Hyprland.focusedMonitor?.name ?? "", tab) }
   // The bracket shows last spring's, to see a full one.
   property bool playoffsDemo: false
 
@@ -71,6 +83,7 @@ Item {
     target: "omahockey"
     function toggle(): string { return conductor.toggle() }
     function tray(): string { return conductor.toggleTray() }
+    function pin(): string { return conductor.togglePin() }
     function radio(): string { return conductor.toggleRadio("") }
     function list(): string { return conductor.toggleList() }
     function select(id: string): string { return conductor.select(id) ? "ok" : "not on now" }
@@ -78,7 +91,7 @@ Item {
     function resize(): string { return conductor.toggleArranging() }
     function refresh(): string { league.refresh(); return "ok" }
     function card(tab: string): string {
-      root.menuRequested(Hyprland.focusedMonitor?.name ?? "", tab)
+      root.openMenu(tab)
       return "ok"
     }
     function demo(name: string): string {

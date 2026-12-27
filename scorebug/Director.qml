@@ -176,6 +176,13 @@ Item {
     return trayOpen ? "tray open" : "tray closed"
   }
 
+  // Brings it out first if it has to.
+  function togglePin() {
+    if (!trayOpen && toggleTray() === "no game") return "no game"
+    pinned = !pinned
+    return pinned ? "pinned" : "unpinned"
+  }
+
   function toggleList() {
     if (board.length < 2) return "only one game"
     if (!shown && toggle() !== "shown") return "nothing to show"
@@ -485,6 +492,8 @@ Item {
     steps.forEach(step => { step.game.id = String(2099020000 + demos) })
     demoSteps = steps
     playDemo()
+    // For a minute, or as long as somebody's reading.
+    if (name === "panel") { trayOpen = true; show("game", 60000) }
     return "ok"
   }
 

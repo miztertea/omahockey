@@ -15,6 +15,8 @@ SettingsPage {
 
   required property Flickable scroller      // what it scrolls in
   property real maxScale: 3
+  property bool demoing: false
+  signal demo(string name)
   // The size slider on its way, then let go.
   signal sizing(real scale)
   signal sized()
@@ -32,6 +34,23 @@ SettingsPage {
       Repeater {
         model: Object.keys(Settings.DESIGNS)
         delegate: DesignTile { width: (tiles.width - tiles.spacing) / 2 }
+      }
+    }
+    Item {
+      width: parent.width; height: demos.height
+      Label { text: root.strings.t("demo.title"); anchors.verticalCenter: parent.verticalCenter }
+      Row {
+        id: demos
+        anchors.right: parent.right
+        spacing: Style.space(8)
+        Repeater {
+          model: root.demoing ? ["off"] : ["game", "panel"]
+          delegate: TextButton {
+            required property string modelData
+            text: root.strings.t("demo." + modelData)
+            onClicked: root.demo(modelData)
+          }
+        }
       }
     }
   }

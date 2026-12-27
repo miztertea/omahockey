@@ -82,11 +82,8 @@ up on screen, and turn on notifications if you want them:
 
 <p align="center"><img src="docs/teams.gif" alt="Opening the menu from the bar, picking three teams, moving one up, turning on another's bell, and turning on notifications" width="580"></p>
 
-No game on? This plays you the end of one:
-
-```bash
-omarchy-shell omahockey demo game
-```
+No game on? Under Settings, Scorebug, **Play a game** shows you the end of a close
+one, and **Open the panel** all there is to see about it.
 
 There's nothing else to install: it needs only what Omarchy comes with. If you've
 removed `yt-dlp` or `ffmpeg`, videos and radio open in your browser instead.
@@ -148,22 +145,22 @@ settings are on the right, on pages of their own:
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Schedule</b><br>Tonight's games and the week ahead</td>
-<td width="33%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when</td>
-<td width="33%" valign="top"><b>Settings: Bar</b><br>What to show between games and during one, and where</td>
+<td width="25%" valign="top"><b>Schedule</b><br>Tonight's games and the week ahead</td>
+<td width="25%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when</td>
+<td width="25%" valign="top"><b>Settings: Bar</b><br>What to show between games and during one, and where</td>
+<td width="25%" valign="top"><b>Settings: Hotkeys</b><br>For the scorebug, its panel, the radio and more</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/schedule.png" alt="Schedule"></td>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
 <td valign="top"><img src="docs/bar.png" alt="Settings: Bar"></td>
+<td valign="top"><img src="docs/hotkeys.png" alt="Settings: Hotkeys"></td>
 </tr>
 </table>
 
-For a hotkey, add a line like this to `~/.config/hypr/bindings.lua`:
-
-```lua
-o.bind("SUPER + SHIFT + H", "Hockey scorebug", "omarchy-shell -q omahockey toggle")
-```
+For a hotkey, click its button under Settings, Hotkeys, and press the keys. If
+something else has them, it tells you what, and replaces it only if you say so.
+Your Hyprland config stays as it is: turn the hotkey off and the old one is back.
 
 Under Settings, Bar picks the icon, what's beside it, and where on the bar it
 goes. It moves like any other widget too: drag it, or name a section (`left`,
@@ -203,6 +200,7 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `barNextWhen` | `time` | Between games: the `time`, a `countdown`, or `off` |
 | `barLiveTeams` | `both` | During a game: `both` teams, just the `opponent`, or `off` |
 | `barScore`, `barClock`, `barMore` | `true` | During a game: the score, the clock, and how many others are on |
+| `hotkeys` | none | Such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `logos` | `today` | Whose logos and colors: `today`, or from the `2000s`, `90s`, `80s` or `70s` |
 | `ownLogos` | none | Teams that go their own way, such as `{ "CAR": "80s" }`. In the menu, it's all under Teams |
@@ -223,10 +221,11 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 | | |
 |---|---|
 | `toggle`, `tray`, `list` | The scorebug, the panel under it, the other games |
+| `pin` | Keep that panel open when the scorebug goes, or not |
 | `radio` | Your team's broadcast, on or off |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `bar`, `notifications` or `general` |
-| `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`... An unknown name lists them all, and `off` stops |
+| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
+| `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`, `panel`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
 
@@ -273,6 +272,7 @@ how much it may and for how long, opens the folder, and clears it.
 | `BarWidget.qml` | The puck in the bar, and the menu's anchor |
 | `Notifier.qml` | Desktop notifications |
 | `Radio.qml` | The teams' radio broadcasts |
+| `Hotkeys.qml` | Puts the hotkeys into Hyprland while it runs |
 | `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches the games and `Almanac.qml` everything else; the `.js` files parse, and check everything on the way in |
 | `lib/` | Settings, times and scores in words, demo games |
 | `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |

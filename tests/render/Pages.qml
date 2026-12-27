@@ -19,7 +19,8 @@ Sheet {
   }
   readonly property var feed: ({
     storage,
-    config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era }),
+    config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era,
+      hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),
     kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
     nextGames: [
       [1, "PIT", "CAR"], [2, "NYI", "BOS"], [2, "CAR", "NYR"], [5, "BOS", "TOR"]
@@ -50,6 +51,12 @@ Sheet {
   }
   NotificationsTab {
     width: 490
+    strings: sheet.strings; feed: sheet.feed
+  }
+  HotkeysTab {
+    width: 490
+    taken: ({ "SUPER + SHIFT + M": "Music", "SUPER + SHIFT + G": "Signal" })
+    asking: ({ action: "games", keys: "SUPER + SHIFT + G" })
     strings: sheet.strings; feed: sheet.feed
   }
   GeneralTab {
