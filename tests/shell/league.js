@@ -39,7 +39,7 @@ const pages = {
   [`gamecenter/${IDS.car}/play-by-play`]: n => ({ ...car(n), plays: [] }),
   [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
   [`gamecenter/${IDS.next}/landing`]: () => ({ id: Number(IDS.next), tvBroadcasts: [{ network: "HHN" }] }),
-  [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: { awayTeam: { record: "7-3-0" } } }),
+  [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: { awayTeam: { pastGameResults: [{ gameResult: "SOW" }, { gameResult: "L" }] } } }),
   [`gamecenter/${IDS.bos}/landing`]: () => ({ id: Number(IDS.bos) }),
   "standings/now": () => ({
     standings: [{

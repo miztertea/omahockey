@@ -24,6 +24,8 @@ Sheet {
         width: parent.width
         strings: sheet.strings
         kitFor: sheet.kitFor
+        records: ({ TOR: "15-15-5", CAR: "27-6-3" })
+        now: Date.parse("2026-12-26T16:46:00")
         clickable: true
         mode: cell.modelData === "preview" ? "next" : "game"
         nextGame: ({ away: "TOR", home: "CAR", start: Date.parse("2026-12-26T19:00:00") })

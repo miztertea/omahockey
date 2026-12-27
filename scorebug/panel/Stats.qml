@@ -1,5 +1,4 @@
 import QtQuick
-import qs.Commons as Commons
 import "../../data/Details.js" as Details
 import "../parts"
 
@@ -15,21 +14,10 @@ Column {
     return shots ? [shots, ...(saves ? [Details.successes("saves", saves.away, saves.home)] : []), ...others] : []
   }
 
-  function words({ key }, value) {
-    return key === "faceoffWinningPctg" ? strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(value * 100)))
-      : String(value)
-  }
-
   Matchup { bug: page.bug }
   Repeater {
     model: page.stats
-    delegate: Versus {
-      required property var modelData
-      bug: page.bug
-      label: page.strings.t("stat." + modelData.key)
-      away: page.words(modelData, modelData.away); home: page.words(modelData, modelData.home)
-      compared: true; part: modelData.part
-    }
+    delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }
   }
   BugText {
     bug: page.bug

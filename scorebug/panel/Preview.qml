@@ -1,24 +1,20 @@
 import QtQuick
-import qs.Commons as Commons
 import "../../data/Details.js" as Details
 import "../../lib/Format.js" as Format
 import "../parts"
 
-// Before the game: who's in goal, who's out, how it's been going, and where to
-// watch.
+// Before the game: the matchup, the goalies, who's hot, how both teams have
+// been going, and where to watch.
 Column {
   id: page
 
   required property var bug
   readonly property var strings: bug.strings
   readonly property var details: bug.details
+  readonly property var goalies: details?.goalies ?? { away: [], home: [] }
 
-  function percent(share) {
-    return share < 0 ? "" : strings.t("percent").arg(Commons.I18n.formatNumber(share * 100, 1))
-  }
-  function goalie(line) {
-    return line ? [line.who, line.record, Format.saves(line.saved)].filter(Boolean).join("  ") : ""
-  }
+  spacing: bug.px(8)
+
   // The channels where you are, or all of them.
   readonly property string channels: {
     const country = bug.locale.split(/[_-]/)[1] ?? "", all = details?.tv ?? []
@@ -35,56 +31,87 @@ Column {
     return strings.t("series.leads").arg(leader).arg(Math.max(...wins)).arg(Math.min(...wins))
   }
 
-  Matchup { bug: page.bug }
+  Billboard { bug: page.bug }
+
+  // The team's one of a pair of cards.
+  component Card: PlayerCard {
+    bug: page.bug
+    width: (page.width - page.spacing) / 2
+    team: mirrored ? page.bug.home.abbrev : page.bug.away.abbrev
+  }
+  component GoalieCard: Card {
+    property var goalie: null
+    visible: !!goalie
+    photo: goalie?.photo ?? ""
+    over: goalie?.record ?? ""
+    who: goalie?.who ?? ""
+    under: goalie ? page.strings.t("preview.goalie").arg(Format.saves(goalie.saved)).arg(goalie.average.toFixed(2)) : ""
+  }
+  component HotCard: Card {
+    property string key: ""
+    property var player: null
+    photo: player?.photo ?? ""
+    over: player ? page.strings.t("preview." + key).arg(player.value) : ""
+    who: player?.who ?? ""
+    under: page.strings.t("preview.lastFive")
+  }
+
+  component Pair: PlatePair { bug: page.bug; width: page.width }
+
+  Row {
+    spacing: page.spacing
+    visible: page.goalies.away.length > 0 && page.goalies.home.length > 0
+    GoalieCard { goalie: page.goalies.away[0] }
+    GoalieCard { goalie: page.goalies.home[0]; mirrored: true }
+  }
+  Pair {
+    readonly property var backups: [page.goalies.away[1], page.goalies.home[1]]
+      .map(goalie => goalie ? [goalie.who, goalie.record].join("  ") : "")
+    label: page.strings.t("preview.backups")
+    away: backups[0]; home: backups[1]
+  }
   Repeater {
-    model: page.details ? Math.max(page.details.goalies.away.length, page.details.goalies.home.length) : 0
-    delegate: Versus {
-      required property int index
-      bug: page.bug
-      label: index === 0 ? page.strings.t("preview.goalies") : ""
-      away: page.goalie(page.details?.goalies.away[index]); home: page.goalie(page.details?.goalies.home[index])
+    model: page.details?.hot ?? []
+    delegate: Row {
+      id: pair
+      required property var modelData
+      spacing: page.spacing
+      HotCard { key: pair.modelData.key; player: pair.modelData.away }
+      HotCard { key: pair.modelData.key; player: pair.modelData.home; mirrored: true }
     }
   }
-  component Line: Versus { bug: page.bug; visible: away !== "" || home !== "" }
-  Line {
-    label: page.strings.t("preview.lastTen")
-    away: page.details?.lastTen.away ?? ""; home: page.details?.lastTen.home ?? ""
+
+  Item {
+    width: parent.width; height: page.bug.px(26)
+    visible: (page.details?.form.away.length ?? 0) > 0
+    FormStrip { bug: page.bug; results: page.details?.form.away ?? [] }
+    BugText {
+      bug: page.bug
+      anchors.centerIn: parent
+      text: page.strings.t("preview.lastTen")
+      size: 18
+      bold: false
+      maxWidth: page.bug.px(110)
+      color: "#9A9A9A"
+    }
+    FormStrip { bug: page.bug; anchors.right: parent.right; results: page.details?.form.home ?? []; mirrored: true }
   }
-  Line {
-    label: page.strings.t("preview.powerPlay")
-    away: page.percent(page.details?.powerPlay.away ?? -1); home: page.percent(page.details?.powerPlay.home ?? -1)
-  }
-  Line {
-    label: page.strings.t("preview.penaltyKill")
-    away: page.percent(page.details?.penaltyKill.away ?? -1)
-    home: page.percent(page.details?.penaltyKill.home ?? -1)
-  }
-  Line {
+
+  Pair {
     label: page.strings.t("preview.out")
     away: page.details?.out.away.join(", ") ?? ""; home: page.details?.out.home.join(", ") ?? ""
   }
-
-  component Note: Row {
-    id: note
-    property string label: ""
-    property string text: ""
-    visible: text !== ""
-    height: page.bug.px(26)
-    spacing: page.bug.px(10)
-    NoteText { width: page.bug.px(110); text: note.label; color: "#9A9A9A" }
-    NoteText { width: page.width - x; text: note.text; color: "#FFFFFF"; elide: Text.ElideRight }
+  Column {
+    width: parent.width
+    Repeater {
+      model: page.details?.season ?? []
+      delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }
+    }
   }
-  component NoteText: BugText {
-    bug: page.bug
-    height: parent.height
-    verticalAlignment: Text.AlignVCenter
-    size: 19
-    bold: false
+  Pair {
+    away: page.series
+    home: page.channels ? page.strings.t("preview.tv").arg(page.channels) : ""
   }
-  Item { width: 1; height: page.bug.px(6) }
-  Note { label: page.strings.t("preview.series"); text: page.series }
-  Note { label: page.strings.t("preview.tv"); text: page.channels }
-  Note { label: page.strings.t("preview.referees"); text: page.details?.referees.join(", ") ?? "" }
   BugText {
     bug: page.bug
     visible: !page.details

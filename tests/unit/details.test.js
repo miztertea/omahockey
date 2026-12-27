@@ -40,6 +40,25 @@ test("successes compare by how often, not how many", () => {
   assert.equal(row("0/0", "0/3").part, -1)
 })
 
+test("the preview: the busiest goalie first, form the oldest first, and ranks", () => {
+  const goalie = (name, gamesPlayed) => ({ lastName: { default: name }, record: "9-4-2", gamesPlayed })
+  const leader = name => ({ name: { default: name }, value: 6 })
+  const team = { goalsForPerGamePlayed: 3, goalsForPerGamePlayedRank: 1 }
+  const { goalies, hot, form, season } = parse({ matchup: {
+    goalieComparison: { homeTeam: { leaders: [goalie("Bussi", 15), goalie("Kochetkov", 21), {}] } },
+    skaterComparison: { leaders: [
+      { category: "points", awayLeader: leader("N. Kucherov"), homeLeader: leader("S. Aho") },
+      { category: "goals", awayLeader: leader("J. Guentzel") }] }
+  } }, {
+    last10Record: { homeTeam: { pastGameResults: ["L", "OTW", "SOL", "<b>"].map(gameResult => ({ gameResult })) } },
+    teamSeasonStats: { awayTeam: team, homeTeam: { ...team, goalsForPerGamePlayed: 1, goalsForPerGamePlayedRank: 9 } }
+  })
+  assert.deepEqual([goalies.home.map(g => g.who), goalies.away], [["Kochetkov", "Bussi"], []])
+  assert.deepEqual(hot.map(({ key, away, home }) => [key, away.who, home.who]), [["points", "N. Kucherov", "S. Aho"]])
+  assert.deepEqual(form.home, ["O", "W", "L"])
+  assert.deepEqual(season, [{ key: "goalsForPerGamePlayed", away: 3, home: 1, part: 0.75, ranks: [1, 9] }])
+})
+
 test("the season so far, without this one", () => {
   const met = (id, gameState, away, home) => ({
     id, gameState, gameDate: "2026-11-25",

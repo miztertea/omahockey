@@ -16,8 +16,8 @@ as the league publishes them. Tabs slide out for power plays, delayed penalties
 and pulled goalies. Shootouts go attempt by attempt.
 
 **The whole story, one click away.** Click the scorebug and it opens up. Before
-the game: the goalies, who's out, how both teams have been going, and where to
-watch. During it: every goal and penalty, a map of the shots, and the numbers.
+the game: the matchup with its goalies, the players on a roll, both teams' last
+ten and where they rank, who's out, and where to watch. During it: every goal and penalty, a map of the shots, and the numbers.
 After it: the three stars and the highlights. Click a goal to see who set it up,
 and to watch it: the league's clips play right there, no browser needed.
 Drag it to a corner and pin it to keep the stats up all night.

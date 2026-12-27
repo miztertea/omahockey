@@ -8,9 +8,14 @@
 // The numbers worth comparing, in order.
 const STATS = ["sog", "powerPlay", "faceoffWinningPctg", "hits", "blockedShots", "takeaways", "giveaways", "pim"]
 
+// Per team over the season, in order, and of who's hot lately.
+const SEASON = ["goalsForPerGamePlayed", "goalsAgainstPerGamePlayed", "ppPctg", "pkPctg"]
+const HOT = ["points", "goals"]
+
 const bothSides = make => ({ away: make("away"), home: make("home") })
 const clip = value => Clean.matching(value, /^\d{10,16}$/)
 const record = value => Clean.matching(value, /^\d{1,3}(-\d{1,3}){1,3}$/)
+const amount = value => typeof value === "number" && value >= 0 && value < 100 ? value : 0
 const share = value => typeof value === "number" && value >= 0 && value <= 1 ? value : -1
 
 // A goal's place in clips, for one from the play-by-play too.
@@ -31,14 +36,11 @@ function parse(landing, rail) {
     stats: stats(more.teamGameStats),
     tv: Clean.list(game.tvBroadcasts, 20)
       .map(tv => ({ network: Clean.text(tv?.network, 12), country: Clean.text(tv?.countryCode, 2) })),
-    goalies: bothSides(side => Clean.list(game.matchup?.goalieComparison?.[side + "Team"]?.leaders, 4)
-      .map(g => ({ who: Clean.name(g?.lastName), record: record(g?.record), saved: share(g?.savePctg) }))
-      .filter(g => g.who && g.record).slice(0, 2)),
-    lastTen: bothSides(side => record(more.last10Record?.[side + "Team"]?.record)),
-    powerPlay: bothSides(side => share(more.teamSeasonStats?.[side + "Team"]?.ppPctg)),
-    penaltyKill: bothSides(side => share(more.teamSeasonStats?.[side + "Team"]?.pkPctg)),
+    goalies: bothSides(side => goalies(game.matchup?.goalieComparison?.[side + "Team"]?.leaders)),
+    hot: hot(game.matchup?.skaterComparison?.leaders),
+    form: bothSides(side => form(more.last10Record?.[side + "Team"]?.pastGameResults)),
+    season: season(more.teamSeasonStats?.awayTeam, more.teamSeasonStats?.homeTeam),
     out: bothSides(side => names(info[side + "Team"]?.scratches, 12)),
-    referees: Clean.list(info.referees, 4).map(r => Clean.name(r?.fullName)).filter(Boolean),
     series: series(more.seasonSeries, id)
   }
 }
@@ -53,6 +55,45 @@ function clips(periods) {
     })
   })
   return found
+}
+
+// The two who have played the most, busiest first.
+function goalies(raw) {
+  return Clean.list(raw, 4)
+    .map(g => ({
+      who: Clean.name(g?.lastName), photo: Clean.photo(g?.headshot), record: record(g?.record),
+      games: Clean.integer(g?.gamesPlayed, 99), saved: share(g?.savePctg), average: amount(g?.gaa)
+    }))
+    .filter(g => g.who && g.record)
+    .sort((a, b) => b.games - a.games).slice(0, 2)
+}
+
+// { key, away: { who, photo, value }, home }: each team's best of the last five.
+function hot(raw) {
+  const leaders = Clean.list(raw, 10)
+  const player = p => ({
+    who: Clean.name(p?.name), photo: Clean.photo(p?.headshot), value: Clean.integer(p?.value, 99)
+  })
+  return HOT.map(key => {
+    const best = leaders.find(l => l?.category === key)
+    return { key, away: player(best?.awayLeader), home: player(best?.homeLeader) }
+  }).filter(({ away, home }) => away.who && home.who)
+}
+
+// "W", "L" or "O" for a loss past regulation, the oldest first.
+function form(raw) {
+  const letters = { W: "W", OTW: "W", SOW: "W", L: "L", OTL: "O", SOL: "O" }
+  return Clean.list(raw, 10)
+    .map(g => letters[Clean.matching(g?.gameResult, /^(W|OTW|SOW|L|OTL|SOL)$/)]).filter(Boolean).reverse()
+}
+
+// As in stats, with both teams' places in the league.
+function season(away, home) {
+  return SEASON.map(key => {
+    const [a, h] = [away, home].map(team => amount(team?.[key]))
+    const ranks = [away, home].map(team => Clean.integer(team?.[key + "Rank"], 40))
+    return { key, away: a, home: h, part: part(a, h), ranks }
+  }).filter(row => row.part >= 0)
 }
 
 function star(raw) {

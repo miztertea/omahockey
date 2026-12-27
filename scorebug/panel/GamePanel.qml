@@ -78,13 +78,21 @@ DropPanel {
         HeaderButton { icon: "\u{F0156}"; onClicked: panel.closed() }
       }
     }
-    Loader {
-      id: content
-      // Nothing to keep up to date while it's closed.
-      active: panel.visible
-      width: parent.width
-      sourceComponent: !panel.opened ? panel[panel.page + "Page"] : panel.opened.goal ? goalCard : clipPage
-      property real room: panel.room - header.height - body.spacing
+    // Only the long pages of a very large scorebug ever have to scroll.
+    Flickable {
+      width: parent.width; height: Math.min(contentHeight, content.room)
+      contentHeight: content.height
+      interactive: contentHeight > height
+      clip: interactive
+      boundsBehavior: Flickable.StopAtBounds
+      Loader {
+        id: content
+        property real room: panel.room - header.height - body.spacing
+        // Nothing to keep up to date while it's closed.
+        active: panel.visible
+        width: parent.width
+        sourceComponent: !panel.opened ? panel[panel.page + "Page"] : panel.opened.goal ? goalCard : clipPage
+      }
     }
   }
 

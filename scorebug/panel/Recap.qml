@@ -21,42 +21,16 @@ Column {
     visible: page.stars.length > 0
     Repeater {
       model: page.stars
-      delegate: Rectangle {
-        id: card
+      delegate: PlayerCard {
         required property var modelData
         required property int index
-        width: (cards.width - 2 * cards.spacing) / 3; height: page.bug.px(84)
-        radius: page.bug.px(6)
-        color: Qt.rgba(1, 1, 1, 0.06)
-        Photo {
-          id: photo
-          x: page.bug.px(8); anchors.verticalCenter: parent.verticalCenter
-          width: page.bug.px(66); height: width
-          bug: page.bug
-          team: card.modelData.team; photo: card.modelData.photo
-        }
-        Column {
-          anchors.left: photo.right; anchors.leftMargin: page.bug.px(10)
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
-          BugText { bug: page.bug; text: "★".repeat(card.index + 1); size: 18; color: page.bug.gold }
-          BugText {
-            bug: page.bug
-            width: parent.width
-            elide: Text.ElideRight
-            text: card.modelData.who
-            size: 21
-            color: "#FFFFFF"
-          }
-          BugText {
-            bug: page.bug
-            text: card.modelData.goalie ? page.strings.t("recap.saved").arg(Format.saves(card.modelData.saved))
-              : page.strings.t("recap.points").arg(card.modelData.goals).arg(card.modelData.assists)
-            size: 18
-            bold: false
-            color: "#9A9A9A"
-          }
-        }
+        bug: page.bug
+        width: (cards.width - 2 * cards.spacing) / 3
+        team: modelData.team; photo: modelData.photo
+        over: "★".repeat(index + 1)
+        who: modelData.who
+        under: modelData.goalie ? page.strings.t("recap.saved").arg(Format.saves(modelData.saved))
+          : page.strings.t("recap.points").arg(modelData.goals).arg(modelData.assists)
       }
     }
   }
