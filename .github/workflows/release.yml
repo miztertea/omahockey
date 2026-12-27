@@ -1,0 +1,28 @@
+# A tag such as v0.20.0 becomes a release, with its part of the changelog.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: The tag is the version in the manifest
+        run: test "$TAG" = "v$(jq -r .version manifest.json)"
+      - name: Release it
+        run: |
+          awk -v version="${TAG#v}" '/^## /{on = $2 == version; next} on' CHANGELOG.md >notes.md
+          grep -q '[^[:space:]]' notes.md
+          gh release create "$TAG" --verify-tag --title "OmaHockey ${TAG#v}" --notes-file notes.md

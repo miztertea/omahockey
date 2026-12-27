@@ -18,15 +18,17 @@ open an issue first, so nobody works for nothing.
 | `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
 | `i18n/` | Every string. Another language is another file |
 | `tests/` | Comes along when you install it, but never runs |
-| `tools/` | `springs.js` adds the latest finished playoffs to `data/springs.json`, once a year |
+| `tools/` | `report.sh` gathers what a bug report needs, and `springs.js` adds the latest finished playoffs to `data/springs.json`, once a year |
 
 ## Testing
 
-The tests need Node 22, and all but the first an installed Omarchy:
+`sh tests/all.sh` runs all that need no screen, as GitHub does for every change. They need
+Node 22 and Omarchy. Or one at a time:
 
 ```bash
 node --test tests/unit/*.test.js       # parsing, schedule, bracket, settings
 node --test tests/shell/*.test.js      # the real feed and director against a pretend NHL
+sh tests/lint.sh                       # qmllint, with Omarchy's own modules
 sh tests/render.sh Designs out.png     # every design in every situation, in one picture
 sh tests/render.sh Panels out.png      # every page of the panel under it
 sh tests/render.sh Brackets out.png    # the playoffs, from projected to won
@@ -60,3 +62,9 @@ then draw it in every situation with `tests/render.sh`.
 Copy `i18n/en.json` to your language's code, such as `fr.json`, and translate the values.
 What's missing falls back to English. `%1` and the like are filled in, so keep them, in
 whatever order your language needs.
+
+## Releasing
+
+Everybody gets what's on `main` with their next update, so it has to work at all times. For
+a release, put the version in `manifest.json` and what's new in `CHANGELOG.md`, and push a
+tag: `git tag v0.20.0 && git push origin v0.20.0`. GitHub tests it and writes the release.

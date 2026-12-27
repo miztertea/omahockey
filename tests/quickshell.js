@@ -57,6 +57,8 @@ ShellRoot {
   child.stdout.on("data", hear)
   child.stderr.on("data", hear)
   const trouble = line => /ERROR|Error:|Cannot |Binding loop|WARN.*\.(qml|js)/.test(line)
+    // Of there being no Hyprland, where that's so.
+    && !/HYPRLAND_INSTANCE_SIGNATURE/.test(line)
     // Of the plugin being outside this shell's folder.
     && !line.includes("quickshell.qmlscanner")
   return {

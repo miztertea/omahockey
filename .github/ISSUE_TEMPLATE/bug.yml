@@ -1,0 +1,71 @@
+name: Bug
+description: Something broke, looks wrong, or says something else than the game did.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time! First see if it's still there in the latest version:
+        `omarchy plugin update miztertea.omahockey`, then `omarchy restart shell`.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: |
+        Run this in a terminal, and paste. It copies the versions, your screens, theme and settings, what the plugin knows, and its lines in the log. It only reads. Your user name is taken out, but have a look through it first.
+        ```
+        sh ~/.config/omarchy/plugins/miztertea.omahockey/tools/report.sh
+        ```
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      multiple: true
+      options:
+        - Scorebug
+        - Game panel
+        - Videos
+        - Radio
+        - In the bar
+        - My Schedule
+        - Calendar
+        - Standings
+        - Playoffs
+        - Settings
+        - Hotkeys
+        - Notifications
+        - Installing or updating
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what should have
+      description: Step by step, if you know how to make it happen again.
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often
+      options:
+        - Every time
+        - Now and then
+        - Once
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Which game, and when
+      description: If it's about one. The time and your time zone help to find it in what the league published.
+      placeholder: TBL at CAR, Dec 28, 2nd period, around 8:15 PM Eastern
+  - type: textarea
+    id: pictures
+    attributes:
+      label: Pictures
+      description: Print Screen takes one, and Alt + Print Screen records. For anything that looks wrong, it's worth more than all of the above.

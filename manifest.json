@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "miztertea.omahockey",
   "name": "OmaHockey",
-  "version": "0.2.0",
+  "version": "0.20.0",
   "author": "miztertea",
   "license": "MIT",
-  "description": "Follow your hockey teams: a live broadcast-style scorebug, scores and upcoming games",
+  "description": "The NHL on your desktop: a live broadcast-style scorebug, scores, stats, calendar, standings and every playoffs since 1918",
   "kinds": ["service", "bar-widget"],
   "entryPoints": {
     "service": "Service.qml",

@@ -1,0 +1,16 @@
+name: Idea
+description: Something it should do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like to see, and when you'd use it.
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: Seen it somewhere
+      description: A broadcast, an app or a website that does it, with a picture if you have one.

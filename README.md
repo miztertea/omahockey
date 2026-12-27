@@ -6,10 +6,12 @@ A live, broadcast-style NHL scorebug for <a href="https://omarchy.org">Omarchy</
 <p align="center">
 <a href="https://github.com/miztertea/omahockey/actions/workflows/test.yml"><img src="https://github.com/miztertea/omahockey/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
 <a href="https://omarchy.org"><img src="https://img.shields.io/badge/Omarchy-4.6-7aa2f7" alt="For Omarchy 4.6"></a>
+<a href="https://github.com/miztertea/omahockey/releases"><img src="https://img.shields.io/github/v/release/miztertea/omahockey?color=bb9af7" alt="Latest release"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-9ece6a" alt="MIT license"></a>
 </p>
 
 <p align="center">
+<a href="#quickstart">Quickstart</a> ·
 <a href="#features">Features</a> ·
 <a href="#install">Install</a> ·
 <a href="#controls">Controls</a> ·
@@ -23,6 +25,12 @@ A live, broadcast-style NHL scorebug for <a href="https://omarchy.org">Omarchy</
 
 It comes up at puck drop, celebrates when your team scores, and leaves when the game
 is over. No account, no ads, no tracking, and no browser.
+
+## Quickstart
+
+```bash
+omarchy plugin add https://github.com/miztertea/omahockey.git --enable
+```
 
 ## Features
 
@@ -266,10 +274,18 @@ clear them. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 | **Do I need an account?** | No, and no API key |
 | **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only the icon, and the rest is in its tooltip |
 | **Other leagues?** | No. It does one thing |
+| **Is it finished?** | It all works, but it's young: 1.0 comes when it has seen more games, teams and screens. See the [changelog](CHANGELOG.md) |
 | **Was AI used?** | Yes, it's written with Claude Code, directed and tested by a Canes fan, with about 150 automated tests |
 
-Something wrong? [Open an issue](https://github.com/miztertea/omahockey/issues) with what
-you saw and the output of `omarchy-shell omahockey state`.
+### Something wrong?
+
+```bash
+sh ~/.config/omarchy/plugins/miztertea.omahockey/tools/report.sh
+```
+
+It copies what's needed to find out: versions, screens, settings, what the plugin knows and
+its lines in the log, without your user name. Look through it, then paste it in a
+[new issue](https://github.com/miztertea/omahockey/issues/new/choose).
 
 ## Contributing
 

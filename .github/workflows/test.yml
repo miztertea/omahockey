@@ -1,13 +1,32 @@
 name: Tests
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
 permissions:
   contents: read
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  unit:
+  # The plugin itself, in the Quickshell and with the modules it runs with on Omarchy.
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: archlinux:latest
+    env:
+      LANG: C.UTF-8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node --test tests/unit/*.test.js
+      # Omarchy's own packages, as people have them today. Only the shell of Omarchy itself,
+      # so without all that it depends on.
+      - name: Install Omarchy's shell
+        run: |
+          printf '[omarchy]\nSigLevel = Optional TrustAll\nServer = https://pkgs.omarchy.org/stable/$arch\n' >omarchy.conf
+          sed -i -e '/^\[core\]/{e cat omarchy.conf' -e '}' /etc/pacman.conf
+          echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' >/etc/pacman.d/mirrorlist
+          pacman -Syyuu --noconfirm --needed git jq nodejs quickshell qt6-declarative qt6-multimedia qt6-svg ttf-dejavu which
+          pacman -Sdd --noconfirm omarchy
+      - uses: actions/checkout@v5
+      - run: bash /usr/share/omarchy/bin/omarchy-plugin-validate .
+      - run: sh tests/all.sh
