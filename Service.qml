@@ -2,7 +2,6 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.Commons
 import "data"
-import "lib/Demo.js" as Demo
 import "scorebug"
 
 // The plugin's long-lived half: the league's feed, the director who decides
@@ -28,6 +27,7 @@ Item {
     onNotice: (kind, game, side) => notifier.send(kind, game, side)
   }
 
+  readonly property alias words: notifier
   Notifier { id: notifier; strings: catalog; kitFor: league.kit; isFavorite: conductor.isFavorite }
 
   ScorebugWindow {
@@ -46,11 +46,12 @@ Item {
     onChanged: values => root.saveSettings(values)
   }
 
+  readonly property bool onAir: conductor.radioLink !== "" && !gameWindow.playing
   // Goes on with the panel closed, and quiet for a clip.
   Radio {
     link: conductor.radioLink
     name: catalog.t("radio.team").arg(conductor.game?.[conductor.radio]?.abbrev ?? "")
-    quiet: gameWindow.playing
+    quiet: !root.onAir
     onMissing: conductor.openRadio()
     onFailed: conductor.loseRadio("failed")
   }
@@ -101,10 +102,7 @@ Item {
     // What each notification looks like, whatever the settings.
     function notify(kind: string): string {
       if (!notifier.kinds.includes(kind)) return "one of: " + notifier.kinds.join(" ")
-      const game = Demo.game({ final: "won", overtime: "ot" }[kind] || "live")
-      const side = { goal: "home", against: "away", final: "home" }[kind] || ""
-      if (kind === "soon") game.start = Date.now() + 15 * 60000
-      notifier.send(kind, game, side)
+      notifier.sendSample(kind, league.config.teams)
       return "ok"
     }
     function state(): string {

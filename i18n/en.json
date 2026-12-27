@@ -197,6 +197,14 @@
   "tab.hotkeys": "Hotkeys",
   "tab.general": "General",
 
+  "pageAbout.teams": "Who you follow, and who may interrupt",
+  "pageAbout.scorebug": "How it looks, where it goes, and when",
+  "pageAbout.bar": "The line in your bar, piece by piece",
+  "pageAbout.notifications": "What's worth a tap on the shoulder",
+  "pageAbout.hotkeys": "The game, a few keys away",
+  "pageAbout.general": "Updates, and what's kept on this computer",
+
+  "schedule.next": "Up next",
   "schedule.tonight": "Tonight",
   "schedule.none": "No games coming up",
   "schedule.noTeams": "Pick your teams in Settings and their games show up here.",
@@ -226,7 +234,7 @@
   "playoffs.projected": "Nobody has clinched yet. A lock marks the teams that have.",
   "playoffs.filling": "%1 Clinched. Matchups can still change until the season ends.",
 
-  "scorebug.design": "Design",
+  "scorebug.design": "The look",
   "scorebug.place": "Size and position",
   "scorebug.placeAbout": "You can also right click the scorebug to drag and resize it.",
   "scorebug.anyMonitor": "Where I'm working",
@@ -243,9 +251,9 @@
   "option.notifySoon": "Before the game",
   "option.notifyStart": "Puck drop",
   "option.notifyGoals": "Goals",
-  "option.notifyAgainst": "Goals against",
+  "option.notifyAgainst": "Their goals",
   "option.notifyOvertime": "Overtime",
-  "option.notifyFinal": "Final score",
+  "option.notifyFinal": "Final",
   "option.barNextTeams": "Teams",
   "option.barNextWhen": "When",
   "option.barLiveTeams": "Teams",
@@ -320,7 +328,8 @@
   "teams.allAbout": "Click a logo to follow a team, or to stop.",
   "teams.noBell": "None of your teams has its bell on, so nothing comes up by itself. Turn one on under Teams.",
 
-  "notifications.title": "Notifications",
+  "notifications.title": "On your desktop",
+  "notifications.test": "Send a test",
   "notifications.about": "Desktop notifications, for teams with their bell on.",
   "notifications.kinds": "Tell me about",
 
@@ -329,8 +338,9 @@
   "demo.panel": "Open the panel",
   "demo.off": "Stop the demo",
 
-  "hotkeys.title": "Hotkeys",
+  "hotkeys.title": "What they do",
   "hotkeys.about": "Click one, then press the keys. Your Hyprland config stays as it is.",
+  "hotkeys.none": "Set…",
   "hotkeys.press": "Press the keys…",
   "hotkeys.how": "Escape leaves it as it was, and Backspace turns it off.",
   "hotkeys.unusable": "That one won't do. Use Super, or Ctrl and Alt together, with a letter, digit, arrow or F key.",

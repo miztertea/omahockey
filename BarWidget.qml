@@ -5,6 +5,7 @@ import qs.Commons as Commons
 import qs.Ui
 import "data/Game.js" as Game
 import "data/Schedule.js" as Schedule
+import "data/Teams.js" as Teams
 import "lib"
 import "lib/BarLine.js" as BarLine
 import "lib/Settings.js" as Settings
@@ -22,8 +23,9 @@ BarWidget {
   readonly property var teams: feed?.config.teams ?? []
   readonly property bool acceptsUnderFullscreen: true
 
-  // For `omarchy agent look plugin --set previewText=...`.
+  // Both can be set by `omarchy agent look plugin --set`, for a look.
   property string previewText: ""
+  property bool onAir: service?.onAir ?? false
 
   implicitWidth: line.implicitWidth
   implicitHeight: line.implicitHeight
@@ -177,6 +179,13 @@ BarWidget {
         visible: root.icon === "logo"
         source: visible ? root.feed.kit(root.teams[0]).logo : ""
       }
+      RadioWaves {
+        anchors.centerIn: parent
+        width: Math.min(parent.width, parent.height) + Style.space(2); height: width
+        on: root.onAir
+        // Dark on a light bar, to stand out on either.
+        color: Teams.luminance(Commons.Color.bar.text) > 0.4 ? "#2FD673" : "#0B7A3B"
+      }
     }
     Part { text: root.shownLine }
   }
@@ -185,6 +194,7 @@ BarWidget {
     bar: root.bar
     // What was left out is in the tooltip.
     tooltipText: (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
+      + (root.director?.radio ? catalog.t("radio.team").arg(root.director.game[root.director.radio].abbrev) + "\n" : "")
       + catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
     onPressed: mouseButton => {

@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons as Commons
+import "../.."
 import "../../data/Schedule.js" as Schedule
 import "../../lib/Demo.js" as Demo
 import "../../lib/Settings.js" as Settings
@@ -32,50 +33,52 @@ Sheet {
   name: "Pages"
   color: Commons.Color.popups.background
   columns: 4; columnSpacing: 50; rowSpacing: 50
+  Notifier { id: words; strings: sheet.strings; kitFor: sheet.kitFor; isFavorite: () => true }
 
   ScheduleTab {
-    width: 490
+    width: 520
     strings: sheet.strings; feed: sheet.feed
     board: Demo.board(Demo.game("live"), sheet.evening)
     shownId: "2099020001"
   }
   ScorebugTab {
-    width: 490
+    width: 520
     strings: sheet.strings; feed: sheet.feed
     scroller: Flickable {}
   }
   TeamsTab {
-    width: 490
+    width: 520
     dressing: "CAR"
     strings: sheet.strings; feed: sheet.feed
   }
   NotificationsTab {
-    width: 490
+    words: words
+    width: 520
     strings: sheet.strings; feed: sheet.feed
   }
   HotkeysTab {
-    width: 490
+    width: 520
     taken: ({ "SUPER + SHIFT + M": "Music", "SUPER + SHIFT + G": "Signal" })
     asking: ({ action: "games", keys: "SUPER + SHIFT + G" })
     strings: sheet.strings; feed: sheet.feed
   }
   GeneralTab {
-    width: 490
+    width: 520
     strings: sheet.strings; feed: sheet.feed
   }
   BarTab {
-    width: 490
+    width: 520
     strings: sheet.strings; feed: sheet.feed
     section: "centerEnd"
   }
   BarTab {
-    width: 490
+    width: 520
     strings: sheet.strings; feed: sheet.feed
     section: "right"
     live: true
   }
   BarTab {
-    width: 490
+    width: 520
     strings: sheet.strings; feed: sheet.feed
     section: "left"
     vertical: true

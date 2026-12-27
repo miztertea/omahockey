@@ -5,6 +5,7 @@ import qs.Commons as Commons
 import qs.Ui
 import "../lib"
 import "../lib/Demo.js" as Demo
+import "../lib/Settings.js" as Settings
 import "controls"
 import "settings"
 
@@ -48,13 +49,15 @@ KeyboardPanel {
   focusTarget: layout
   padding: Style.spacing.popupPadding + Style.space(10)
 
-  readonly property int targetW: fittedContentWidth(Style.space(["standings", "playoffs"].includes(page) ? 1050 : 490))
+  readonly property bool wide: ["standings", "playoffs"].includes(page)
+  // The settings' own pages, down the side.
+  readonly property real sideW: inSettings ? Style.space(160) + layout.spacing : 0
+  readonly property int targetW: fittedContentWidth(Style.space(wide ? 1050 : inSettings ? 700 : 520))
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
   Behavior on contentWidth { enabled: menu.heightLive; EaseOut {} }
-  contentHeight: fittedContentHeight(aboveView + view.contentHeight)
+  contentHeight: fittedContentHeight(aboveView + Math.max(view.contentHeight, inSettings ? pageButtons.height : 0))
   readonly property real aboveView: header.height + layout.spacing
-    + (inSettings ? subTabs.height + layout.spacing : 0)
 
   Column {
     id: layout
@@ -69,67 +72,68 @@ KeyboardPanel {
       TabButtons { id: viewButtons; names: menu.views }
       TabButtons { anchors.right: parent.right; names: ["settings"] }
     }
-    // The settings' own pages.
     Item {
-      id: subTabs
-      visible: menu.inSettings
-      width: parent.width; height: words.height
-      Divider { anchors.bottom: parent.bottom }
-      Segments {
-        id: words
-        line: true
-        options: menu.named(menu.settings)
+      id: body
+      width: parent.width; height: parent.height - menu.aboveView
+      PageButtons {
+        id: pageButtons
+        visible: menu.inSettings
+        width: Style.space(160)
+        pages: menu.named(menu.settings)
         value: menu.page
         onPicked: name => menu.goTo(name)
       }
-    }
+      // Scrolls on a screen too short for it.
+      Flickable {
+        id: view
+        x: menu.sideW
+        // Room for the switches' hover ring, which would be cut off.
+        readonly property real ring: Style.space(8)
+        width: parent.width - x + ring; height: parent.height
+        contentHeight: current.item ? current.item.implicitHeight : 0
+        clip: true
+        interactive: contentHeight > height
+        boundsBehavior: Flickable.StopAtBounds
+        // Switching something off can leave it scrolled past its new end.
+        onContentHeightChanged: Util.clampContentY(view, contentY)
+        WheelScroll { flickable: view }
+        // Out in the padding.
+        ScrollBar.vertical: ScrollMark {
+          parent: layout.parent
+          x: layout.width + Style.space(11); y: body.y
+          width: Style.space(4); height: view.height
+          color: Util.alpha(Commons.Color.popups.text, 0.35)
+        }
 
-    // Scrolls on a screen too short for it.
-    Flickable {
-      id: view
-      // Room for the switches' hover ring, which would be cut off.
-      readonly property real ring: Style.space(8)
-      width: parent.width + ring; height: parent.height - menu.aboveView
-      contentHeight: current.item ? current.item.implicitHeight : 0
-      clip: true
-      interactive: contentHeight > height
-      boundsBehavior: Flickable.StopAtBounds
-      // Switching something off can leave it scrolled past its new end.
-      onContentHeightChanged: Util.clampContentY(view, contentY)
-      WheelScroll { flickable: view }
-      // Out in the padding.
-      ScrollBar.vertical: ScrollMark {
-        parent: layout.parent
-        x: layout.width + Style.space(11); y: view.y
-        width: Style.space(4); height: view.height
-        color: Util.alpha(Commons.Color.popups.text, 0.35)
-      }
+        NumberAnimation {
+          id: arriving
+          target: view; property: "opacity"; from: 0.3; to: 1
+          duration: Style.duration(180); easing.type: Easing.OutCubic
+        }
 
-      NumberAnimation {
-        id: arriving
-        target: view; property: "opacity"; from: 0.3; to: 1
-        duration: Style.duration(180); easing.type: Easing.OutCubic
-      }
-
-      // A page is laid out at the width the card is headed for, which uncovers
-      // it from the side of the icon.
-      Loader {
-        id: current
-        width: layout.width + menu.targetW - menu.contentWidth
-        x: Math.round((layout.width - width) * menu.growOrigin.x / menu.contentWidth)
-        active: menu.visible
-        sourceComponent: menu[menu.page + "Page"]
+        // A page is laid out at the width the card is headed for, which uncovers
+        // it from the side of the icon.
+        Loader {
+          id: current
+          width: layout.width - menu.sideW + menu.targetW - menu.contentWidth
+          x: Math.round((layout.width - menu.sideW - width) * menu.growOrigin.x / menu.contentWidth)
+          active: menu.visible
+          sourceComponent: menu[menu.page + "Page"]
+        }
       }
     }
   }
 
   component TabButtons: Segments {
+    height: Style.space(38)
     property var names: []
     options: menu.named(names)
     value: menu.inSettings ? "settings" : menu.page
     onPicked: name => menu.goTo(name)
   }
-  function named(pages) { return pages.map(value => ({ value, label: strings.t("tab." + value) })) }
+  function named(pages) {
+    return pages.map(value => ({ value, label: strings.t("tab." + value), icon: Settings.PAGE_ICONS[value] }))
+  }
 
   // ---- Pages ---------------------------------------------------------------
 
@@ -182,6 +186,7 @@ KeyboardPanel {
   }
 
   readonly property Component notificationsPage: NotificationsTab {
+    words: menu.service.words
     strings: menu.strings
     feed: menu.feed
     onChanged: values => menu.service.saveSettings(values)

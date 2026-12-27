@@ -33,7 +33,8 @@ their 200th, the scorebug says so.
 
 **Video and radio, no browser needed.** Every goal, big save and recap the league
 puts up plays right in the panel. Can't watch? Click the headphones for your
-team's own radio broadcast, or switch to the other one.
+team's own radio broadcast, or switch to the other one. Green waves around the puck
+in the bar show that it's on.
 
 ![The preview of a game, and its numbers, shot map and videos](docs/panel.png)
 
@@ -78,9 +79,9 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 It asks where on the bar to go; Enter puts it beside the clock. Then click **Pick
 your teams** in the bar. Put them in order, turn on the bell for those that may pop
-up on screen, and turn on notifications if you want them:
+up on screen, and turn on notifications if you want them. **Send a test** shows you one:
 
-<p align="center"><img src="docs/teams.gif" alt="Opening the menu from the bar, picking three teams, moving one up, turning on another's bell, and turning on notifications" width="580"></p>
+<p align="center"><img src="docs/teams.gif" alt="Opening the menu from the bar, picking three teams, moving one up, turning on another's bell, and turning on notifications" width="640"></p>
 
 No game on? Under Settings, Scorebug, **Play a game** shows you the end of a close
 one, and **Open the panel** all there is to see about it.
@@ -141,18 +142,23 @@ have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 Everything else is in the menu. What there is to see is on the left, and the
-settings are on the right, on pages of their own:
+settings are on the right, on pages of their own. Each shows you what a change does
+as you make it:
 
 <table>
 <tr>
-<td width="25%" valign="top"><b>Schedule</b><br>Tonight's games and the week ahead</td>
-<td width="25%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when</td>
-<td width="25%" valign="top"><b>Settings: Bar</b><br>What to show between games and during one, and where</td>
-<td width="25%" valign="top"><b>Settings: Hotkeys</b><br>For the scorebug, its panel, the radio and more</td>
+<td width="50%" valign="top"><b>Schedule</b><br>Your next game up top, then tonight's and the week ahead</td>
+<td width="50%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when, on your own wallpaper</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/schedule.png" alt="Schedule"></td>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><b>Settings: Bar</b><br>What to show between games and during one, and where</td>
+<td width="50%" valign="top"><b>Settings: Hotkeys</b><br>For the scorebug, its panel, the radio and more</td>
+</tr>
+<tr>
 <td valign="top"><img src="docs/bar.png" alt="Settings: Bar"></td>
 <td valign="top"><img src="docs/hotkeys.png" alt="Settings: Hotkeys"></td>
 </tr>

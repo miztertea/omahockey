@@ -12,6 +12,8 @@ Rectangle {
   signal clicked()
 
   radius: Style.cornerRadius
+  border.width: 1
+  border.color: on ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, hovered ? 0.3 : 0.12)
   color: on ? Util.alpha(Commons.Color.accent, hovered ? 0.36 : 0.3)
     : Util.alpha(Commons.Color.popups.text, hovered ? 0.12 : 0.06)
   scale: mouse.pressed ? 0.96 : 1

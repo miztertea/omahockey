@@ -2,9 +2,9 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
-import "../lib"
 import "../lib/Format.js" as Format
 import "../scorebug"
+import "../scorebug/panel"
 import "controls"
 
 // Tonight as mini scorebugs, then what's coming up.
@@ -20,12 +20,35 @@ Column {
 
   readonly property var teams: feed.config.teams
   readonly property string locale: Commons.I18n.formatLocale
-  readonly property var later: feed.nextGames.filter(g => !board.some(line => line.id === g.id)).slice(0, upcomingCount)
+  readonly property var coming: feed.nextGames.filter(g => !board.some(line => line.id === g.id))
+  // The next one gets the big plate, unless there's a game on.
+  readonly property var headline: board.length ? null : coming[0] ?? null
+  readonly property var later: coming.slice(headline ? 1 : 0, upcomingCount)
   function dayOf(game) { return Format.day(game.start, feed.now, strings, locale) }
 
-  spacing: Style.space(10)
+  spacing: Style.space(8)
 
   SystemClock { id: clock; enabled: root.visible && root.board.some(line => line.running) }
+
+  Heading { visible: root.headline !== null; text: root.strings.t("schedule.next") }
+  Loader {
+    active: root.headline !== null
+    visible: active
+    width: root.width
+    sourceComponent: Billboard {
+      bug: ScoreBug {
+        still: true
+        unit: root.width / 640
+        strings: root.strings
+        kitFor: root.feed.kit
+        records: root.feed.records
+        now: root.feed.now
+        mode: "next"
+        nextGame: root.headline
+        onTeamAsked: root.picked(root.headline.id)
+      }
+    }
+  }
 
   Heading { visible: root.board.length > 0; text: root.strings.t("schedule.tonight") }
   Repeater {
@@ -57,18 +80,12 @@ Column {
       width: root.width
       spacing: Style.space(4)
 
-      Divider { visible: row.newDay && (row.index > 0 || root.board.length > 0) }
-      Heading { visible: row.newDay; text: row.day }
-      Item {
-        width: parent.width; height: Style.space(28)
-        Rectangle {
-          anchors { fill: parent; leftMargin: -Style.space(6); rightMargin: -Style.space(6) }
-          radius: Style.cornerRadius
-          color: Commons.Color.popups.text
-          opacity: ahead.containsMouse ? 0.08 : 0
-        }
-        ClickArea { id: ahead; onClicked: root.picked(row.modelData.id) }
+      Heading { visible: row.newDay; topPadding: Style.space(8); text: row.day }
+      Tile {
+        width: parent.width; height: Style.space(42)
+        onClicked: root.picked(row.modelData.id)
         Row {
+          x: Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(8)
           Team { abbrev: row.modelData.away }
@@ -76,8 +93,7 @@ Column {
           Team { abbrev: row.modelData.home }
         }
         Label {
-          anchors.right: parent.right
-          anchors.verticalCenter: parent.verticalCenter
+          anchors { right: parent.right; rightMargin: Style.space(12); verticalCenter: parent.verticalCenter }
           text: Format.startTime(row.modelData, root.strings, root.locale)
           muted: true
         }
@@ -99,7 +115,7 @@ Column {
     spacing: Style.space(6)
     TeamBadge {
       anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(33); height: Style.space(22)
+      width: Style.space(45); height: Style.space(30)
       abbrev: team.abbrev
       kitFor: root.feed.kit
     }

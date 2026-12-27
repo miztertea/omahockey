@@ -4,6 +4,7 @@ import qs.Commons as Commons
 import "../../lib"
 import "../../lib/BarLine.js" as BarLine
 import "../../lib/Demo.js" as Demo
+import "../../lib/Format.js" as Format
 import "../../lib/Settings.js" as Settings
 import "../controls"
 
@@ -11,6 +12,7 @@ import "../controls"
 // how it will look.
 SettingsPage {
   id: root
+  name: "bar"
 
   property bool vertical: false         // the bar is down a side of the screen
   property string section: ""           // the part of the bar it's in
@@ -76,15 +78,13 @@ SettingsPage {
     }
     Chips {
       visible: !root.vertical && root.live
-      page: root; keys: ["barScore", "barClock", "barMore"]
+      page: root; icons: ({ barScore: "\u{F03A0}", barClock: "\u{F0150}", barMore: "\u{F0279}" })
     }
   }
 
-  Divider {}
-
   Section {
     title: root.strings.t("bar.place")
-    Places { width: parent.width }
+    Places { id: spots; width: parent.width }
   }
 
   component Icon: Item {
@@ -105,29 +105,52 @@ SettingsPage {
     }
   }
 
-  // Each part folds away on its own.
-  component Preview: Rectangle {
-    height: Style.space(48)
-    radius: Style.cornerRadius
-    color: Commons.Color.bar.background
-    border.color: Util.alpha(Commons.Color.popups.text, 0.15)
-    Row {
-      anchors.centerIn: parent
-      height: parent.height
-      Part {
-        id: mark
-        // Something always shows, or there'd be nothing to click.
-        readonly property string name: root.config.barIcon !== "none" ? root.config.barIcon
-          : BarLine.join(root.parts) ? "" : "puck"
-        shown: name !== ""
-        length: Style.space(28)
-        Icon { anchors.verticalCenter: parent.verticalCenter; name: mark.name; size: Style.space(18) }
+  // The user's bar, with the line where it goes. Each part folds away on its own.
+  component Preview: Stage {
+    id: screen
+    readonly property string place: spots.target
+    readonly property real gap: Style.space(10)
+    height: Style.space(96)
+    Rectangle {
+      id: strip
+      width: parent.width; height: Style.space(34)
+      color: Commons.Color.bar.background
+      Label {
+        id: time
+        // In the middle, or as near as there's room for.
+        readonly property real middle: (parent.width - width) / 2
+        visible: screen.place !== "center"
+        anchors.verticalCenter: parent.verticalCenter
+        x: ["left", "centerBegin"].includes(screen.place) ? Math.max(middle, line.x + line.width + screen.gap)
+          : Math.min(middle, line.x - width - screen.gap)
+        text: Format.timeOfDay(root.feed.now, root.locale)
+        color: Commons.Color.bar.text
+        muted: true
       }
-      TextPart { text: root.parts[0] }
-      TextPart { text: root.parts[1] && (root.parts[0] ? " · " : "") + root.parts[1] }
-      TextPart { text: root.parts[2] }
+      Row {
+        id: line
+        height: parent.height
+        x: Math.max(screen.gap, Math.min(parent.width - width - screen.gap, {
+          left: 0, centerBegin: time.middle - width - screen.gap, center: (parent.width - width) / 2,
+          centerEnd: time.middle + time.width + screen.gap, tray: parent.width - width - Style.space(70)
+        }[screen.place] ?? parent.width))
+        Behavior on x { enabled: gliding.running; EaseOut { ms: 260 } }
+        Part {
+          id: mark
+          // Something always shows, or there'd be nothing to click.
+          readonly property string name: root.config.barIcon !== "none" ? root.config.barIcon
+            : BarLine.join(root.parts) ? "" : "puck"
+          shown: name !== ""
+          length: Style.space(26)
+          Icon { anchors.verticalCenter: parent.verticalCenter; name: mark.name; size: Style.space(18) }
+        }
+        TextPart { text: root.parts[0] }
+        TextPart { text: root.parts[1] && (root.parts[0] ? " · " : "") + root.parts[1] }
+        TextPart { text: root.parts[2] }
+      }
     }
   }
+  Timer { id: gliding; interval: 400 }
   component Part: Item {
     property bool shown: true
     property real length: 0
@@ -144,7 +167,7 @@ SettingsPage {
     // What it said stays while it folds away.
     onTextChanged: if (text) words.text = text
     length: words.implicitWidth
-    Label { id: words; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: Style.font.title }
+    Label { id: words; anchors.verticalCenter: parent.verticalCenter; color: Commons.Color.bar.text }
   }
 
   // A little bar to put it on.
@@ -207,7 +230,6 @@ SettingsPage {
           size: Style.space(20)
         }
       }
-      Timer { id: gliding; interval: 400 }
     }
     About {
       horizontalAlignment: Text.AlignHCenter

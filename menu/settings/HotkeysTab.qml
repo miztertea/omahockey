@@ -2,18 +2,26 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.Commons
+import qs.Commons as Commons
 import "../../lib/Hotkeys.js" as Hotkeys
+import "../../lib/Settings.js" as Settings
 import "../controls"
 
 // A hotkey for each thing to do: click one, and press the keys. If something
 // else has them already, it asks first.
 SettingsPage {
   id: root
+  name: "hotkeys"
 
   property var taken: ({})              // what else has a hotkey, by its keys
   property string recording: ""         // the action whose keys are awaited
   property bool unusable: false         // the ones just pressed
   property var asking: null             // { action, keys }, to replace what has them
+
+  readonly property var icons: ({
+    scorebug: Settings.PAGE_ICONS.scorebug, panel: "\u{F0B77}", pin: "\u{F0403}", radio: "\u{F02CB}",
+    games: "\u{F0279}", menu: "\u{F035C}"
+  })
 
   function record(action) {
     unusable = false
@@ -90,20 +98,33 @@ SettingsPage {
     spacing: Style.space(4)
 
     Item {
-      width: parent.width; height: Style.space(32)
-      Label { text: root.strings.t("hotkey." + hotkey.modelData); anchors.verticalCenter: parent.verticalCenter }
+      width: parent.width; height: Style.space(38)
+      Label {
+        id: icon
+        width: Style.space(28)
+        anchors.verticalCenter: parent.verticalCenter
+        text: root.icons[hotkey.modelData]
+        font.pixelSize: Style.font.iconLarge
+        color: hotkey.keys ? Commons.Color.accent : Commons.Color.popups.text
+        muted: !hotkey.keys
+      }
+      Label {
+        anchors { left: icon.right; verticalCenter: parent.verticalCenter }
+        text: root.strings.t("hotkey." + hotkey.modelData)
+      }
       Tile {
         anchors.right: parent.right
-        width: words.width + Style.space(24); height: parent.height
+        width: (words.visible ? words.width : caps.width) + Style.space(24); height: parent.height
         on: hotkey.on || hotkey.asks
         onClicked: root.record(hotkey.modelData)
         Label {
           id: words
+          visible: hotkey.on || !hotkey.keys
           anchors.centerIn: parent
-          text: hotkey.on ? root.strings.t("hotkeys.press")
-            : hotkey.keys ? Hotkeys.label(hotkey.keys) : root.strings.t("off")
-          muted: !hotkey.on && !hotkey.keys
+          text: root.strings.t(hotkey.on ? "hotkeys.press" : "hotkeys.none")
+          muted: !hotkey.on
         }
+        Keycaps { id: caps; visible: !words.visible; anchors.centerIn: parent; keys: hotkey.keys || "SUPER" }
       }
     }
     About {

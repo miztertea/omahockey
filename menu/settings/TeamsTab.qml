@@ -12,6 +12,7 @@ import "../controls"
 // come up by themselves and send notifications.
 SettingsPage {
   id: root
+  name: "teams"
 
   Section {
     visible: root.config.teams.length > 0
@@ -19,15 +20,13 @@ SettingsPage {
     about: root.strings.t("teams.mineAbout")
     Column {
       width: parent.width
-      spacing: Style.space(2)
+      spacing: Style.space(6)
       Repeater {
         model: root.config.teams
         delegate: TeamRow { width: parent.width }
       }
     }
   }
-
-  Divider { visible: root.config.teams.length > 0 }
 
   Section {
     title: root.strings.t("teams.all")
@@ -41,8 +40,6 @@ SettingsPage {
       }
     }
   }
-
-  Divider {}
 
   Section {
     title: root.strings.t("teams.logos")
@@ -66,14 +63,14 @@ SettingsPage {
     id: wardrobe
     required property string abbrev
     readonly property bool open: root.dressing === abbrev
-    height: open ? logos.height + Style.space(12) : 0
+    height: open ? logos.height + Style.space(14) : 0
     visible: height > 0
     clip: true
     Behavior on height { EaseOut { ms: 180 } }
 
     Row {
       id: logos
-      x: Style.space(20); y: Style.space(4)
+      y: Style.space(6)
       spacing: Style.space(6)
       Repeater {
         model: wardrobe.visible ? Throwbacks.choices(wardrobe.abbrev) : []
@@ -107,58 +104,81 @@ SettingsPage {
     }
   }
 
-  component TeamLine: Item {
+  // A plate in the team's colors.
+  component TeamLine: Rectangle {
     id: row
     required property string abbrev
     required property int index
     readonly property bool favorite: root.config.favorites.includes(abbrev)
-    height: Style.space(32)
+    readonly property var kit: root.feed.kit(abbrev)
+    readonly property color ink: Teams.textOn(kit.primary)
+    height: Style.space(44)
+    radius: Style.cornerRadius
+    clip: true
+    gradient: Gradient {
+      orientation: Gradient.Horizontal
+      GradientStop { position: 0; color: Qt.darker(row.kit.primary, 1.5) }
+      GradientStop { position: 0.45; color: row.kit.primary }
+      GradientStop { position: 1; color: Qt.darker(row.kit.primary, 1.25) }
+    }
 
+    Logo {
+      anchors.verticalCenter: parent.verticalCenter
+      x: parent.width * 0.5
+      height: parent.height * 2.4; width: height * 1.5
+      source: row.kit.logo
+      opacity: 0.14
+    }
+    Rectangle { width: Style.space(4); height: parent.height; color: row.kit.accent }
     Label {
       id: place
+      x: Style.space(12)
       anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(20)
+      width: Style.space(18)
       text: Commons.I18n.formatNumber(row.index + 1)
-      muted: true
+      color: row.ink
+      font { pixelSize: Style.font.heading; bold: true }
     }
-    TeamBadge {
+    Rectangle {
       id: badge
       anchors.left: place.right
-      anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(32); height: Style.space(23)
-      abbrev: row.abbrev
-      kitFor: root.feed.kit
-      border.color: Commons.Color.accent
-      border.width: wardrobeButton.containsMouse ? 1 : 0
+      width: Style.space(62); height: parent.height
+      color: Qt.rgba(0, 0, 0, wardrobeButton.containsMouse ? 0.45 : 0.22)
+      Logo { anchors { fill: parent; margins: Style.space(3) } source: row.kit.logo }
       ClickArea {
         id: wardrobeButton
         onClicked: root.dressing = root.dressing === row.abbrev ? "" : row.abbrev
       }
     }
     Label {
-      anchors.left: badge.right; anchors.leftMargin: Style.space(10)
+      anchors.left: badge.right; anchors.leftMargin: Style.space(12)
       anchors.right: buttons.left
       anchors.verticalCenter: parent.verticalCenter
       elide: Text.ElideRight
       text: Teams.find(row.abbrev).name
+      color: row.ink
+      font { pixelSize: Style.font.title; bold: true }
     }
     Row {
       id: buttons
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
+      anchors { right: parent.right; rightMargin: Style.space(8); verticalCenter: parent.verticalCenter }
+      spacing: Style.space(2)
       RowButton {
+        visible: row.index > 0
+        foreground: row.ink
         iconText: "\u{F005D}"                               // arrow up
         tooltipText: root.strings.t("teams.up")
-        enabled: row.index > 0
         onClicked: root.changed(Settings.moveUp(root.config, row.abbrev))
       }
       RowButton {
+        foreground: row.ink
         iconText: row.favorite ? "\u{F009A}" : "\u{F0A91}"  // bell, and one crossed out
         tooltipText: root.strings.t(row.favorite ? "teams.bellOn" : "teams.bellOff")
-        foreground: row.favorite ? Commons.Color.accent : Commons.Color.popups.text
+        opacity: row.favorite ? 1 : 0.7
         onClicked: root.changed(Settings.toggleFavorite(root.config, row.abbrev))
       }
       RowButton {
+        foreground: row.ink
         iconText: "\u{F0156}"                               // close
         tooltipText: root.strings.t("teams.drop")
         onClicked: root.changed(Settings.toggleTeam(root.config, row.abbrev))
@@ -202,8 +222,7 @@ SettingsPage {
   }
 
   component RowButton: PanelActionButton {
-    foreground: Commons.Color.popups.text
-    fontSize: Style.font.subtitle
-    size: Style.space(28)
+    fontSize: Style.font.iconLarge
+    size: Style.space(32)
   }
 }

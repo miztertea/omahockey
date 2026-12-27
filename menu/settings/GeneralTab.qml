@@ -8,6 +8,7 @@ import "../controls"
 // Fetching in the background, and what's kept on disk.
 SettingsPage {
   id: root
+  name: "general"
 
   readonly property var storage: feed.storage
   readonly property var used: storage.used ?? { pictures: 0, logos: 0, league: 0, free: 0 }
@@ -41,8 +42,6 @@ SettingsPage {
       About { text: root.strings.t("general.updatesAbout") }
     }
   }
-
-  Divider {}
 
   Section {
     title: root.strings.t("general.cache")

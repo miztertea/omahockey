@@ -24,13 +24,13 @@ Column {
   Row {
     id: conferences
     visible: root.feed.standings.length > 0
-    spacing: Style.space(28)
+    spacing: Style.space(16)
     Repeater {
       model: [["Central", "Pacific"], ["Metropolitan", "Atlantic"]]
       delegate: Column {
         required property var modelData
         width: (root.width - conferences.spacing) / 2
-        spacing: Style.space(20)
+        spacing: Style.space(16)
         Repeater { model: modelData; delegate: Division { width: parent.width } }
       }
     }
@@ -45,18 +45,27 @@ Column {
     text: root.strings.t(root.feed.config.teams.length ? "standings.none" : "standings.noTeams")
   }
 
-  component Division: Column {
+  component Division: Card {
     id: division
     required property string modelData
+    height: table.height + Style.space(16)
 
-    Item {
-      width: parent.width; height: Style.space(28)
-      Heading { anchors.verticalCenter: parent.verticalCenter; text: root.strings.t("division." + division.modelData) }
-      Stats { dim: true; valueOf: name => root.strings.t("stat." + name) }
-    }
-    Repeater {
-      model: root.feed.standings.filter(({ abbrev }) => Teams.find(abbrev).division === division.modelData)
-      delegate: TeamRow { width: division.width }
+    Column {
+      id: table
+      x: Style.space(8); y: x
+      width: parent.width - 2 * x
+      Item {
+        width: parent.width; height: Style.space(28)
+        Heading {
+          anchors.verticalCenter: parent.verticalCenter
+          text: root.strings.t("division." + division.modelData)
+        }
+        Stats { dim: true; valueOf: name => root.strings.t("stat." + name) }
+      }
+      Repeater {
+        model: root.feed.standings.filter(({ abbrev }) => Teams.find(abbrev).division === division.modelData)
+        delegate: TeamRow { width: table.width }
+      }
     }
   }
 
@@ -67,7 +76,8 @@ Column {
 
     height: Style.space(28)
     radius: Math.min(Style.cornerRadius, Style.space(6))
-    color: followed ? Util.alpha(Commons.Color.accent, 0.14) : "transparent"
+    color: followed ? Util.alpha(Commons.Color.accent, 0.2) : "transparent"
+    Rectangle { visible: row.followed; width: Style.space(3); height: parent.height; color: Commons.Color.accent }
 
     Label {
       id: rank

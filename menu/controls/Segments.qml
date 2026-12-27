@@ -3,20 +3,18 @@ import qs.Commons
 import qs.Commons as Commons
 import "../../lib"
 
-// A few answers with one picked: a mark slides over to it. On a track, or with
-// line, underneath as for tabs.
+// A few answers with one picked: a mark slides over to it.
 Item {
   id: segments
 
-  property var options: []              // [{ value, label }, ...]
+  property var options: []              // [{ value, label, icon }, ...]; not all have one
   property string value: ""
-  property bool line: false
   property bool stretch: false          // as wide as it's given
   signal picked(string value)
 
   readonly property int index: options.findIndex(option => option.value === value)
   readonly property Item current: index < cells.count ? cells.itemAt(index) : null
-  readonly property int inset: line ? 0 : Style.space(3)
+  readonly property int inset: Style.space(3)
 
   implicitWidth: row.width + 2 * inset
   implicitHeight: Style.space(32)
@@ -34,20 +32,20 @@ Item {
   Timer { id: sliding; interval: 300 }
 
   Rectangle {
-    visible: !segments.line
     anchors.fill: parent
     radius: Style.cornerRadius
     color: Util.alpha(Commons.Color.popups.text, 0.06)
-    border.width: segments.activeFocus ? 1 : 0
-    border.color: Commons.Color.accent
+    border.width: 1
+    border.color: segments.activeFocus ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.12)
   }
   Rectangle {
     x: row.x + (segments.current?.x ?? 0)
-    y: segments.line ? parent.height - height : segments.inset
+    y: segments.inset
     width: segments.current?.width ?? 0
-    height: segments.line ? Math.max(2, Style.space(2)) : parent.height - 2 * segments.inset
-    radius: segments.line ? 0 : Math.max(0, Style.cornerRadius - segments.inset)
-    color: segments.line ? Commons.Color.accent : Util.alpha(Commons.Color.accent, 0.3)
+    height: parent.height - 2 * segments.inset
+    radius: Math.max(0, Style.cornerRadius - segments.inset)
+    color: Util.alpha(Commons.Color.accent, 0.3)
+    border.color: Commons.Color.accent
     Behavior on x { enabled: sliding.running; EaseOut { ms: 180 } }
     Behavior on width { enabled: sliding.running; EaseOut { ms: 180 } }
   }
@@ -63,14 +61,15 @@ Item {
         id: cell
         required property int index
         readonly property var option: segments.options[index] ?? { value: "", label: "" }
+        readonly property bool on: option.value === segments.value
         width: segments.stretch ? (segments.width - 2 * segments.inset) / cells.count
-          : label.implicitWidth + Style.space(segments.line ? 16 : 22)
+          : label.implicitWidth + Style.space(22)
         height: row.height
         Label {
           id: label
           anchors.centerIn: parent
-          text: cell.option.label
-          muted: cell.option.value !== segments.value && !mouse.containsMouse
+          text: (cell.option.icon ? cell.option.icon + "  " : "") + cell.option.label
+          muted: !cell.on && !mouse.containsMouse
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
         }
         ClickArea { id: mouse; onClicked: segments.pick(cell.option.value) }
