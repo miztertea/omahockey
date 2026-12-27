@@ -57,6 +57,7 @@ Item {
   property var videos: null     // of it, see Videos.js
   readonly property alias almanac: books
   readonly property alias album: pictures
+  readonly property alias storage: disk
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
@@ -113,6 +114,17 @@ Item {
   }
 
   Album { id: pictures; cacheDir: root.cacheDir; protocols: root.protocols }
+
+  Storage {
+    id: disk
+    cacheDir: root.cacheDir
+    onCleared: {
+      root.savedLogos = {}
+      pictures.forget()
+      root.fetchLogos()
+      root.refresh()
+    }
+  }
 
   // ---- When ----------------------------------------------------------------
 

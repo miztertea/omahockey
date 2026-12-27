@@ -195,4 +195,30 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     assert.deepEqual(fs.readdirSync(path.dirname(file)), ["a_1.png"])
     server.stop()
   })
+
+  test("clears what's on disk, but nothing of anybody else's, and fetches it anew", async () => {
+    const league = await openLeague(), said = [], dir = path.join(scratch, "clearing")
+    fs.mkdirSync(dir + "/pictures", { recursive: true })
+    fs.writeFileSync(dir + "/pictures/old.png", "x".repeat(5000000))
+    fs.writeFileSync(dir + "/notes.txt", "mine")
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { settings: { teams: ["CAR"] }, cache: "clearing" })}
+      storage.onBytesChanged: root.say("bytes", storage.bytes)
+      storage.onCleared: root.say("logos", Object.keys(savedLogos).length)
+    }
+    Timer { interval: 1500; running: true; onTriggered: { feed.storage.measure(); feed.storage.clear() } }
+    Timer { interval: 4000; running: true; onTriggered: {
+      root.say("logos", Object.keys(feed.savedLogos).length)
+      Qt.quit()
+    } }`,
+    { onSaid: (name, value) => said.push([name, value]) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const [before, after, none, again] = said.map(([, value]) => value)
+    assert.ok(before > 5000000 && after === 0, `${before}, then ${after}`)
+    assert.ok(none === 0 && again > 30, `${none} logos, then ${again}`)
+    assert.deepEqual(fs.readdirSync(dir).sort(), ["league.json", "logos", "notes.txt"])
+  })
 })

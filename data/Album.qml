@@ -21,6 +21,12 @@ Item {
     Qt.callLater(next)
   }
 
+  // They're gone from the disk: whoever still shows one asks again.
+  function forget() {
+    asked = {}
+    saved = {}
+  }
+
   // "mugs_nhl_20262027_CAR_8478427.png"
   function nameOf(address) { return address.replace(/^\w+:\/\/[^\/]+\//, "").replace(/[^\w.-]/g, "_") }
 

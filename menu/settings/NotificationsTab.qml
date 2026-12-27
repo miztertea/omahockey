@@ -1,5 +1,4 @@
 import QtQuick
-import qs.Commons
 import "../../lib/Settings.js" as Settings
 import "../controls"
 
@@ -20,17 +19,5 @@ SettingsPage {
     title: root.strings.t("notifications.kinds")
     Choice { page: root; key: "notifySoon"; values: Settings.MINUTES_BEFORE }
     Chips { page: root; keys: ["notifyStart", "notifyGoals", "notifyAgainst", "notifyOvertime", "notifyFinal"] }
-  }
-
-  Divider {}
-
-  Section {
-    title: root.strings.t("notifications.updates")
-    Column {
-      width: parent.width
-      spacing: Style.space(4)
-      Option { page: root; key: "autoRefresh" }
-      About { text: root.strings.t("notifications.updatesAbout") }
-    }
   }
 }

@@ -11,7 +11,14 @@ Sheet {
   id: sheet
 
   readonly property real evening: Date.parse("2026-12-26T19:00:00")
+  readonly property QtObject storage: QtObject {
+    property int bytes: 4210000
+    property string cacheDir: ""
+    signal cleared()
+    function measure() {}
+  }
   readonly property var feed: ({
+    storage, album: { saved: {} }, savedLogos: {},
     config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era }),
     kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
     nextGames: [
@@ -42,6 +49,10 @@ Sheet {
     strings: sheet.strings; feed: sheet.feed
   }
   NotificationsTab {
+    width: 490
+    strings: sheet.strings; feed: sheet.feed
+  }
+  GeneralTab {
     width: 490
     strings: sheet.strings; feed: sheet.feed
   }

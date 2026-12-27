@@ -192,7 +192,7 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 | `toggle`, `tray`, `list` | The scorebug, the panel under it, the other games |
 | `radio` | Your team's broadcast, on or off |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `bar` or `notifications` |
+| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `bar`, `notifications` or `general` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
@@ -229,7 +229,7 @@ The schedule, standings, bracket, logos and pictures are cached in
 `~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login and a
 page you've seen opens at once. A picture is fetched once, and again after a week
 if it's still in use. Those that aren't are gone after 30 days, and there are
-never more than 500.
+never more than 500. Settings, General shows how much that is, and clears it.
 
 ## Development
 

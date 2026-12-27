@@ -189,6 +189,7 @@
   "tab.scorebug": "Scorebug",
   "tab.notifications": "Notifications",
   "tab.bar": "Bar",
+  "tab.general": "General",
 
   "schedule.tonight": "Tonight",
   "schedule.none": "No games coming up",
@@ -299,8 +300,14 @@
   "notifications.about": "Desktop notifications, for teams with their bell on.",
   "notifications.kinds": "Tell me about",
 
-  "notifications.updates": "Updates",
-  "notifications.updatesAbout": "Live scores, the schedule and notifications all need this.",
+  "general.updates": "Updates",
+  "general.updatesAbout": "Live scores, the schedule and notifications all need this.",
+  "general.cache": "Saved files",
+  "general.cacheAbout": "Logos, pictures and the latest standings, so pages open right away. Anything you clear is fetched again when it's needed.",
+  "general.cacheSize": "%1 MB on disk",
+  "general.cacheView": "Open folder",
+  "general.cacheClear": "Clear",
+  "general.cacheCleared": "Cleared",
 
   "bar.look": "What it shows",
   "bar.vertical": "A bar on the side has room for the icon only. Hover over it for the rest.",

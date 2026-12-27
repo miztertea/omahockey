@@ -23,7 +23,7 @@ KeyboardPanel {
   readonly property var director: service.director
 
   readonly property var views: ["schedule", "standings", "playoffs"]
-  readonly property var settings: ["teams", "scorebug", "bar", "notifications"]
+  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "general"]
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
@@ -175,6 +175,13 @@ KeyboardPanel {
     strings: menu.strings
     feed: menu.feed
     onChanged: values => menu.service.saveSettings(values)
+  }
+
+  readonly property Component generalPage: GeneralTab {
+    strings: menu.strings
+    feed: menu.feed
+    onChanged: values => menu.service.saveSettings(values)
+    onLeaving: menu.dismissed()
   }
 
   readonly property Component barPage: BarTab {

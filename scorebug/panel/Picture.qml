@@ -11,6 +11,9 @@ Image {
   onAddressChanged: ask()
   Component.onCompleted: ask()
 
+  // Cleared from the disk.
+  onSourceChanged: if (source.toString() === "") ask()
+
   source: bug.album?.saved[address] ?? ""
   asynchronous: true
   mipmap: true
