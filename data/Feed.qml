@@ -108,7 +108,8 @@ Item {
   function find(id) { return games.find(g => g.id === id) ?? further.find(g => g.id === id) ?? null }
   // What was read of a guest gets old once it's gone.
   onGuestChanged: dropOldReadings()
-  onListeningChanged: dropOldReadings()
+  // Once whoever changed it is done: the radio's page goes by the readings.
+  onListeningChanged: Qt.callLater(dropOldReadings)
 
   // All about a game that's over, once: it's asked for after a restart, or when
   // only its score was followed.

@@ -17,9 +17,10 @@ Item {
   property string failure: ""           // "failed", or "elsewhere" for in the browser
   // The league takes these away at the final, with the postgame still to come.
   property var links: ({})
-  readonly property string link: on ? links[side] ?? "" : ""
+  readonly property string link: on && !waiting ? links[side] ?? "" : ""
   readonly property var reading: feed.readings[game] ?? null
-  readonly property string trouble: failure || (on && !link && reading?.feed === "game" ? "none" : "")
+  readonly property string trouble: failure || (waiting ? "again"
+    : on && !link && reading?.feed === "game" ? "none" : "")
   readonly property bool busy: on || failure !== ""
   readonly property string team: busy ? feed.find(game)?.[side] ?? "" : ""
 
@@ -31,16 +32,41 @@ Item {
     game = id
     side = which || Teams.topSide({ away: { abbrev: found.away }, home: { abbrev: found.home } }, feed.config.teams)
     failure = ""
+    waiting = false
+    drops = 0
     on = true
     learn()
   }
-  function stop() { on = false; failure = "" }
-  function fail(how) { failure = how; on = false }
+  function stop() { on = waiting = false; failure = "" }
+  function fail(how) { failure = how; on = waiting = false }
   // Without ffmpeg, or by hand when it failed.
   function openInBrowser() {
     fail("elsewhere")
     Util.execArgv(["xdg-open", links[side]])
   }
+
+  // ---- A lost signal -------------------------------------------------------
+
+  // It's tried again, 2 seconds later at first and then less and less often, for
+  // a few minutes: time to wake up and find the network. After the final it's
+  // rather that they've gone home.
+  property int second: 1000
+  property int drops: 0
+  property bool waiting: false
+  function drop() {
+    if (drops < 8) waiting = true
+    else if (Game.isFinal(reading?.state)) stop()
+    else fail("failed")
+  }
+  Timer {
+    interval: Math.min(30, 2 ** (tuner.drops + 1)) * tuner.second
+    running: tuner.waiting
+    onTriggered: { tuner.drops++; tuner.waiting = false }
+  }
+  // Fine for a minute, the next one is a new one.
+  Timer { interval: 60 * tuner.second; running: tuner.link !== ""; onTriggered: tuner.drops = 0 }
+
+  // ---- Where it is ---------------------------------------------------------
 
   onReadingChanged: learn()
   function learn() {

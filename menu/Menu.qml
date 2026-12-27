@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -28,7 +29,10 @@ KeyboardPanel {
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
   property string section: ""           // the part of the bar it opens from
-  signal dismissed()
+  property bool pinned: false
+  signal dismissed()                    // done with, if it isn't pinned
+  signal closeAsked()
+  signal pinToggled()
   signal moved(string section)
 
   // A page, "settings" for the last one of those, or "" for what's likely
@@ -44,7 +48,12 @@ KeyboardPanel {
     arriving.restart()
   }
 
-  focusTarget: layout
+  // Pinned, it leaves the rest of the screen, and the keyboard, to the apps. But
+  // not while the hotkeys' page is waiting for some keys.
+  readonly property Item catcher: current.item?.catcher ?? null
+  yielding: pinned && !catcher
+  WlrLayershell.layer: pinned && feed.config.fullscreen !== "over" ? WlrLayer.Top : WlrLayer.Overlay
+  focusTarget: catcher ?? layout
   padding: Style.spacing.popupPadding + Style.space(10)
 
   // The settings' own pages, down the side.
@@ -61,7 +70,7 @@ KeyboardPanel {
   readonly property real bracketW: Util.clamp((room / 0.62 + sidesW) / Style.space(1), 1050, 1560)
   readonly property real shrink: inSettings ? 1 : Math.min(1, room / Math.max(1, current.implicitHeight))
   // But never too narrow for the tabs.
-  readonly property real tabsW: viewButtons.width + settingsButton.width + layout.spacing
+  readonly property real tabsW: viewButtons.width + corner.width + layout.spacing
   readonly property int targetW: Math.round(Math.max(fullW * shrink + sideW, tabsW) + sidesW)
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
@@ -100,12 +109,48 @@ KeyboardPanel {
       value: menu.open && menu.page === "radio" ? current.item?.eyed ?? "" : ""
     }
 
+    // Off the bar once it's been dragged.
+    Binding {
+      target: mover.card; property: "x"; when: !mover.docked
+      value: mover.xIn(menu.edge("left"), menu.edge("right"))
+    }
+    Binding {
+      target: mover.card; property: "y"; when: !mover.docked
+      value: mover.yIn(menu.edge("top"), menu.edge("bottom"))
+    }
+
     // What there is to see on the left, the settings off to the right.
     Item {
       id: header
       width: parent.width; height: viewButtons.height
+      Mover {
+        id: mover
+        anchors.fill: parent
+        card: layout.parent.parent
+        margin: layout.spacing
+        home: menu.cardOrigin
+        saved: menu.feed.config.menuAt
+        areaW: menu.screenW; areaH: menu.screenH
+        onPlaced: at => menu.service.saveSettings({ menuAt: at })
+      }
       TabButtons { id: viewButtons; names: menu.views }
-      TabButtons { id: settingsButton; anchors.right: parent.right; names: ["settings"] }
+      Row {
+        id: corner
+        anchors.right: parent.right
+        spacing: Style.space(6)
+        TabButtons { names: ["settings"] }
+        CornerButton {
+          iconText: menu.pinned ? "\u{F0403}" : "\u{F0931}"
+          tooltipText: menu.strings.t(menu.pinned ? "button.unpin" : "button.pin")
+          foreground: menu.pinned ? menu.accent : Commons.Color.popups.text
+          onClicked: menu.pinToggled()
+        }
+        CornerButton {
+          iconText: "\u{F0156}"
+          tooltipText: menu.strings.t("button.close")
+          onClicked: menu.closeAsked()
+        }
+      }
     }
     Item {
       id: body
@@ -153,7 +198,8 @@ KeyboardPanel {
           width: menu.fullW
           scale: menu.shrink
           transformOrigin: Item.TopLeft
-          x: Math.round((layout.width - menu.sideW - width * scale) * menu.growOrigin.x / menu.contentWidth)
+          x: Math.round((layout.width - menu.sideW - width * scale)
+            * (mover.docked ? menu.growOrigin.x / menu.contentWidth : 0))
           active: menu.visible
           sourceComponent: menu[menu.page + "Page"]
         }
@@ -161,6 +207,15 @@ KeyboardPanel {
     }
   }
 
+  // How far to stay from that side of the screen.
+  function edge(side) { return side === barPos ? barThickness + gap : margin }
+
+  component CornerButton: PanelActionButton {
+    anchors.verticalCenter: parent.verticalCenter
+    foreground: Commons.Color.popups.text
+    fontSize: Style.font.icon
+    size: Style.space(26)
+  }
   component TabButtons: Segments {
     height: Style.space(38)
     property var names: []

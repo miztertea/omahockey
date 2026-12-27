@@ -69,7 +69,7 @@ Item {
     name: catalog.t("radio.team").arg(tuner.team)
     quiet: !root.onAir
     onMissing: tuner.openInBrowser()
-    onFailed: tuner.fail("failed")
+    onFailed: tuner.drop()
   }
 
   // On, from that side's booth or your own team's, or off if that's what is on.

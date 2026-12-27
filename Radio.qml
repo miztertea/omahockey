@@ -28,9 +28,10 @@ Variants {
     property var heard: []
     property var ahead: []
     running: true
-    // Never on without the shell.
+    // Never on without the shell, and over when nothing has come in for 10 seconds.
     command: ["env", "setpriv", "--pdeathsig", "TERM", "ffmpeg", "-nostdin", "-loglevel", "error",
-      "-protocol_whitelist", "https,tls,tcp,crypto", "-i", modelData, "-filter_complex", radio.meter, "-map", "[out]",
+      "-rw_timeout", 10000000, "-protocol_whitelist", "https,tls,tcp,crypto", "-i", modelData,
+      "-filter_complex", radio.meter, "-map", "[out]",
       "-f", "pulse", "-buffer_duration", 1000, "-name", "OmaHockey", "-stream_name", radio.name, "default"]
     // Speech is mostly between -50 and -15 dB. What's measured is heard once it's
     // through the second in the buffer, 11 readings later.

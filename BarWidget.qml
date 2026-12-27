@@ -54,6 +54,14 @@ BarWidget {
   }
   function close() { popupOpen = false }
 
+  // Pinned, the menu stays up next to the apps and the bar's other panels.
+  property bool pinned: false
+  onPopupOpenChanged: if (!popupOpen) pinned = false
+  onPinnedChanged: {
+    if (pinned) bar.releasePopout(root)
+    else if (popupOpen) bar.requestPopout(root)
+  }
+
   // Another panel in the bar is opening, and its card takes over from this one.
   property bool popoutSwitchClosing: false
   function closeForPopoutSwitch() {
@@ -114,7 +122,10 @@ BarWidget {
       owner: root
       open: root.popupOpen
       section: root.section
-      onDismissed: root.close()
+      pinned: root.pinned
+      onPinToggled: root.pinned = !root.pinned
+      onDismissed: if (!root.pinned) root.close()
+      onCloseAsked: root.close()
       onMoved: section => root.moveTo(section)
     }
   }
@@ -212,7 +223,7 @@ BarWidget {
       + catalog.t(root.following ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
     onPressed: mouseButton => {
-      if (root.popupOpen) root.close()
+      if (root.popupOpen && (!root.pinned || mouseButton === Qt.RightButton)) root.close()
       else if (mouseButton === Qt.RightButton || !root.following) root.open()
       else if (root.director.toggle() === "nothing to show") root.open()
     }

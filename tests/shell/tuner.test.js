@@ -15,7 +15,7 @@ async function listen(cache, teams, steps) {
   Feed { id: league; listening: tuner.busy ? tuner.game : ""
     ${feedOptions(league.base, { beat: 400, settings: { teams }, cache })} }
   Director { id: director; feed: league; onNotice: (kind, game) => root.say("notice", [kind, game.id]) }
-  Tuner { id: tuner; feed: league }
+  Tuner { id: tuner; feed: league; second: 5 }
   ${timers.join("\n")}`, { onSaid: (name, value) => said.push(value) })
   assert.deepEqual(await shell.exited, [])
   league.stop()
@@ -49,6 +49,28 @@ describe("the radio", { concurrency: atOnce, timeout: 60000 }, () => {
     assert.deepEqual(said, [[DAL, IDS.car], false], "without a notice of its overtime")
     assert.ok(looks[`gamecenter/${IDS.dal}/play-by-play`] >= 2)
     assert.ok(looks[`gamecenter/${IDS.dal}/play-by-play`] <= 6, "only while it's on")
+  })
+
+  test("tries again when it drops, less and less often, and then gives up", async () => {
+    const { said } = await listen("drops", ["CAR"], {
+      1500: `let tries = 0
+        tuner.linkChanged.connect(() => { if (tuner.link) { tries++; Qt.callLater(tuner.drop) } })
+        tuner.failureChanged.connect(() => Qt.callLater(() => {
+          root.say("", [tries, tuner.trouble, tuner.on]); Qt.quit()
+        }))
+        tuner.tune("${IDS.car}", "")`
+    })
+    assert.deepEqual(said, [[9, "failed", false]])
+  })
+
+  test("a signal that holds counts as new, and stopping ends the wait", async () => {
+    const { said } = await listen("holds", ["CAR"], {
+      1500: `tuner.tune("${IDS.car}", ""); tuner.drop(); root.say("", tuner.trouble)`,
+      1700: "root.say('', [tuner.drops, !!tuner.link])",
+      2300: "root.say('', tuner.drops); tuner.drop(); tuner.stop(); root.say('', [tuner.trouble, tuner.link])",
+      2600: "root.say('', tuner.on); Qt.quit()"
+    })
+    assert.deepEqual(said, ["again", [1, true], 0, ["", ""], false])
   })
 
   test("says so if there's none, and next time picks the likely one", async () => {

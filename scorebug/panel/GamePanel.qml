@@ -11,7 +11,8 @@ DropPanel {
   id: panel
 
   property bool pinned: false           // stays when the scorebug goes
-  property bool sliding: true           // out from the strip
+  property alias mover: grip           // where it is
+  readonly property bool sliding: grip.docked     // out from the strip
   property string radio: ""             // whose is on, see Tuner
   property string radioTrouble: ""
   property string bell: ""              // the game's, "on" or "off", or "" for none
@@ -20,9 +21,6 @@ DropPanel {
   signal radioToggled(string side)
   signal pinToggled()
   signal closed()
-  signal moveStarted()
-  signal moved(real dx, real dy)        // since the start
-  signal moveEnded()
 
   readonly property var details: bug.details
   readonly property var pages: bug.nextMode || bug.pregame
@@ -69,7 +67,7 @@ DropPanel {
   Rectangle {
     width: parent.width; height: body.y + header.height
     topLeftRadius: panel.radius; topRightRadius: panel.radius
-    color: Qt.rgba(1, 1, 1, handle.containsMouse || mover.active ? 0.1 : 0.05)
+    color: Qt.rgba(1, 1, 1, grip.hovered ? 0.1 : 0.05)
   }
 
   Column {
@@ -82,20 +80,7 @@ DropPanel {
       id: header
       width: parent.width; height: panel.bug.px(30)
       z: 1                              // for what the buttons say
-      DragHandler {
-        id: mover
-        margin: panel.pad
-        target: null
-        grabPermissions: PointerHandler.CanTakeOverFromAnything
-        onActiveChanged: if (active) panel.moveStarted(); else panel.moveEnded()
-        onActiveTranslationChanged: if (active) panel.moved(activeTranslation.x, activeTranslation.y)
-      }
-      MouseArea {
-        id: handle
-        anchors { fill: parent; margins: -panel.pad }
-        hoverEnabled: true
-        cursorShape: mover.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-      }
+      Mover { id: grip; anchors.fill: parent; card: panel; margin: panel.pad }
       Tabs {
         visible: !panel.opened
         bug: panel.bug

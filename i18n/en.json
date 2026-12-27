@@ -113,6 +113,7 @@
   "radio.pick": "Click a game to listen. It joins the ones you follow.",
   "radio.nobody": "Nobody right now. Broadcasts start about half an hour before a game.",
   "radio.plays": "Play by play",
+  "radio.again": "Lost the signal, trying again…",
   "radio.failed": "Lost the signal",
   "radio.elsewhere": "Playing in your browser",
   "clip.failed": "This video can't be played here right now",

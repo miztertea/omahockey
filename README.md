@@ -177,6 +177,8 @@ later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 | Menu | |
 |---|---|
 | Click a game | Its preview, its recap, or the live game |
+| Drag its top bar | Put it anywhere. Near its place under the bar, it snaps back |
+| Pin | Keep it up while you do something else |
 | Right click a game, or click its bell | Follow it, or keep it quiet |
 | Radio | Click a game on the air to listen. Space starts and stops it |
 | Calendar keys | Arrows by day and week, Page Up and Page Down by month, Home for today |
@@ -229,6 +231,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `edge` | `top` | `top` or `bottom` of the screen |
 | `x` | `0` | How far from the middle toward the left (`-1`) or right (`1`). Dragging sets it |
+| `menuAt` | none | Where the menu is, the same way as `panelAt` |
 | `panelAt` | none | Where the panel about the game is, as shares of the screen: `{ "x": 0, "y": 0 }` is the top left. Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 

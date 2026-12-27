@@ -10,6 +10,11 @@ What's new in each version. Until 1.0, anything may still change.
 - A game you listen to joins the ones you follow
 - The hotkey stops the radio, or starts the last broadcast again, or your top team's
 
+- A lost signal comes back by itself, if it can
+
+**New: the menu goes where you want it**
+- Drag it by its top bar, and pin it to keep it up next to your apps
+
 **Fixed**
 - The radio went off at the final horn. Now you get the postgame too
 - The scorebug could say "Pregame" for a minute after the horn

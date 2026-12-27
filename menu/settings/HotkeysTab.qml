@@ -18,6 +18,9 @@ SettingsPage {
   property bool unusable: false         // the ones just pressed
   property var asking: null             // { action, keys }, to replace what has them
 
+  // What takes the keys while some are awaited.
+  readonly property Item catcher: recording || asking ? keyboard : null
+
   readonly property var icons: ({
     scorebug: Settings.PAGE_ICONS.scorebug, panel: "\u{F0B77}", pin: "\u{F0403}", radio: "\u{F02CB}",
     games: "\u{F0279}", menu: "\u{F035C}"
