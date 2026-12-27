@@ -14,6 +14,8 @@ DropPanel {
   property bool sliding: true           // out from the strip
   property string radio: ""             // whose is on, see Director
   property string radioTrouble: ""
+  property string bell: ""              // the game's, "on" or "off", or "" for none
+  signal bellToggled()
   signal radioOpened()                  // in the browser
   signal radioToggled(string side)
   signal pinToggled()
@@ -101,6 +103,13 @@ DropPanel {
           name: panel.radio ? "radioOff" : "radio"
           color: panel.radio ? panel.bug.gold : idle
           onClicked: panel.radioToggled("")
+        }
+        HeaderButton {
+          visible: panel.bell !== ""
+          icon: panel.bell === "on" ? "\u{F009A}" : "\u{F0A91}"
+          name: panel.bell === "on" ? "quiet" : "follow"
+          color: panel.bell === "on" ? panel.bug.gold : idle
+          onClicked: panel.bellToggled()
         }
         HeaderButton {
           icon: panel.pinned ? "\u{F0403}" : "\u{F0931}"

@@ -36,8 +36,8 @@ KeyboardPanel {
   // wanted.
   function goTo(name) {
     const next = name === "settings" ? lastSetting
-      : views.concat(settings).includes(name) ? name
-      : feed.config.teams.length ? "schedule" : "teams"
+      : views.concat("calendar", settings).includes(name) ? name
+      : feed.following ? "schedule" : "teams"
     if (next === page) return
     page = next
     if (inSettings) lastSetting = next
@@ -71,10 +71,14 @@ KeyboardPanel {
     id: layout
     anchors.fill: parent
     spacing: Style.space(20)
-    Keys.onEscapePressed: menu.dismissed()
+    Keys.onEscapePressed: if (menu.page === "calendar") menu.goTo("schedule"); else menu.dismissed()
+    Keys.onPressed: event => { if (menu.page === "calendar") event.accepted = current.item.press(event) }
 
     // Everybody's scores, for as long as somebody is looking.
-    Binding { target: menu.feed; property: "browsing"; value: menu.open && menu.page === "schedule" }
+    Binding {
+      target: menu.feed; property: "browsing"
+      value: menu.open && ["schedule", "calendar"].includes(menu.page)
+    }
 
     // What there is to see on the left, the settings off to the right.
     Item {
@@ -141,7 +145,7 @@ KeyboardPanel {
     height: Style.space(38)
     property var names: []
     options: menu.named(names)
-    value: menu.inSettings ? "settings" : menu.page
+    value: menu.inSettings ? "settings" : menu.page === "calendar" ? "schedule" : menu.page
     onPicked: name => menu.goTo(name)
   }
   function named(pages) {
@@ -155,8 +159,19 @@ KeyboardPanel {
     feed: menu.feed
     board: menu.director.board
     shownId: menu.director.shown ? menu.director.game?.id ?? "" : ""
-    onPicked: id => { if (menu.director.select(id)) menu.dismissed() }
+    onPicked: id => menu.show(id)
+    onRung: id => menu.service.ring(id)
+    onCalendarAsked: menu.goTo("calendar")
   }
+  readonly property Component calendarPage: CalendarTab {
+    strings: menu.strings
+    feed: menu.feed
+    shownId: menu.director.shown ? menu.director.game?.id ?? "" : ""
+    onPicked: id => menu.show(id)
+    onRung: id => menu.service.ring(id)
+    onLeaving: menu.goTo("schedule")
+  }
+  function show(id) { if (director.select(id)) dismissed() }
 
   readonly property Component standingsPage: StandingsTab {
     grow: menu.tableGrow

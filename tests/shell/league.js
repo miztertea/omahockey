@@ -4,7 +4,7 @@ const http = require("node:http")
 const HOUR = 3600000, day = "2026-12-26", nextDay = "2027-01-02", lastDay = "2026-12-19"
 const IDS = {
   car: "2026020001", bos: "2026020002", dal: "2026020003", next: "2026020004", edm: "2026020005", van: "2026020006",
-  over: "2026020007", past: "2026020008"
+  over: "2026020007", past: "2026020008", far: "2026020009", moved: "2026020010"
 }
 const opened = Date.now()
 
@@ -42,8 +42,14 @@ const pages = {
   }),
   "schedule/2026-12-12": () => ({ previousStartDate: "2026-12-05", gameWeek: [] }),
   ["schedule/" + nextDay]: () => ({
-    gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
+    nextStartDate: "2027-01-09", gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
   }),
+  "schedule/2027-01-09": () => ({ nextStartDate: "2027-01-16", gameWeek: [] }),
+  "schedule/2027-01-16": () => ({ nextStartDate: "2027-01-23", gameWeek: [] }),
+  "schedule/2027-01-23": () => ({
+    gameWeek: [{ date: "2027-01-23", games: [game(IDS.far, "SEA", "VGK", 660, "FUT")] }]
+  }),
+  [`gamecenter/${IDS.moved}/landing`]: () => ({ ...game(IDS.moved, "EDM", "CGY", 900, "FUT"), gameDate: "2027-02-02" }),
   ["score/" + day]: n => ({ games: [car(1), bos(n), dal(n), edm(n), van()] }),
   [`gamecenter/${IDS.car}/play-by-play`]: n => {
     const game = car(n)

@@ -9,6 +9,7 @@ Card {
   property string title: ""
   property string about: ""
   default property alias content: parts.data
+  property alias corner: corner.data    // beside the title, at the far end
   readonly property real inset: Style.space(16)
 
   width: parent.width
@@ -19,6 +20,12 @@ Card {
     width: Style.space(3); height: heading.height
     color: Commons.Color.accent
   }
+  Row {
+    id: corner
+    anchors { right: parent.right; rightMargin: section.inset }
+    y: section.inset + (titles.height - height) / 2
+    z: 1                                // for what the buttons say
+  }
   Column {
     id: parts
     x: section.inset; y: section.inset
@@ -26,7 +33,8 @@ Card {
     spacing: Style.space(12)
 
     Column {
-      width: parent.width
+      id: titles
+      width: parent.width - corner.width
       spacing: Style.space(4)
       Heading { id: heading; text: section.title }
       About { visible: text !== ""; text: section.about }

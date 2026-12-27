@@ -2,6 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.Commons
+import "../data/Game.js" as Game
+import "../data/Schedule.js" as Schedule
 import "panel"
 
 // The window of the panel about the game: under the scorebug, or wherever it
@@ -12,6 +14,7 @@ OverlayWindow {
   required property var director
   required property var dock            // the ScorebugWindow
   signal changed(var values)            // settings to save
+  signal rung(string id)                // a game's bell
   readonly property bool playing: panel.video !== ""
 
   screen: dock.screen
@@ -70,6 +73,13 @@ OverlayWindow {
     x: Math.round(Util.clamp(win.spot.x, win.gap, Math.max(win.gap, win.areaW - width - win.gap)))
     y: Math.round(Util.clamp(win.spot.y, win.gap, Math.max(win.gap, win.areaH - height - win.gap)))
 
+    // There's none to ring once it's over.
+    bell: {
+      const { subject, demoing } = win.director
+      if (!subject || demoing || Game.isFinal(subject.state)) return ""
+      return Schedule.hasBell(subject, win.config) ? "on" : "off"
+    }
+    onBellToggled: win.rung(win.director.subject.id)
     onPinToggled: win.director.pinned = !win.director.pinned
     onRadioToggled: side => win.director.toggleRadio(side)
     onClosed: win.director.trayOpen = false

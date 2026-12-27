@@ -89,13 +89,15 @@ SettingsPage {
     Places { id: spots; width: parent.width }
   }
 
-  readonly property string logoTeam: BarLine.logoTeam(look, null, false) ?? "CAR"
+  readonly property string logoTeam: BarLine.logoTeam(look, null, false) || "CAR"
 
   // Whose logo: whichever of yours is playing, one of yours, or anybody's.
   component LogoPick: Column {
     id: pick
     property bool all: false
-    readonly property var ours: root.config.teams
+    readonly property var teams: root.config.teams
+    // As many as fit beside the rest; the others are under all of them.
+    readonly property var ours: teams.length > 4 ? [] : teams
     readonly property string chosen: root.config.barLogo
     function choose(barLogo) { root.changed({ barLogo }) }
 
@@ -134,9 +136,9 @@ SettingsPage {
       }
     }
     About {
-      visible: pick.chosen === "auto" && pick.ours.length > 0
-      text: root.strings.t(pick.ours.length > 1 ? "bar.autoLogoMany" : "bar.autoLogoOne")
-        .arg(Teams.nickname(pick.ours[0]))
+      visible: pick.chosen === "auto" && pick.teams.length > 0
+      text: root.strings.t(pick.teams.length > 1 ? "bar.autoLogoMany" : "bar.autoLogoOne")
+        .arg(Teams.nickname(pick.teams[0]))
     }
     TeamGrid {
       visible: pick.all

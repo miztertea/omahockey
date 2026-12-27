@@ -31,17 +31,20 @@ Item {
 
   readonly property alias clock: gameClock
   readonly property var board: demoing ? demoBoard
-    : Schedule.board(feed.games, config.teams, feed.readings, feed.now)
+    : Schedule.board(feed.games, config, feed.readings, feed.now)
   // The next one, or another that was picked to look ahead to.
   property string ahead: ""
-  readonly property var nextGame: feed.nextGames.concat(feed.leagueGames).find(g => g.id === ahead)
-    ?? feed.nextGames[0] ?? null
+  readonly property var nextGame: {
+    const picked = feed.find(ahead)
+    return picked && Game.isAhead(picked.state) ? picked : feed.nextGames[0] ?? null
+  }
   readonly property bool trayAvailable: mode === "next" ? !!nextGame : !!game
   // Under the scorebug, the list goes first.
   readonly property bool listInTheWay: listOpen && !config.panelAt
   readonly property bool panelShown: trayOpen && trayAvailable && !listInTheWay
-  // The game somebody has the panel open on, to look further into.
-  readonly property string watching: !trayOpen || demoing ? "" : (mode === "next" ? nextGame : game)?.id ?? ""
+  // What the scorebug and the panel are about, and that to look further into.
+  readonly property var subject: mode === "next" ? nextGame : game
+  readonly property string watching: !trayOpen || demoing ? "" : subject?.id ?? ""
   readonly property var details: demoing ? Demo.details() : feed.details
   readonly property var videos: demoing ? Demo.videos() : feed.videos
   // A demo's players and teams are real ones.
@@ -64,7 +67,15 @@ Item {
 
   function isFavorite(abbrev) { return demoing ? abbrev === "CAR" : config.favorites.includes(abbrev) }
   function isFollowed(abbrev) { return demoing ? abbrev === "CAR" : config.teams.includes(abbrev) }
-  function hasFavorite(g) { return isFavorite(g.away.abbrev) || isFavorite(g.home.abbrev) }
+  // Whether a game may come up and be told about, and who we're for in it: a
+  // favorite, or else a followed team, or both if it's followed for itself.
+  function cares(g) {
+    return demoing ? Schedule.teamsOf(g).some(isFavorite) : Schedule.hasBell(g, config)
+  }
+  function isForUs(g, side) {
+    const known = [isFavorite, isFollowed].find(test => Schedule.teamsOf(g).some(test))
+    return !known || known(g[side].abbrev)
+  }
 
   // ---- Showing and hiding --------------------------------------------------
 
@@ -203,7 +214,7 @@ Item {
   // still to come is there for what's in the panel.
   function select(id) {
     if (demoing) return false
-    const found = feed.activeGames.concat(feed.nextGames, feed.results, feed.leagueGames).find(g => g.id === id)
+    const found = feed.find(id)
     if (!found) return false
     const on = feed.select(id), later = !on && Game.isAhead(found.state)
     poppedUp = false
@@ -222,6 +233,13 @@ Item {
       lookBack(id, !on)
     }
     return true
+  }
+
+  // The one that's up is no longer followed: it stays until it's put away.
+  function holdOn(id) {
+    if (demoing || subject?.id !== id || !(shown || trayOpen)) return
+    if (mode === "next") ahead = id
+    feed.guest = id
   }
 
   // A game that's over, or nobody was following, as soon as it's known what
@@ -289,7 +307,7 @@ Item {
     function onCurrentIdChanged() { Qt.callLater(root.sync) }
     function onNowChanged() { root.noticeSoon() }
     function onStarted(game) {
-      if (root.notifies("notifyStart") && root.hasFavorite(game)) root.notice("start", game, "")
+      if (root.notifies("notifyStart") && root.cares(game)) root.notice("start", game, "")
     }
     function onOvertime(game) { root.wentToOvertime(game) }
     function onGoal(game, sides) { root.scored(game, sides) }
@@ -317,9 +335,8 @@ Item {
 
   function showPuckDrops() {
     if (demoing || config.show !== "game") return
-    feed.activeGames.forEach(({ id, state, away, home }) => {
+    feed.activeGames.filter(cares).forEach(({ id, state }) => {
       if (!Game.isLive(state) || dropped[id] || !feed.readings[id]) return
-      if (!isFavorite(away) && !isFavorite(home)) return
       dropped[id] = true
       if (dismissed[id]) return
       if (id === feed.currentId && (!held || !shown)) {
@@ -338,17 +355,17 @@ Item {
   function scored(g, sides) {
     if (demoing) return
     noticeGoals(g, sides)
-    if (sides.some(side => isFavorite(g[side].abbrev))) popUpForMoment(g)
+    if (cares(g) && sides.some(side => isForUs(g, side))) popUpForMoment(g)
     if (shown && mode === "game" && game && game.id === g.id) {
       celebrate(g, sides)
-    } else if (sides.some(side => isFollowed(g[side].abbrev))) {
-      flash()
-      listAlert = true
+    } else if (Schedule.isFollowed(g, config)) {
+      if (sides.some(side => isFollowed(g[side].abbrev))) flash()
+      listAlert = listAlert || sides.some(side => isForUs(g, side))
     }
   }
 
   function wentToOvertime(g) {
-    if (demoing || !hasFavorite(g)) return
+    if (demoing || !cares(g)) return
     if (notifies("notifyOvertime")) notice("overtime", g, "")
     popUpForMoment(g)
   }
@@ -363,7 +380,7 @@ Item {
   // A round number for one of ours: see Milestones.js.
   function reached(g, feat) {
     if (demoing || !isFollowed(feat.team)) return
-    if (isFavorite(feat.team)) popUpForMoment(g)
+    if (isFavorite(feat.team) && cares(g)) popUpForMoment(g)
     if (shown && mode === "game" && game?.id === g.id) featSoon.add(sideOf(g, feat.team), feat)
   }
   function sideOf(g, team) { return g.home.abbrev === team ? "home" : "away" }
@@ -374,11 +391,10 @@ Item {
   function ended(g) {
     if (demoing) return
     const side = g.home.score > g.away.score ? "home" : "away", winner = g[side].abbrev
-    if (notifies("notifyFinal") && hasFavorite(g)) notice("final", g, side)
+    if (notifies("notifyFinal") && cares(g)) notice("final", g, side)
 
     const watching = shown && mode === "game" && !!game && game.id === g.id
-    const comesOut = !shown && (config.show === "game" ? isFavorite(winner)
-      : config.show === "moments" && hasFavorite(g))
+    const comesOut = !shown && cares(g) && (config.show === "game" ? isForUs(g, side) : config.show === "moments")
     if (watching) {
       held = g.id
       sync()
@@ -456,7 +472,7 @@ Item {
 
   function noticeSoon() {
     if (!notifies("notifySoon")) return
-    const soon = Schedule.startingSoon(feed.games, config.favorites, feed.now, config.notifySoon)
+    const soon = Schedule.startingSoon(feed.games, config, feed.now, config.notifySoon)
     soon.filter(g => !noticedSoon[g.id]).forEach(g => {
       noticedSoon[g.id] = true
       notice("soon", g, "")
@@ -465,9 +481,9 @@ Item {
 
   function noticeGoals(g, sides) {
     // For a game over with the goal, the final says it all.
-    if (!hasFavorite(g) || (Game.isFinal(g.state) && notifies("notifyFinal"))) return
+    if (!cares(g) || (Game.isFinal(g.state) && notifies("notifyFinal"))) return
     sides.forEach(side => {
-      const ours = isFavorite(g[side].abbrev)
+      const ours = isForUs(g, side)
       if (notifies(ours ? "notifyGoals" : "notifyAgainst")) notice(ours ? "goal" : "against", g, side)
     })
   }

@@ -2,8 +2,10 @@
 .import "Clean.js" as Clean
 .import "Game.js" as Game
 
-// The league's schedule, and which of its games matter to someone who follows
-// teams, an array of abbreviations with the most important first. A game here:
+// The league's schedule, and which of its games matter to someone. follow is the
+// settings: { teams, favorites, games }, with the followed teams, the most
+// important first, those with their bell on, and the games with a bell of their
+// own, on or off, by id. A game here:
 //   { id, day, start, state, tbd, away, home, awayScore, homeScore, extra, arena, tv }
 // with the teams as abbreviations. extra is "OT" or "SO" if it took that, and tv
 // the channels, see Clean.js.
@@ -21,18 +23,28 @@ function parseWeek(text) {
   const games = []
   Clean.list(data.gameWeek, 14).filter(Boolean).forEach(({ date, games: raw }) => {
     Clean.list(raw, 40).filter(Boolean).forEach(g => {
-      const away = g.awayTeam || {}, home = g.homeTeam || {}
-      games.push(clean({
-        id: g.id, day: date, start: Clean.time(g.startTimeUTC),
-        state: Game.stateOf(g), tbd: g.gameScheduleState === "TBD",
-        away: away.abbrev, home: home.abbrev, awayScore: away.score, homeScore: home.score,
-        extra: g.gameOutcome?.lastPeriodType, arena: g.venue?.default, tv: g.tvBroadcasts
-      }))
+      games.push(fromLeague(g, date))
     })
   })
   return {
     games: games.filter(Boolean), next: Clean.day(data.nextStartDate), previous: Clean.day(data.previousStartDate)
   }
+}
+
+// gamecenter/<id>/landing: one game, wherever in the season it is.
+function parseGame(text) {
+  const data = Clean.parseJson(text)
+  return data && fromLeague(data, data.gameDate)
+}
+
+function fromLeague(raw, day) {
+  const away = raw.awayTeam || {}, home = raw.homeTeam || {}
+  return clean({
+    id: raw.id, day, start: Clean.time(raw.startTimeUTC),
+    state: Game.stateOf(raw), tbd: raw.gameScheduleState === "TBD",
+    away: away.abbrev, home: home.abbrev, awayScore: away.score, homeScore: home.score,
+    extra: raw.gameOutcome?.lastPeriodType, arena: raw.venue?.default, tv: raw.tvBroadcasts
+  })
 }
 
 function clean(raw) {
@@ -50,12 +62,12 @@ function clean(raw) {
 
 // Pages of games as one list, in the order they're played; a later page wins
 // a repeat.
-function join(pages) {
+function join(pages, max = MAX_GAMES) {
   const byId = {}
   pages.forEach(page => page.forEach(game => { byId[game.id] = game }))
   return Object.values(byId)
     .sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1))
-    .slice(0, MAX_GAMES)
+    .slice(0, max)
 }
 
 // The schedule with the latest readings laid over it. A game that's called off
@@ -74,49 +86,78 @@ function withReadings(games, readings) {
 
 // ---- Which games -----------------------------------------------------------
 
-// The better of the two teams' places in the list, or its length for neither.
-function rank(game, teams) {
-  return Math.min(...[game.away, game.home].map(t => teams.includes(t) ? teams.indexOf(t) : teams.length))
+// From a schedule's game, or a reading.
+function teamsOf({ away, home }) { return [away.abbrev ?? away, home.abbrev ?? home] }
+function isOurs(game, { teams }) { return teamsOf(game).some(team => teams.includes(team)) }
+
+// Whether it comes up by itself: as its teams have it, unless it has its own way.
+function teamBell(game, { favorites }) { return teamsOf(game).some(team => favorites.includes(team)) }
+function hasBell(game, follow) { return follow.games[game.id] ?? teamBell(game, follow) }
+
+// The games with a bell of their own, once this one's is switched.
+function switchBell(game, follow) {
+  const games = Object.assign({}, follow.games), on = !hasBell(game, follow)
+  delete games[game.id]
+  if (on !== teamBell(game, follow)) games[game.id] = on
+  return games
 }
 
-function followed(games, teams) { return games.filter(game => rank(game, teams) < teams.length) }
+// How important it is, 0 for the most: the better of the two teams' places in
+// the list, then a game followed for itself, then those of a team with the bell
+// switched off, and Infinity for anybody else's.
+function rank(game, follow) {
+  const { teams } = follow, bell = follow.games[game.id]
+  if (!isOurs(game, follow)) return bell ? teams.length : Infinity
+  if (bell === false) return teams.length + 1
+  return Math.min(...teamsOf(game).filter(team => teams.includes(team)).map(team => teams.indexOf(team)))
+}
+function isFollowed(game, follow) { return rank(game, follow) < Infinity }
+function followed(games, follow) { return games.filter(game => isFollowed(game, follow)) }
 
 // On now, about to start, or past its start and not marked live yet. In the
 // order to show them.
-function active(games, teams, now) {
+function active(games, follow, now) {
   const live = game => Game.isLive(game.state) ? 1 : 0
-  return followed(games, teams).filter(game => {
+  return followed(games, follow).filter(game => {
     if (live(game)) return now - game.start < 24 * HOUR
     return Game.isAhead(game.state) && !game.tbd
       && game.start - now < 15 * MINUTE && now - game.start < 6 * HOUR
-  }).sort((a, b) => live(b) - live(a) || rank(a, teams) - rank(b, teams) || a.start - b.start)
+  }).sort((a, b) => live(b) - live(a) || rank(a, follow) - rank(b, follow) || a.start - b.start)
 }
 
-function upcoming(games, teams, now) {
-  return followed(games, teams).filter(game => Game.isAhead(game.state) && game.start > now)
-    .sort((a, b) => a.start - b.start || rank(a, teams) - rank(b, teams))
+function upcoming(games, follow, now) {
+  return followed(games, follow).filter(game => Game.isAhead(game.state) && game.start > now)
+    .sort((a, b) => a.start - b.start || rank(a, follow) - rank(b, follow))
 }
 
-function startingSoon(games, teams, now, minutes) {
-  return upcoming(games, teams, now).filter(game => !game.tbd && game.start - now <= minutes * MINUTE)
+function startingSoon(games, follow, now, minutes) {
+  return upcoming(games, follow, now)
+    .filter(game => hasBell(game, follow) && !game.tbd && game.start - now <= minutes * MINUTE)
 }
 
 // The latest score is still worth a look, though it's no longer up.
 function isRecent(game, now) { return Game.isFinal(game.state) && now - game.start < 8 * HOUR }
 
-// All that are over, newest first, and those of the last hours.
-function results(games, teams) { return followed(games, teams).filter(game => Game.isFinal(game.state)).reverse() }
-function finals(games, teams, now) {
-  return results(games, teams).filter(game => now >= game.start && now - game.start < 12 * HOUR)
+// Your teams' that are over, newest first, and all you followed of the last hours.
+function results(games, follow) {
+  return games.filter(game => Game.isFinal(game.state) && isOurs(game, follow)).reverse()
 }
+function finals(games, follow, now) {
+  return followed(games, follow).filter(game => Game.isFinal(game.state) && now >= game.start && !isPast(game, now))
+    .reverse()
+}
+// Over for so long that its own bell can go.
+function isPast(game, now) { return Game.isFinal(game.state) && now - game.start >= 12 * HOUR }
 
 // Everybody else's games on the league's current day, which goes on past
 // midnight until the last of them is over: on now, then later, then finished.
-function around(games, teams, now) {
+// One you followed for itself is back among them once it's over.
+function around(games, follow, now) {
   const day = games.find(game => now - game.start < 8 * HOUR)?.day
   const turn = game => Game.isLive(game.state) ? 0 : Game.isFinal(game.state) ? 2 : 1
   return games
-    .filter(game => game.day === day && !Game.isCalledOff(game.state) && rank(game, teams) === teams.length)
+    .filter(game => game.day === day && !Game.isCalledOff(game.state) && !isOurs(game, follow)
+      && (Game.isFinal(game.state) || !isFollowed(game, follow)))
     .sort((a, b) => turn(a) - turn(b) || a.start - b.start)
 }
 
@@ -126,10 +167,10 @@ function isOn(game, now) { return game.start <= now && !Game.isFinal(game.state)
 // The lists of games show tonight's: on now, then later, then finished. A line
 // is shaped like a reading, whether or not there's been one, with seconds at
 // -1 for a clock not heard from.
-function board(games, teams, readings, now) {
-  const on = active(games, teams, now)
-  const later = upcoming(games, teams, now).filter(game => game.start - now < 12 * HOUR && !on.includes(game))
-  return on.concat(later, finals(games, teams, now)).map(game => line(game, readings[game.id]))
+function board(games, follow, readings, now) {
+  const on = active(games, follow, now)
+  const later = upcoming(games, follow, now).filter(game => game.start - now < 12 * HOUR && !on.includes(game))
+  return on.concat(later, finals(games, follow, now)).map(game => line(game, readings[game.id]))
 }
 
 function line(game, reading) {

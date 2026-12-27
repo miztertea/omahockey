@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell.Hyprland
 import qs.Commons
 import "data"
+import "data/Schedule.js" as Schedule
 import "scorebug"
 
 // The plugin's long-lived half: the league's feed, the director who decides
@@ -44,6 +45,7 @@ Item {
     director: conductor
     dock: scorebugWindow
     onChanged: values => root.saveSettings(values)
+    onRung: id => root.ring(id)
   }
 
   readonly property bool onAir: conductor.radioLink !== "" && !gameWindow.playing
@@ -74,6 +76,34 @@ Item {
     if (shell && typeof shell.updateEntryInline === "function") shell.updateEntryInline(entry.id, entry)
   }
 
+  // Switches one game's bell. On, it's followed like a favorite's, whoever plays;
+  // off, it stays quiet.
+  function ring(id) {
+    const game = league.find(id)
+    if (!game || Schedule.isPast(game, Date.now())) return "no such game"
+    const games = Schedule.switchBell(game, league.config)
+    const follow = Object.assign({}, league.config, { games })
+    if (Schedule.isFollowed(game, follow)) league.keep(game); else conductor.holdOn(id)
+    saveSettings({ games })
+    // It isn't somebody else's any more.
+    if (league.guest === id && Schedule.isFollowed(game, follow)) league.select(id)
+    return Schedule.hasBell(game, follow) ? "on" : "off"
+  }
+
+  // The bells of games that are long over.
+  Connections {
+    target: league
+    function onScheduleChanged() { Qt.callLater(root.tidyBells) }
+  }
+  function tidyBells() {
+    const { games } = league.config, kept = {}
+    Object.keys(games).forEach(id => {
+      const game = league.find(id)
+      if (!game || !(Schedule.isPast(game, Date.now()) || game.state === "CNCL")) kept[id] = games[id]
+    })
+    if (Object.keys(kept).length < Object.keys(games).length) saveSettings({ games: kept })
+  }
+
   // For the bar widget on that screen.
   signal menuRequested(string screen, string tab)
   function openMenu(tab) { menuRequested(Hyprland.focusedMonitor?.name ?? "", tab) }
@@ -89,6 +119,7 @@ Item {
     function list(): string { return conductor.toggleList() }
     function select(id: string): string { return conductor.select(id) ? "ok" : "not on now" }
     function show(id: string): string { return conductor.showGame(id) }
+    function bell(id: string): string { return root.ring(id) }
     function resize(): string { return conductor.toggleArranging() }
     function refresh(): string { league.refresh(); return "ok" }
     function card(tab: string): string {
@@ -108,6 +139,7 @@ Item {
     function state(): string {
       return JSON.stringify({
         shown: conductor.shown, teams: league.config.teams, favorites: league.config.favorites,
+        games: league.config.games,
         game: conductor.game, board: conductor.board, next: league.nextGames[0] ?? null
       })
     }

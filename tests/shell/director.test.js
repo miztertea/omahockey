@@ -199,6 +199,35 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
     assert.equal(said.length, 10, "and nothing to be notified of")
   })
 
+  test("a game followed for itself is like a favorite's, after your team's", async () => {
+    const games = { [IDS.bos]: true }, settings = { teams: ["CAR"], games, notifications: true }
+    const { shown, notice, atWin, end } = await evening("followed", { settings })
+    assert.deepEqual([shown, atWin[0].game], [[true], IDS.car], "yours is up first")
+    assert.ok(notice.includes(`goal ${IDS.bos} away`))
+    assert.deepEqual([end.shown, end.game], [true, IDS.bos], "and then the other")
+  })
+
+  test("with its bell off, a favorite's game stays quiet", async () => {
+    const settings = { teams: ["CAR"], games: { [IDS.car]: false }, notifications: true }
+    const { shown, notice, win } = await evening("muted", { settings })
+    assert.deepEqual([shown, notice, win], [undefined, [], undefined])
+  })
+
+  test("the one picked from the list stays till its end, and then it's the top one's turn", async () => {
+    const league = await openLeague(), said = []
+    const settings = { teams: ["BOS", "CAR", "DAL"] }
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { beat: 400, settings, cache: "turns" })} }
+    Director { id: director; feed: league; finalHold: 700
+      onGameChanged: if (game) root.say("up", game.id) }
+    Timer { interval: 1500; running: true; onTriggered: director.select("${IDS.car}") }
+    Timer { interval: 8500; running: true; onTriggered: { root.say("shown", director.shown); Qt.quit() } }`,
+    { onSaid: (name, value) => { if (said[said.length - 1] !== value) said.push(value) } })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said, [IDS.bos, IDS.car, IDS.bos, true])
+  })
+
   test("asked for after a restart, tonight's finished game comes back", async () => {
     const league = await openLeague(), said = []
     const shell = run(`

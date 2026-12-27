@@ -50,7 +50,14 @@ colors, from the NHL's own collection. The Canes are the Whalers again.
 
 **All of your teams.** Follow as many as you like, in order. When several play at
 once, the top one gets the scorebug, and the rest are a click away as mini
-scorebugs.
+scorebugs. A whole division, or the whole league, is one click too.
+
+**And any other game.** Ring the bell of any game on the schedule or in the calendar
+and it's treated like a favorite's: it comes up at puck drop, sends its
+notifications, and is gone when it's over. Switch off the bell of one of your own
+teams' games and that one stays quiet.
+
+![The calendar, with the Canes' games and a few others](docs/calendar.png)
 
 **The road to the Cup.** The playoff bracket as it would be if the season ended
 today, with a lock on the teams that have clinched. Come spring it's the real one,
@@ -141,6 +148,8 @@ have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`
 | Move the mouse over a video | Play and pause, skip along it, the volume, and fullscreen, where space, the arrow keys, M and Escape work too |
 | Click the button on its end | Your teams' other games. Click any of them to switch |
 | Click a game in the schedule | Anybody's: a finished one opens with its recap, one to come with its preview, and one that's on is followed until you put it away |
+| Right click a game there, or click its bell | Follow that one game, or keep it quiet. The bell on the game's panel does the same |
+| Click the calendar over "Around the league" | Every game to come, by month. The arrow keys, Page Up and Page Down, and Home move around, and Escape goes back |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 Everything else is in the menu. What there is to see is on the left, and the
@@ -149,7 +158,7 @@ as you make it:
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>Schedule</b><br>Your next game up top, what's coming and where to watch it, your latest results, and tonight's scores around the league</td>
+<td width="50%" valign="top"><b>Schedule</b><br>Your next game up top, what's coming and where to watch it, tonight's scores around the league, and your latest results</td>
 <td width="50%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when, on your own wallpaper</td>
 </tr>
 <tr>
@@ -190,6 +199,7 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 |---|---|---|
 | `teams` | none | Followed teams, highest priority first |
 | `favorites` | the first team | Teams that may pop up |
+| `games` | none | Games with a bell of their own, by the league's number: `{ "2026020612": true }` follows one, and `false` keeps one of your teams' quiet. Cleared 12 hours after they start, once they're over |
 | `show` | `game` | When the scorebug comes up for a favorite: the whole `game`, only for its big `moments` (goals, overtime, the final score), or never by itself (`asked`) |
 | `finalHold` | `90` | Seconds it stays after a game: `30`, `90` or `300` |
 | `fullscreen` | `over` | Show `over` fullscreen apps, or stay `behind` them |
@@ -204,7 +214,7 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
 | `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
 | `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, a team's `logo`, or `none` |
-| `barLogo` | `auto` | Whose logo that is: `auto` for your top team, or another of yours on the day it plays, or any team, like `BOS` |
+| `barLogo` | `auto` | Whose logo that is: `auto` for your top team, or whoever plays in another game you follow on its day, or any team, like `BOS` |
 | `barNextTeams` | `opponent`, or `both` with several teams | Between games: `both` teams, just the `opponent`, or `off` |
 | `barNextWhen` | `time` | Between games: the `time`, a `countdown`, or `off` |
 | `barLiveTeams` | `both` | During a game: `both` teams, just the `opponent`, or `off` |
@@ -232,8 +242,9 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 | `toggle`, `tray`, `list` | The scorebug, the panel under it, the other games |
 | `pin` | Keep that panel open when the scorebug goes, or not |
 | `radio` | Your team's broadcast, on or off |
+| `bell <game>` | Follow a game, by the league's number for it, or keep it quiet |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `standings`, `playoffs`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
+| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`, `panel`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
@@ -242,9 +253,11 @@ broadcast look on every theme. Both follow `omarchy display text size`.
 
 Everything comes from the NHL's public web services (`api-web.nhle.com`, and
 logos from `assets.nhle.com`), fetched with `curl`. Nothing is fetched until you
-pick a team.
+pick a team or a game, or open the schedule.
 
 - The league schedule every 30 minutes, from two weeks back, and the standings every 6 hours.
+  Past its three weeks ahead, the calendar gets each month as you open it, and a game you
+  follow is looked up by itself if it has moved.
 - While one of your games is on: that game, and one request for all your
   others, each time the league publishes a new copy. It says when the next one
   is due (every 20 seconds, last we looked), so there's no asking in between.

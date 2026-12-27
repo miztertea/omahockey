@@ -85,3 +85,19 @@ test("the panel's place is on the screen, or none", () => {
   assert.deepEqual([undefined, "left", { x: 0.5 }].map(at), [null, null, null])
   assert.deepEqual(at({ x: -3, y: 0.25 }), { x: 0, y: 0.25 })
 })
+
+test("games with a bell of their own", () => {
+  const { games } = Settings.read({ games: { 2026020001: true, 2026020002: false, x: true, 2026020003: "yes" } })
+  assert.deepEqual({ ...games }, { 2026020001: true, 2026020002: false })
+  assert.deepEqual({ ...Settings.read({ games: "nope" }).games }, {})
+})
+
+test("whole divisions, and all the bells", () => {
+  const car = { teams: ["CAR"], favorites: ["CAR"] }, both = Settings.toggleTeams(car, ["CAR", "NJD"])
+  assert.deepEqual([[...both.teams], [...both.favorites]], [["CAR", "NJD"], ["CAR"]])
+  assert.deepEqual([...Settings.toggleTeams(both, ["CAR", "NJD"]).teams], [])
+  assert.deepEqual([...Settings.toggleBells(both).favorites], ["CAR", "NJD"])
+  assert.deepEqual([...Settings.toggleBells({ teams: ["CAR"], favorites: ["CAR"] }).favorites], [])
+  assert.deepEqual([...Settings.moveToTop({ teams: ["CAR", "BOS", "SEA"], favorites: [] }, "SEA").teams],
+    ["SEA", "CAR", "BOS"])
+})

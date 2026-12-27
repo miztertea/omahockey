@@ -52,5 +52,7 @@ test("the logo is the top team's, but for another's game day", () => {
   assert.equal(logo({}, "BOS", "NYR", true), "BOS")
   assert.equal(logo({}, "BOS", "CAR", true), "CAR", "each other")
   assert.equal(logo({ barNextTeams: "opponent" }, "BOS", "NYR", false), "BOS", "beside @ NYR, it has to be")
+  assert.equal(logo({ teams: [] }, "BOS", "NYR", false), "NYR", "with only games to follow, the home team's")
+  assert.equal(logo({ teams: [] }, null), "")
   assert.equal(logo({ barLogo: "SEA" }, "BOS", "NYR", true), "SEA")
 })

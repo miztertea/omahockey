@@ -13,17 +13,27 @@ import "../controls"
 SettingsPage {
   id: root
   name: "teams"
+  // For someone with half the league, two abreast.
+  readonly property bool many: config.teams.length > 6
 
   Section {
     visible: root.config.teams.length > 0
     title: root.strings.t("teams.mine")
     about: root.strings.t("teams.mineAbout")
-    Column {
+    corner: Bell {
+      visible: root.config.teams.length > 1
+      on: root.config.favorites.length === root.config.teams.length
+      tooltipText: root.strings.t("teams.bells")
+      onClicked: root.changed(Settings.toggleBells(root.config))
+    }
+    Grid {
+      id: list
       width: parent.width
+      columns: root.many ? 2 : 1
       spacing: Style.space(6)
       Repeater {
         model: root.config.teams
-        delegate: TeamRow { width: parent.width }
+        delegate: TeamRow { width: (list.width - (list.columns - 1) * list.spacing) / list.columns }
       }
     }
   }
@@ -35,6 +45,12 @@ SettingsPage {
       page: root
       picked: root.config.teams
       onClicked: abbrev => root.changed(Settings.toggleTeam(root.config, abbrev))
+      whole: true
+      onWholeClicked: abbrevs => root.changed(Settings.toggleTeams(root.config, abbrevs))
+    }
+    corner: TextButton {
+      text: root.strings.t("teams.everybody")
+      onClicked: root.changed(Settings.toggleTeams(root.config, Teams.TEAMS.map(team => team.abbrev)))
     }
   }
 
@@ -65,9 +81,10 @@ SettingsPage {
     clip: true
     Behavior on height { EaseOut { ms: 180 } }
 
-    Row {
+    Flow {
       id: logos
       y: Style.space(6)
+      width: parent.width
       spacing: Style.space(6)
       Repeater {
         model: wardrobe.visible ? Throwbacks.choices(wardrobe.abbrev) : []
@@ -109,7 +126,7 @@ SettingsPage {
     readonly property bool favorite: root.config.favorites.includes(abbrev)
     readonly property var kit: root.feed.kit(abbrev)
     readonly property color ink: Teams.textOn(kit.primary)
-    height: Style.space(44)
+    height: Style.space(root.many ? 36 : 44)
     radius: Style.cornerRadius
     clip: true
     gradient: Gradient {
@@ -120,6 +137,7 @@ SettingsPage {
     }
 
     Logo {
+      visible: !root.many
       anchors.verticalCenter: parent.verticalCenter
       x: parent.width * 0.5
       height: parent.height * 2.4; width: height * 1.5
@@ -139,7 +157,7 @@ SettingsPage {
     Rectangle {
       id: badge
       anchors.left: place.right
-      width: Style.space(62); height: parent.height
+      width: Style.space(root.many ? 48 : 62); height: parent.height
       color: Qt.rgba(0, 0, 0, wardrobeButton.containsMouse ? 0.45 : 0.22)
       Logo { anchors { fill: parent; margins: Style.space(3) } source: row.kit.logo }
       ClickArea {
@@ -152,7 +170,7 @@ SettingsPage {
       anchors.right: buttons.left
       anchors.verticalCenter: parent.verticalCenter
       elide: Text.ElideRight
-      text: Teams.find(row.abbrev).name
+      text: root.many ? row.abbrev : Teams.find(row.abbrev).name
       color: row.ink
       font { pixelSize: Style.font.title; bold: true }
     }
@@ -163,9 +181,9 @@ SettingsPage {
       RowButton {
         visible: row.index > 0
         foreground: row.ink
-        iconText: "\u{F005D}"                               // arrow up
-        tooltipText: root.strings.t("teams.up")
-        onClicked: root.changed(Settings.moveUp(root.config, row.abbrev))
+        iconText: root.many ? "\u{F013F}" : "\u{F005D}"     // one arrow up, or all the way
+        tooltipText: root.strings.t(root.many ? "teams.top" : "teams.up")
+        onClicked: root.changed((root.many ? Settings.moveToTop : Settings.moveUp)(root.config, row.abbrev))
       }
       RowButton {
         foreground: row.ink
@@ -185,6 +203,6 @@ SettingsPage {
 
   component RowButton: PanelActionButton {
     fontSize: Style.font.iconLarge
-    size: Style.space(32)
+    size: Style.space(root.many ? 26 : 32)
   }
 }

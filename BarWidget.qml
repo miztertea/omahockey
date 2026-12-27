@@ -21,6 +21,7 @@ BarWidget {
   readonly property var feed: service?.feed ?? null
   readonly property var director: service?.director ?? null
   readonly property var teams: feed?.config.teams ?? []
+  readonly property bool following: feed?.following ?? false
   readonly property bool acceptsUnderFullscreen: true
 
   // Both can be set by `omarchy agent look plugin --set`, for a look.
@@ -156,7 +157,7 @@ BarWidget {
 
   function describe(settings) {
     if (!director) return ""
-    if (!teams.length && !director.demoing) return catalog.t("pickTeams")
+    if (!following && !director.demoing) return catalog.t("pickTeams")
     const config = Object.assign({}, settings, { teams })
     if (tonight) {
       const shown = Object.assign({}, tonight, { seconds: Schedule.secondsLeft(tonight, now) })
@@ -166,7 +167,7 @@ BarWidget {
   }
 
   readonly property string logoTeam: {
-    if (!teams.length) return ""
+    if (!following) return ""
     const soon = !!next && director.board.some(g => g.id === next.id)
     // With no words beside it there's nobody to mix up.
     const config = vertical ? Object.assign({}, feed.config, { barNextTeams: "both" }) : feed.config
@@ -175,8 +176,8 @@ BarWidget {
 
   // With neither there would be nothing to click.
   readonly property string icon: {
-    const picked = teams.length ? feed.config.barIcon : "puck"
-    return picked === "none" && !shownLine ? "puck" : picked
+    const picked = following ? feed.config.barIcon : "puck"
+    return picked === "none" && !shownLine || picked === "logo" && !logoTeam ? "puck" : picked
   }
 
   Row {
@@ -208,11 +209,11 @@ BarWidget {
     // What was left out is in the tooltip.
     tooltipText: (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
       + (root.director?.radio ? catalog.t("radio.team").arg(root.director.game[root.director.radio].abbrev) + "\n" : "")
-      + catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
+      + catalog.t(root.following ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
     onPressed: mouseButton => {
       if (root.popupOpen) root.close()
-      else if (mouseButton === Qt.RightButton || !root.teams.length) root.open()
+      else if (mouseButton === Qt.RightButton || !root.following) root.open()
       else if (root.director.toggle() === "nothing to show") root.open()
     }
   }

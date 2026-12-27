@@ -23,8 +23,8 @@ import "../lib/Settings.js" as Settings
 // when several are, one request for the scores covers the rest. More about a
 // game, a player or a team only while somebody has it open, and who's close to
 // a milestone every 3 hours: see Almanac.qml.
-// Nothing is fetched until a team is picked, or in the background with
-// autoRefresh off.
+// Nothing is fetched until a team or a game is picked or somebody looks at the
+// schedule, or in the background with autoRefresh off.
 //
 // The league, its logos and its pictures are kept in cacheDir, so there's
 // something to show at login before the network is up.
@@ -43,6 +43,8 @@ Item {
   property int beat: 10000
 
   readonly property var config: Settings.read(settings)
+  readonly property bool following: config.teams.length > 0 || Object.keys(config.games).length > 0
+  readonly property bool needed: following || browsing
 
   property var schedule: []
   property var readings: ({})   // by game id, the latest from either live feed
@@ -65,11 +67,11 @@ Item {
 
   readonly property var records: Standings.records(standings)
   readonly property var games: Schedule.withReadings(schedule, Object.assign({}, others, readings))
-  readonly property var activeGames: Schedule.active(games, config.teams, now)
-  readonly property var nextGames: Schedule.upcoming(games, config.teams, now)
-  readonly property var results: Schedule.results(games, config.teams)
-  readonly property var leagueGames: Schedule.around(games, config.teams, now)
-  readonly property var finals: Schedule.finals(games, config.teams, now)
+  readonly property var activeGames: Schedule.active(games, config, now)
+  readonly property var nextGames: Schedule.upcoming(games, config, now)
+  readonly property var results: Schedule.results(games, config)
+  readonly property var leagueGames: Schedule.around(games, config, now)
+  readonly property var finals: Schedule.finals(games, config, now)
   // The game for the scorebug: the one picked, while it's on, or the top one.
   readonly property var current: games.find(g => g.id === guest && Schedule.isOn(g, now))
     ?? activeGames.find(g => g.id === pinned) ?? activeGames[0] ?? null
@@ -90,10 +92,13 @@ Item {
 
   // Whether it's on. If not it can still be looked at.
   function select(id) {
-    guest = leagueGames.some(g => g.id === id) ? id : ""
+    const game = find(id)
+    guest = game && !Schedule.isFollowed(game, config) ? id : ""
     if (activeGames.some(g => g.id === id)) pinned = id
     return currentId === id
   }
+  // Any that's known, also from the calendar's far end.
+  function find(id) { return games.find(g => g.id === id) ?? further.find(g => g.id === id) ?? null }
   // What was read of a guest gets old once it's gone.
   onGuestChanged: dropOldReadings()
 
@@ -118,7 +123,7 @@ Item {
   }
 
   function refresh() {
-    if (!config.teams.length) return
+    if (!needed) return
     now = Date.now()
     fetchSchedule()
     fetchStandings()
@@ -168,13 +173,14 @@ Item {
   Timer {
     interval: root.current ? root.beat : root.minute
     repeat: true
-    running: root.ready && root.config.teams.length > 0
+    running: root.ready && root.needed
     onTriggered: root.pulse()
   }
 
   function pulse() {
     now = Date.now()
-    if (!config.autoRefresh || !config.teams.length) return
+    if (browsing) goFurther()
+    if (!config.autoRefresh || !needed) return
     if (now >= scheduleDue) fetchSchedule()
     if (now >= standingsDue) fetchStandings()
     if (now >= logosDue) fetchLogos()
@@ -185,8 +191,9 @@ Item {
 
   readonly property string logosKey: logoNames.join()
   onLogosKeyChanged: { logosDue = 0; if (ready) Qt.callLater(pulse) }
-  readonly property string teamsKey: config.teams.join()
-  onTeamsKeyChanged: if (ready) Qt.callLater(pulse)
+  readonly property string followKey: config.teams.concat(Object.keys(config.games)).join()
+  onFollowKeyChanged: if (ready) Qt.callLater(pulse)
+  onNeededChanged: if (ready) Qt.callLater(pulse)
   // A newly shown game doesn't wait for the next beat.
   onCurrentIdChanged: if (ready && currentId && config.autoRefresh) Qt.callLater(fetchGame)
 
@@ -234,15 +241,74 @@ Item {
         return
       }
       if (!root.pages.length) root.weekBefore = week.previous
+      if (!root.weeksBack) root.weekAfter = week.next
       root.pages = root.pages.concat([week.games])
       let next = !root.weeksBack && root.pages.length < 3 ? week.next : ""
       if (!next && root.weeksBack < 2) next = root.weeksBack++ ? week.previous : root.weekBefore
       if (next) { get(root.api + "schedule/" + next); return }
       root.failures = 0
-      root.schedule = Schedule.join(root.pages)
+      root.settle(Schedule.join(root.pages))
       root.scheduleDue = root.now + 30 * root.minute
       root.dropOldReadings()
       root.save()
+    }
+  }
+
+  // The new schedule, and the games followed for themselves that it doesn't
+  // reach. One that should have been in it has moved: the league knows where to.
+  function settle(latest) {
+    const missing = Object.keys(config.games).filter(id => config.games[id] && !latest.some(g => g.id === id))
+    const ahead = missing.map(find).filter(game => game && weekAfter && game.day >= weekAfter)
+    schedule = Schedule.join([latest, ahead])
+    if (!further.length) horizon = weekAfter
+    goFurther()
+    lostFetch.ids = missing.filter(id => !ahead.some(game => game.id === id))
+    lostFetch.next()
+  }
+  // Somebody follows it now: it's to stay known.
+  function keep(game) {
+    if (schedule.some(g => g.id === game.id)) return
+    schedule = Schedule.join([schedule, [game]])
+    save()
+  }
+  Ask {
+    id: lostFetch
+    property var ids: []
+    function next() { if (!running && ids.length) get(root.api + "gamecenter/" + ids.shift() + "/landing") }
+    onDone: output => {
+      const game = Schedule.parseGame(output)
+      if (game) root.keep(game)
+      next()
+    }
+  }
+
+  // ---- The calendar --------------------------------------------------------
+
+  // Weeks beyond the schedule, only as far as somebody looks, and for that
+  // evening. They don't go into the cache.
+  property var further: []
+  property real furtherAt: 0
+  property string weekAfter: ""         // where the schedule ends
+  property string horizon: ""           // and all that's known, or "" for the end of the season
+  property string reaching: ""
+
+  function reach(day) {
+    if (further.length && Date.now() - furtherAt > 6 * hour) { further = []; horizon = weekAfter }
+    reaching = day
+    goFurther()
+  }
+  function goFurther() {
+    if (horizon && horizon <= reaching && !furtherFetch.running) furtherFetch.get(api + "schedule/" + horizon)
+  }
+  Ask {
+    id: furtherFetch
+    onDone: output => {
+      const week = Schedule.parseWeek(output)
+      if (!week) return                 // again on the next beat
+      if (!root.further.length) root.furtherAt = Date.now()
+      root.further = root.further.concat(week.games)
+      root.horizon = week.next > root.horizon ? week.next : ""
+      root.goFurther()
     }
   }
 
@@ -358,7 +424,7 @@ Item {
   function take(list, feed, age) {
     const latest = Object.assign({}, readings)
     const starts = [], overtimes = [], ends = [], goals = [], feats = []
-    list.filter(g => isWanted(g.id, g.away.abbrev, g.home.abbrev)).forEach(game => {
+    list.filter(isWanted).forEach(game => {
       const previous = latest[game.id]
       Object.assign(game, { feed, taken: Date.now() - age * 1000 })
       if (Game.isStale(previous, game)) return
@@ -387,13 +453,11 @@ Item {
     if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)
   }
 
-  function isWanted(id, away, home) {
-    return id === guest || config.teams.includes(away) || config.teams.includes(home)
-  }
+  function isWanted(game) { return game.id === guest || Schedule.isFollowed(game, config) }
 
   function dropOldReadings() {
     const kept = {}
-    schedule.filter(({ id, away, home }) => readings[id] && isWanted(id, away, home))
+    schedule.filter(game => readings[game.id] && isWanted(game))
       .forEach(({ id }) => { kept[id] = readings[id] })
     readings = kept
   }
