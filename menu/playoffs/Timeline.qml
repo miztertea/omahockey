@@ -65,6 +65,10 @@ Item {
     preferredHighlightBegin: (width - timeline.px(58)) / 2; preferredHighlightEnd: preferredHighlightBegin
     highlightRangeMode: ListView.ApplyRange
     highlightMoveDuration: Style.duration(260); highlightMoveVelocity: -1
+    // The menu gets wider for this page, after the list has found its place.
+    onWidthChanged: Qt.callLater(settle)
+    onCountChanged: Qt.callLater(settle)
+    function settle() { positionViewAtIndex(currentIndex, ListView.Center) }
     WheelHandler {
       acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
       onWheel: event => {
