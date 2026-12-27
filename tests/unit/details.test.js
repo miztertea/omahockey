@@ -23,7 +23,7 @@ test("the stars, with pictures only from the league", () => {
   const star = headshot => ({ name: { default: "S. Aho" }, teamAbbrev: "CAR", position: "C", goals: 1, headshot })
   const { stars } = parse({ summary: { threeStars: [star(MUGS), star("https://example.invalid/t.png"), {}] } })
   assert.deepEqual(stars.map(({ who, photo, goals, assists }) => [who, photo, goals, assists]),
-    [["S. Aho", MUGS, 1, 0], ["S. Aho", "", 1, 0]])
+    [["Aho", MUGS, 1, 0], ["Aho", "", 1, 0]])
 })
 
 test("the numbers, in our order, without the odd ones", () => {
@@ -54,7 +54,7 @@ test("the preview: the busiest goalie first, form the oldest first, and ranks", 
     teamSeasonStats: { awayTeam: team, homeTeam: { ...team, goalsForPerGamePlayed: 1, goalsForPerGamePlayedRank: 9 } }
   })
   assert.deepEqual([goalies.home.map(g => g.who), goalies.away], [["Kochetkov", "Bussi"], []])
-  assert.deepEqual(hot.map(({ key, away, home }) => [key, away.who, home.who]), [["points", "N. Kucherov", "S. Aho"]])
+  assert.deepEqual(hot.map(({ key, away, home }) => [key, away.who, home.who]), [["points", "Kucherov", "Aho"]])
   assert.deepEqual(form.home, ["O", "W", "L"])
   assert.deepEqual(season, [{ key: "goalsForPerGamePlayed", away: 3, home: 1, part: 0.75, ranks: [1, 9] }])
 })

@@ -64,6 +64,7 @@ Item {
   readonly property var games: Schedule.withReadings(schedule, readings)
   readonly property var activeGames: Schedule.active(games, config.teams, now)
   readonly property var nextGames: Schedule.upcoming(games, config.teams, now)
+  readonly property var finals: Schedule.finals(games, config.teams, now)
   // The game for the scorebug: the one picked, while it's on, or the top one.
   readonly property var current: activeGames.find(g => g.id === pinned) || activeGames[0] || null
   readonly property string currentId: current?.id ?? ""
@@ -85,6 +86,17 @@ Item {
     if (!activeGames.some(g => g.id === id)) return false
     pinned = id
     return true
+  }
+
+  // All about a game that's over, once: it's asked for after a restart, or when
+  // only its score was followed.
+  function look(id) { lookFetch.get(api + "gamecenter/" + id + "/play-by-play") }
+  Ask {
+    id: lookFetch
+    onDone: output => {
+      const reading = Game.parsePlayByPlay(output)
+      if (reading) root.take([reading], "game", 0)
+    }
   }
 
   // What a team wears, in its own era or everybody's: { logo, primary, accent }.
@@ -447,6 +459,7 @@ Item {
   FileView {
     id: cacheFile
     path: root.cacheDir + "/league.json"
+    onSaved: disk.tidy()
     blockLoading: true
     printErrors: false
   }

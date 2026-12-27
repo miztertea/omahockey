@@ -39,20 +39,21 @@ Item {
     color: "#9A9A9A"
   }
 
-  // A color that would be lost on the panel gives way to the team's other one.
+  // A team's colors that aren't lost on the panel, the best first.
   function shown({ primary, accent }) {
-    return !Teams.isDark(primary) ? primary : !Teams.isDark(accent) ? accent : Qt.lighter(primary, 2)
+    return [primary, accent, Qt.lighter(primary, 2)].filter(color => !Teams.isDark(color)).concat("#D8DEE6")
   }
-  // Teams in the same color still have a gap between them.
+  readonly property color homeColor: shown(bug.home)[0]
+  readonly property color awayColor: Teams.apart(shown(bug.away), homeColor)
   component Bar: Rectangle {
     y: row.bug.px(29); height: row.bug.px(4); radius: height / 2
     visible: row.compared && row.part >= 0
   }
   Bar { visible: row.compared && row.part < 0; width: row.width; color: Qt.rgba(1, 1, 1, 0.15) }
-  Bar { width: Math.max(0, row.width * row.part - row.bug.px(2)); color: row.shown(row.bug.away) }
+  Bar { width: Math.max(0, row.width * row.part - row.bug.px(2)); color: row.awayColor }
   Bar {
     anchors.right: parent.right
     width: Math.max(0, row.width * (1 - row.part) - row.bug.px(2))
-    color: row.shown(row.bug.home)
+    color: row.homeColor
   }
 }

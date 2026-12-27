@@ -63,6 +63,9 @@ function clips(periods) {
   return found
 }
 
+// "S. Gostisbehere", without the initial, like everywhere else.
+function lastName(raw) { return Clean.name(raw).replace(/^(\S\.)+ /, "") }
+
 // The two who have played the most, busiest first.
 function goalies(raw) {
   return Clean.list(raw, 4)
@@ -79,7 +82,7 @@ function goalies(raw) {
 function hot(raw) {
   const leaders = Clean.list(raw, 10)
   const player = p => ({
-    player: Clean.id(p?.playerId), who: Clean.name(p?.name), photo: Clean.photo(p?.headshot),
+    player: Clean.id(p?.playerId), who: lastName(p?.name), photo: Clean.photo(p?.headshot),
     value: Clean.integer(p?.value, 99)
   })
   return HOT.map(key => {
@@ -106,7 +109,7 @@ function season(away, home) {
 
 function star(raw) {
   return {
-    player: Clean.id(raw?.playerId), who: Clean.name(raw?.name), team: Clean.abbrev(raw?.teamAbbrev),
+    player: Clean.id(raw?.playerId), who: lastName(raw?.name), team: Clean.abbrev(raw?.teamAbbrev),
     photo: Clean.photo(raw?.headshot),
     goalie: raw?.position === "G", saved: share(raw?.savePctg),
     goals: Clean.integer(raw?.goals, 20), assists: Clean.integer(raw?.assists, 20)

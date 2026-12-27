@@ -60,18 +60,31 @@ Column {
       Heading { visible: row.newDay; text: row.day }
       Item {
         width: parent.width; height: Style.space(28)
+        Rectangle {
+          anchors { fill: parent; leftMargin: -Style.space(6); rightMargin: -Style.space(6) }
+          radius: Style.cornerRadius
+          color: Commons.Color.popups.text
+          opacity: ahead.containsMouse ? 0.08 : 0
+        }
+        MouseArea {
+          id: ahead
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: root.picked(row.modelData.id)
+        }
         Row {
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(8)
           Team { abbrev: row.modelData.away }
-          Label { anchors.verticalCenter: parent.verticalCenter; text: "@"; opacity: 0.6 }
+          Label { anchors.verticalCenter: parent.verticalCenter; text: "@"; muted: true }
           Team { abbrev: row.modelData.home }
         }
         Label {
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           text: Format.startTime(row.modelData, root.strings, root.locale)
-          opacity: 0.75
+          muted: true
         }
       }
     }
@@ -82,7 +95,7 @@ Column {
     width: parent.width
     wrapMode: Text.WordWrap
     text: root.strings.t(root.teams.length ? "schedule.none" : "schedule.noTeams")
-    opacity: 0.75
+    muted: true
   }
 
   component Team: Row {

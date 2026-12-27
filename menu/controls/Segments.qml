@@ -70,7 +70,7 @@ Item {
           id: label
           anchors.centerIn: parent
           text: cell.option.label
-          opacity: cell.option.value === segments.value ? 1 : mouse.containsMouse ? 0.85 : 0.55
+          muted: cell.option.value !== segments.value && !mouse.containsMouse
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
         }
         MouseArea {

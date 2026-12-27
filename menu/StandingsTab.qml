@@ -75,7 +75,7 @@ Column {
       width: Style.space(20)
       horizontalAlignment: Text.AlignHCenter
       text: Commons.I18n.formatNumber(row.modelData.rank)
-      opacity: 0.6
+      muted: true
     }
     TeamBadge {
       id: badge
@@ -113,7 +113,7 @@ Column {
         text: line.valueOf(modelData[0])
         font.pixelSize: line.dim ? Style.font.caption : Style.font.body
         font.bold: points && !line.dim
-        opacity: line.dim ? 0.6 : points ? 1 : 0.8
+        muted: line.dim || !points
       }
     }
   }

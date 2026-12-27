@@ -21,7 +21,7 @@ Rectangle {
   x: dockX; y: dockY
   height: bodyH + 2 * pad
   radius: bug.px(8)
-  color: Qt.rgba(0.078, 0.078, 0.078, 0.97)
+  color: bug.dark
   Behavior on opacity { NumberAnimation { duration: Style.duration(panel.shown ? 180 : 120) } }
 
   // Never through to what's under it.

@@ -66,7 +66,7 @@ Column {
         text: root.strings.t("round." + (4 - Math.abs(index - 3)))
         size: 11
         font.bold: true
-        opacity: 0.75
+        opacity: 0.85
       }
     }
 
@@ -195,7 +195,7 @@ Column {
         visible: text !== ""
         text: side.team.seed
         size: 10
-        opacity: 0.7
+        opacity: 0.85
       }
     }
     Lettering {

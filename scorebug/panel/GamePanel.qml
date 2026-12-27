@@ -23,7 +23,8 @@ DropPanel {
   signal moveEnded()
 
   readonly property var details: bug.details
-  readonly property var pages: bug.nextMode || bug.pregame ? ["preview", "lineups", "teams", "videos"]
+  readonly property var pages: bug.nextMode || bug.pregame
+    ? ["preview"].concat(bug.almanac?.preview?.lineups ? ["lineups"] : [], ["teams", "videos"])
     : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats", "teams", "videos"])
   property string picked: ""
   readonly property string page: pages.includes(picked) ? picked : pages[0]
@@ -50,7 +51,7 @@ DropPanel {
 
   onVisibleChanged: if (!visible) { trail = []; picked = side = ""; period = 0 }
   // It was about another game.
-  readonly property string gameId: bug.nextMode ? "" : bug.shownId
+  readonly property string gameId: (bug.nextMode ? bug.nextGame.id : bug.shownId) ?? ""
   onGameIdChanged: { trail = []; period = 0 }
 
   property real back: shown || !sliding ? 0 : 1
@@ -78,6 +79,7 @@ DropPanel {
     Item {
       id: header
       width: parent.width; height: panel.bug.px(30)
+      z: 1                              // for what the buttons say
       Tabs {
         visible: !panel.opened
         bug: panel.bug
@@ -96,15 +98,17 @@ DropPanel {
         HeaderButton {
           visible: panel.bug.live && !!(panel.bug.game.radio?.away || panel.bug.game.radio?.home) || panel.radio !== ""
           icon: "\u{F02CB}"
+          name: panel.radio ? "radioOff" : "radio"
           color: panel.radio ? panel.bug.gold : idle
           onClicked: panel.radioToggled("")
         }
         HeaderButton {
           icon: panel.pinned ? "\u{F0403}" : "\u{F0931}"
+          name: panel.pinned ? "unpin" : "pin"
           color: panel.pinned ? panel.bug.gold : idle
           onClicked: panel.pinToggled()
         }
-        HeaderButton { icon: "\u{F0156}"; onClicked: panel.closed() }
+        HeaderButton { icon: "\u{F0156}"; name: "close"; onClicked: panel.closed() }
       }
     }
     Row {
@@ -171,6 +175,7 @@ DropPanel {
   component HeaderButton: BugText {
     id: button
     property alias icon: button.text
+    property string name: ""            // what it does
     readonly property color idle: mouse.containsMouse ? "#FFFFFF" : "#9A9A9A"
     signal clicked()
     bug: panel.bug
@@ -184,6 +189,21 @@ DropPanel {
       hoverEnabled: true
       cursorShape: Qt.PointingHandCursor
       onClicked: button.clicked()
+    }
+    Rectangle {
+      visible: mouse.containsMouse
+      anchors { top: parent.bottom; right: parent.right }
+      width: hint.implicitWidth + panel.bug.px(16); height: panel.bug.px(26)
+      radius: panel.bug.px(4)
+      color: "#3A3A3A"
+      BugText {
+        id: hint
+        bug: panel.bug
+        anchors.centerIn: parent
+        text: panel.bug.strings.t("button." + button.name)
+        size: 18
+        color: "#FFFFFF"
+      }
     }
   }
 

@@ -30,7 +30,11 @@ function withNumbers(players, stats) {
   })
   const none = { games: 0, goals: 0, assists: 0, wins: 0, saved: -1 }
   const worth = p => p.position === "G" ? p.games - 1000 : p.goals * 1.001 + p.assists
-  return players.map(p => Object.assign({}, p, lines[p.player] ?? none)).sort((a, b) => worth(b) - worth(a))
+  // Brothers, and others with the same last name.
+  const named = ({ first, who }) =>
+    players.filter(p => p.who === who).length > 1 && first ? `${first[0]}. ${who}` : who
+  return players.map(p => Object.assign({}, p, { who: named(p) }, lines[p.player] ?? none))
+    .sort((a, b) => worth(b) - worth(a))
 }
 
 // { key, imperial, metric, value, rank, who }: as in Players.js, with the place

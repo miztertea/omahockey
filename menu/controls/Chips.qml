@@ -26,9 +26,9 @@ Flow {
         spacing: Style.space(6)
         Label {
           text: chip.on ? "\u{F012C}" : "\u{F0415}"       // check, plus
-          opacity: chip.on ? 1 : 0.55
+          muted: !chip.on
         }
-        Label { text: chips.page.strings.t("option." + chip.modelData); opacity: chip.on ? 1 : 0.55 }
+        Label { text: chips.page.strings.t("option." + chip.modelData); muted: !chip.on }
       }
     }
   }

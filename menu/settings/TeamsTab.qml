@@ -42,6 +42,14 @@ SettingsPage {
     }
   }
 
+  Divider {}
+
+  Section {
+    title: root.strings.t("teams.logos")
+    about: root.strings.t("teams.logosAbout")
+    Choice { page: root; key: "logos"; values: Throwbacks.ERAS }
+  }
+
   // The team whose other logos are out.
   property string dressing: ""
 
@@ -95,7 +103,7 @@ SettingsPage {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.strings.t("logos." + choice.modelData)
             font.pixelSize: Style.font.caption
-            opacity: 0.7
+            muted: true
           }
         }
       }
@@ -114,7 +122,7 @@ SettingsPage {
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(20)
       text: Commons.I18n.formatNumber(row.index + 1)
-      opacity: 0.6
+      muted: true
     }
     TeamBadge {
       id: badge
@@ -146,16 +154,19 @@ SettingsPage {
       anchors.verticalCenter: parent.verticalCenter
       RowButton {
         iconText: "\u{F005D}"                               // arrow up
+        tooltipText: root.strings.t("teams.up")
         enabled: row.index > 0
         onClicked: root.changed(Settings.moveUp(root.config, row.abbrev))
       }
       RowButton {
         iconText: row.favorite ? "\u{F009A}" : "\u{F0A91}"  // bell, and one crossed out
+        tooltipText: root.strings.t(row.favorite ? "teams.bellOn" : "teams.bellOff")
         foreground: row.favorite ? Commons.Color.accent : Commons.Color.popups.text
         onClicked: root.changed(Settings.toggleFavorite(root.config, row.abbrev))
       }
       RowButton {
         iconText: "\u{F0156}"                               // close
+        tooltipText: root.strings.t("teams.drop")
         onClicked: root.changed(Settings.toggleTeam(root.config, row.abbrev))
       }
     }
@@ -169,7 +180,7 @@ SettingsPage {
     Label {
       text: root.strings.t("division." + division.modelData)
       font.pixelSize: Style.font.caption
-      opacity: 0.7
+      muted: true
     }
     Row {
       id: badges

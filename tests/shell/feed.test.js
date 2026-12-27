@@ -43,7 +43,7 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     assert.deepEqual(current.filter(Boolean), [IDS.car, IDS.bos], "the top team, then the next one on")
     assert.deepEqual(goal.sort(), [[IDS.car, "home"], [IDS.bos, "away"]], "each goal once")
     assert.deepEqual(finished, [IDS.car])
-    assert.deepEqual([end.active, end.next, end.over], [[IDS.bos], [IDS.next], [IDS.car]])
+    assert.deepEqual([end.active, end.next, end.over], [[IDS.bos], [IDS.next], [IDS.over, IDS.car]])
     assert.deepEqual([end.records, end.playoffs], [{ CAR: "22-4-3" }, playoffs])
     assert.match(end.logo, /^file:.*cache%20dir/)
     assert.match(end.badLogo, /^http/, "a page that isn't a logo is not kept")

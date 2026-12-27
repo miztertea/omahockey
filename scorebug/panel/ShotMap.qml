@@ -1,4 +1,5 @@
 import QtQuick
+import "../../data/Teams.js" as Teams
 import "../../lib"
 import "../../lib/Format.js" as Format
 import "../parts"
@@ -33,6 +34,8 @@ Column {
   readonly property int turn: only && marks.find(mark => mark.period === only)?.turned ? -1 : 1
   readonly property var onLeft: turn > 0 ? bug.away : bug.home
   readonly property var onRight: turn > 0 ? bug.home : bug.away
+  readonly property color awayColor: Teams.apart([bug.away.primary, bug.away.accent, "#2B2B2B"], bug.home.primary)
+  function colorOf(team) { return team.isHome ? team.primary : awayColor }
 
   Rink {
     id: rink
@@ -40,8 +43,8 @@ Column {
     readonly property real tall: 85 + 2 * boards
     anchors.horizontalCenter: parent.horizontalCenter
     foot: Math.min(page.width / wide, (page.room - filters.height - page.spacing) / tall)
-    leftColor: page.onLeft.primary
-    rightColor: page.onRight.primary
+    leftColor: page.colorOf(page.onLeft)
+    rightColor: page.colorOf(page.onRight)
 
     component Crest: Logo {
       property real at: 0
@@ -61,7 +64,7 @@ Column {
         required property var modelData
         bug: page.bug
         kind: modelData.kind
-        team: page.bug[modelData.side].primary
+        team: page.colorOf(page.bug[modelData.side])
         number: modelData.number
         label: [modelData.who, page.periodName(modelData.period) + " " + modelData.time.replace(/^0/, "")]
           .filter(Boolean).join(" · ")

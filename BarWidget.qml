@@ -94,7 +94,8 @@ BarWidget {
     function onMenuRequested(screen, tab) {
       const here = root.QsWindow.window?.screen?.name
       if (here && screen && here !== screen) return
-      if (root.popupOpen) root.close()
+      // Again for the same page closes it.
+      if (root.popupOpen && [menu.item.page, ""].includes(tab)) root.close()
       else root.open(tab)
     }
   }
@@ -140,8 +141,8 @@ BarWidget {
     // Last night's score gives way to a game later today.
     const game = on.find(g => g.id === id) || board.find(g => Schedule.isRecent(g, feed.now))
     if (game) return BarLine.join(BarLine.live(game, config, on.includes(game) ? on.length - 1 : 0, catalog))
-    if (!director.nextGame) return ""
-    return BarLine.join(BarLine.next(director.nextGame, config, feed.now, catalog, Commons.I18n.formatLocale))
+    if (!feed.nextGames[0]) return ""
+    return BarLine.join(BarLine.next(feed.nextGames[0], config, feed.now, catalog, Commons.I18n.formatLocale))
   }
 
   // With neither there would be nothing to click.
@@ -174,7 +175,8 @@ BarWidget {
       + catalog.t(root.teams.length ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
     onPressed: mouseButton => {
-      if (root.popupOpen) root.close()
+      // Again for the same page closes it.
+      if (root.popupOpen && [menu.item.page, ""].includes(tab)) root.close()
       else if (mouseButton === Qt.RightButton || !root.teams.length) root.open()
       else if (root.director.toggle() === "nothing to show") root.open()
     }

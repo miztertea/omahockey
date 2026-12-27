@@ -97,7 +97,7 @@ Item {
     function state(): string {
       return JSON.stringify({
         shown: conductor.shown, teams: league.config.teams, favorites: league.config.favorites,
-        game: conductor.game, board: conductor.board, next: conductor.nextGame
+        game: conductor.game, board: conductor.board, next: league.nextGames[0] ?? null
       })
     }
   }

@@ -51,7 +51,7 @@ Item {
       color: Teams.textOn(banner.fill)
       size: Math.min(banner.goal ? 46 : 40, banner.height / banner.bug.unit * (banner.lines > 1 ? 0.37 : 0.9))
       scale: fitted * banner.timing.pulse
-      maxWidth: parent.width - banner.bug.px(banner.brief ? 14 : 26)
+      maxWidth: parent.width - banner.bug.px(banner.brief ? 14 : 36)
     }
   }
 }

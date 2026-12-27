@@ -25,8 +25,6 @@ Item {
 
   readonly property bool live: Game.isLive(entry.state)
   readonly property bool ended: Game.isFinal(entry.state)
-  // Only a game that's on can go up on the scorebug.
-  readonly property bool pickable: live || entry.state === "PRE"
 
   readonly property var popup: Commons.Color.popups
   readonly property color textColor: themed ? popup.text : "#FFFFFF"
@@ -62,7 +60,6 @@ Item {
     anchors.fill: parent
     radius: mini.themed ? Math.min(Style.cornerRadius, mini.height / 2) : mini.px(5)
     color: mouse.containsMouse ? mini.hoverFill : mini.fill
-    opacity: mini.ended ? 0.75 : 1
 
     Side { anchors.left: parent.left; team: mini.entry.away; other: mini.entry.home }
     Lettering {
@@ -84,9 +81,8 @@ Item {
   MouseArea {
     id: mouse
     anchors.fill: parent
-    enabled: mini.pickable
     hoverEnabled: true
-    cursorShape: mini.pickable ? Qt.PointingHandCursor : Qt.ArrowCursor
+    cursorShape: Qt.PointingHandCursor
     onClicked: mini.clicked()
   }
 

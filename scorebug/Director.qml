@@ -28,7 +28,9 @@ Item {
   readonly property alias clock: gameClock
   readonly property var board: demoing ? demoBoard
     : Schedule.board(feed.games, config.teams, feed.readings, feed.now)
-  readonly property var nextGame: feed.nextGames[0] || null
+  // The next one, or another that was picked to look ahead to.
+  property string ahead: ""
+  readonly property var nextGame: feed.nextGames.find(g => g.id === ahead) ?? feed.nextGames[0] ?? null
   readonly property bool trayAvailable: mode === "next" ? !!nextGame : !!game
   // Under the scorebug, the list goes first.
   readonly property bool listInTheWay: listOpen && !config.panelAt
@@ -97,7 +99,7 @@ Item {
     onTriggered: {
       if (root.demoing) root.game = null
       root.demoing = false
-      root.held = ""
+      root.held = root.ahead = ""
       root.sync()
     }
   }
@@ -111,8 +113,9 @@ Item {
       // A finished game gives way to the next one on, if it was being
       // watched; a pop-up just goes.
       const next = root.feed.currentId
-      if (root.held && next && next !== root.held && !root.poppedUp) {
-        root.held = ""
+      if ((root.held || root.ahead) && next && next !== root.held && !root.poppedUp) {
+        root.held = root.ahead = ""
+        root.mode = "game"
         root.passing = false
         root.sync()
       } else {
@@ -154,6 +157,8 @@ Item {
       show("game")
     } else if (game && Schedule.isRecent(game, Date.now())) {
       show("game", 20000)
+    } else if (feed.finals.some(g => Schedule.isRecent(g, Date.now()))) {
+      lookBack(feed.finals[0].id, false)
     } else if (nextGame) {
       show("next", 10000)
     } else {
@@ -163,8 +168,9 @@ Item {
   }
 
   function toggleTray() {
-    if (trayOpen) trayOpen = false
-    else if ((shown || toggle() === "shown") && trayAvailable) trayOpen = true
+    if (!trayOpen && !shown && toggle() !== "shown") return "no game"
+    if (awaited) showsAll = true       // it follows
+    else if (trayOpen || trayAvailable) trayOpen = !trayOpen
     else return "no game"
     if (listInTheWay) listOpen = false
     return trayOpen ? "tray open" : "tray closed"
@@ -179,17 +185,46 @@ Item {
     return listOpen ? "list open" : "list closed"
   }
 
-  // Puts one of the games on now up on the scorebug.
+  // Puts any of the games in the lists up on the scorebug. One that's over or
+  // still to come is there for what's in the panel.
   function select(id) {
-    if (demoing || !feed.select(id)) return false
-    delete dismissed[id]
+    if (demoing) return false
+    const on = feed.select(id), later = !on && feed.nextGames.some(g => g.id === id)
+    if (!on && !later && !feed.finals.some(g => g.id === id)) return false
     poppedUp = false
-    held = ""
+    held = awaited = ""
+    ahead = later ? id : ""
     listOpen = false
     listAlert = false
-    sync()
-    show("game")
+    if (on) {
+      delete dismissed[id]
+      sync()
+      show("game")
+    } else if (later) {
+      show("next", 10000)
+      trayOpen = true
+    } else {
+      lookBack(id, true)
+    }
     return true
+  }
+
+  // A game that's over, as soon as it's known what happened in it.
+  property string awaited: ""
+  property bool showsAll: false       // with the panel
+  function lookBack(id, all) {
+    awaited = id
+    showsAll = all
+    if (feed.readings[id]?.feed === "game") lookedBack()
+    else feed.look(id)
+  }
+  function lookedBack() {
+    if (!awaited || feed.readings[awaited]?.feed !== "game") return
+    held = awaited
+    awaited = ""
+    sync()
+    show("game", 20000)
+    if (showsAll) trayOpen = true
   }
 
   // From a notification: this game, on or just over. Never puts it away.
@@ -232,7 +267,7 @@ Item {
 
   Connections {
     target: root.feed
-    function onUpdated() { root.sync(); root.showPuckDrops() }
+    function onUpdated() { root.lookedBack(); root.sync(); root.showPuckDrops() }
     // Later, so a game that just ended can be held first.
     function onCurrentIdChanged() { Qt.callLater(root.sync) }
     function onNowChanged() { root.noticeSoon() }

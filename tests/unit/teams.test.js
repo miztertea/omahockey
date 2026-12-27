@@ -28,3 +28,14 @@ test("text is readable on a team's color", () => {
   assert.ok(Teams.isDark("#111111"))
   assert.ok(!Teams.isDark("#CE1126"))
 })
+
+test("no two teams share a color where they have to be told apart", () => {
+  const { TEAMS, apart } = Teams, ice = ({ primary, accent }) => [primary, accent, "#2B2B2B"]
+  const navy = apart(ice(Teams.find("CBJ")), Teams.find("WSH").primary)
+  assert.equal(navy, "#CE1126", "both are navy")
+  for (const away of TEAMS) {
+    for (const home of TEAMS) {
+      if (away !== home) assert.notEqual(apart(ice(away), home.primary), home.primary, away.abbrev + home.abbrev)
+    }
+  }
+})

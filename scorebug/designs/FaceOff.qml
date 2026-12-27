@@ -62,7 +62,7 @@ Design {
         text: design.bug.shortPeriod
         color: alone ? "#FFFFFF" : "#C8C8C8"
         size: alone ? 38 : 21
-        maxWidth: design.px(68)
+        maxWidth: design.px(alone ? 68 : 56)
       }
       ClockText {
         bug: design.bug

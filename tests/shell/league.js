@@ -3,7 +3,8 @@ const http = require("node:http")
 
 const HOUR = 3600000, day = "2026-12-26", nextDay = "2027-01-02"
 const IDS = {
-  car: "2026020001", bos: "2026020002", dal: "2026020003", next: "2026020004", edm: "2026020005", van: "2026020006"
+  car: "2026020001", bos: "2026020002", dal: "2026020003", next: "2026020004", edm: "2026020005", van: "2026020006",
+  over: "2026020007"
 }
 const opened = Date.now()
 
@@ -18,7 +19,7 @@ function game(id, away, home, hours, gameState, awayScore, homeScore, secondsRem
 
 // On the nth look: CAR scores on the 3rd and wins on the 8th, BOS scores on the
 // 3rd, DAL's goes to overtime on the 3rd, and EDM's starts on the 3rd. VAN's is
-// ten minutes off.
+// ten minutes off, and OTT's has been over for a while.
 const car = n => game(IDS.car, "NYR", "CAR", -2, n >= 8 ? "FINAL" : "LIVE", 1, n >= 3 ? 3 : 2, 500 - n)
 const bos = n => game(IDS.bos, "BOS", "TOR", -2, "LIVE", n >= 3 ? 1 : 0, 0, 500 - n)
 const dal = n => ({
@@ -27,10 +28,11 @@ const dal = n => ({
 })
 const edm = n => game(IDS.edm, "CGY", "EDM", n >= 3 ? 0 : 0.01, n >= 3 ? "LIVE" : "PRE", 0, 0, 1200)
 const van = () => game(IDS.van, "SEA", "VAN", 1 / 6, "FUT")
+const over = () => game(IDS.over, "OTT", "NJD", -4, "FINAL", 2, 1, 0)
 
 const pages = {
   "schedule/now": () => ({
-    nextStartDate: nextDay, gameWeek: [{ date: day, games: [car(1), bos(1), dal(1), edm(1), van()] }]
+    nextStartDate: nextDay, gameWeek: [{ date: day, games: [car(1), bos(1), dal(1), edm(1), van(), over()] }]
   }),
   ["schedule/" + nextDay]: () => ({
     gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
@@ -42,6 +44,7 @@ const pages = {
     return { ...game, plays: [] }
   },
   [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
+  [`gamecenter/${IDS.over}/play-by-play`]: () => ({ ...over(), plays: [] }),
   [`gamecenter/${IDS.next}/landing`]: () => ({
     id: Number(IDS.next), gameState: "FUT", awayTeam: { id: 1, abbrev: "CAR" }, homeTeam: { id: 2, abbrev: "BOS" },
     tvBroadcasts: [{ network: "HHN" }]

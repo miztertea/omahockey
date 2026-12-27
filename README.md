@@ -109,7 +109,7 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 | Click its headphones | Your team's radio broadcast, during a game. It goes on with the panel closed |
 | Click a player or a team there | All about them |
 | Click a goal | Who scored it, who set it up, and the clip once the league has it up |
-| Click the button on its end | Your teams' other games |
+| Click the button on its end | Your teams' other games. Click any of them, there or in the schedule: a finished one opens with its recap, one to come with its preview |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 Everything else is in the menu. What there is to see is on the left, and the
@@ -174,7 +174,7 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `barScore`, `barClock`, `barMore` | `true` | During a game: the score, the clock, and how many others are on |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `logos` | `today` | Whose logos and colors: `today`, or from the `2000s`, `90s`, `80s` or `70s` |
-| `ownLogos` | none | Teams that go their own way, such as `{ "CAR": "80s" }`. In the menu, click a team's logo under Teams |
+| `ownLogos` | none | Teams that go their own way, such as `{ "CAR": "80s" }`. In the menu, it's all under Teams |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `edge` | `top` | `top` or `bottom` of the screen |

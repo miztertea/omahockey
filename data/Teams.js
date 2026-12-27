@@ -1,7 +1,8 @@
 .pragma library
 
-// The 32 teams, with the league's number for each and their colors on a broadcast: primary fills the team's part
-// of the scorebug, accent its shots and the flash of a goal.
+// The 32 teams, with the league's number for each and their colors on a
+// broadcast: primary fills the team's part of the scorebug, accent its shots and
+// the flash of a goal.
 
 const DIVISIONS = ["Atlantic", "Metropolitan", "Central", "Pacific"]
 
@@ -59,6 +60,16 @@ function nickname(abbrev) {
   if (abbrev === "CAR") return "Canes"
   const twoWords = /(Red Wings|Maple Leafs|Blue Jackets|Golden Knights)$/.exec(team.name)
   return twoWords ? twoWords[1] : team.name.split(" ").pop()
+}
+
+// The first of some colors that nobody would take for this other one, or the
+// last: half the league wears navy or red.
+function apart(colors, other) {
+  const channels = color => (/^#([0-9a-f]{6})$/i.exec(String(color))?.[1] ?? "000000").match(/../g)
+    .map(hex => parseInt(hex, 16) / 255)
+  const theirs = channels(other)
+  const distance = color => Math.hypot(...channels(color).map((n, i) => n - theirs[i]))
+  return colors.find(color => distance(color) > 0.33) ?? colors[colors.length - 1]
 }
 
 // Relative luminance, as WCAG has it: 0 for black, 1 for white.

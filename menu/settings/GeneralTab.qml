@@ -66,13 +66,13 @@ SettingsPage {
           anchors.left: amount.right; anchors.leftMargin: Style.space(8)
           anchors.baseline: amount.baseline
           text: root.strings.t("general.cacheOf").arg(root.strings.t("cacheLimit." + root.config.cacheLimit))
-          opacity: 0.7
+          muted: true
         }
         Label {
           anchors.right: parent.right
           anchors.baseline: amount.baseline
           text: root.strings.t("general.diskFree").arg(root.sized(root.used.free))
-          opacity: 0.7
+          muted: true
         }
       }
       Meter { width: parent.width }
@@ -135,7 +135,7 @@ SettingsPage {
     Label {
       text: root.strings.t("cacheKind." + kind.modelData.key)
       font.pixelSize: Style.font.caption
-      opacity: 0.7
+      muted: true
     }
     Label { text: root.sized(root.used[kind.modelData.key]); font.pixelSize: Style.font.caption }
   }

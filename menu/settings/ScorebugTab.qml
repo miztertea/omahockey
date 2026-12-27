@@ -3,7 +3,6 @@ import Quickshell
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
-import "../../data/Throwbacks.js" as Throwbacks
 import "../../lib/Demo.js" as Demo
 import "../../lib/Settings.js" as Settings
 import "../../scorebug"
@@ -33,12 +32,6 @@ SettingsPage {
         model: Object.keys(Settings.DESIGNS)
         delegate: DesignTile { width: (tiles.width - tiles.spacing) / 2 }
       }
-    }
-    Column {
-      width: parent.width
-      spacing: Style.space(4)
-      Choice { page: root; key: "logos"; values: Throwbacks.ERAS }
-      About { visible: root.config.logos !== "today"; text: root.strings.t("scorebug.logosAbout") }
     }
   }
 

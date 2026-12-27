@@ -5,6 +5,6 @@ import qs.Commons
 Label {
   width: parent.width
   wrapMode: Text.WordWrap
-  opacity: 0.7
+  muted: true
   font.pixelSize: Style.font.caption
 }

@@ -149,4 +149,41 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
     const { notice } = await evening("quiet", { settings: { ...settings, notifications: false } })
     assert.deepEqual(notice, [])
   })
+
+  test("any game in the lists can be opened, and then it's back to the one that's on", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { settings: { teams: ["CAR", "OTT"] }, cache: "any" })} }
+    Director { id: director; feed: league }
+    property var steps: [
+      () => director.select("${IDS.over}"), () => {}, () => director.select("${IDS.next}"),
+      () => director.select("${IDS.car}"), () => director.select("${IDS.bos}")
+    ]
+    Timer { interval: 700; repeat: true; running: true; onTriggered: {
+      if (!root.steps.length) return Qt.quit()
+      root.steps.shift()()
+      const { mode, nextGame, game, trayOpen } = director
+      root.say("up", [mode === "next" ? nextGame.id : game ? game.id : "", trayOpen])
+    } }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const [, ...then] = said
+    assert.deepEqual(then, [[IDS.over, true], [IDS.next, true], [IDS.car, true], [IDS.car, true]],
+      "the one that's over once it's in, and none that isn't ours")
+  })
+
+  test("asked for after a restart, tonight's finished game comes back", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { settings: { teams: ["OTT"] }, cache: "after" })} }
+    Director { id: director; feed: league }
+    Timer { interval: 1200; running: true; onTriggered: root.say("tray", director.toggleTray()) }
+    Timer { interval: 2200; running: true; onTriggered: {
+      root.say("up", [director.game ? director.game.id : "", director.shown, director.trayOpen])
+      Qt.quit()
+    } }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said.pop(), [IDS.over, true, true])
+  })
 })

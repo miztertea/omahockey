@@ -1,5 +1,4 @@
 import QtQuick
-import "../parts"
 
 // How a team is expected to line up, line by line.
 Column {
@@ -10,8 +9,7 @@ Column {
   signal picked(string side)
 
   readonly property var strings: bug.strings
-  readonly property var preview: bug.almanac?.preview
-  readonly property var team: preview?.lineups?.[side]
+  readonly property var team: bug.almanac?.preview?.lineups?.[side]
 
   function cards(players) {
     return players.map(({ player, first, who, number, photo }) => ({
@@ -54,13 +52,5 @@ Column {
       text: page.team?.[modelData] ?? ""
       lines: 4
     }
-  }
-  BugText {
-    bug: page.bug
-    visible: !page.team
-    text: page.strings.t(page.preview ? "lineups.none" : "panel.loading")
-    size: 20
-    bold: false
-    color: "#9A9A9A"
   }
 }
