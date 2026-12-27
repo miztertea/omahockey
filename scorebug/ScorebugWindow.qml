@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
-import Quickshell.Wayland
 import qs.Commons
 import "../data/Teams.js" as Teams
 import "../lib"
@@ -10,13 +9,16 @@ import "../lib/Settings.js" as Settings
 // The window the scorebug floats in: which screen, where on it and how big, and
 // moving and resizing it. As wide as the screen, short of a bar down the side,
 // but only the scorebug itself takes clicks.
-PanelWindow {
+OverlayWindow {
   id: win
 
   required property var feed
   required property var director
   required property var strings
-  readonly property var config: feed.config
+  config: feed.config
+  // For the panel that opens under it.
+  readonly property alias bug: scorebug
+  readonly property point origin: Qt.point(center - stripW / 2 - scorebug.stripItem.x, top)
   signal changed(var values)            // settings to save
 
   screen: {
@@ -26,12 +28,6 @@ PanelWindow {
   }
   // Until the scorebug has faded.
   visible: director.shown || scorebug.opacity > 0
-  color: "transparent"
-  exclusionMode: ExclusionMode.Normal
-  // Fullscreen apps cover the top layer, and the overlay covers them.
-  WlrLayershell.layer: config.fullscreen === "over" ? WlrLayer.Overlay : WlrLayer.Top
-  WlrLayershell.namespace: "omahockey"
-  WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
   // Always from the top, so that taking the whole height to be arranged in never
   // moves the scorebug under a pointer that's holding still: its next click
@@ -101,7 +97,7 @@ PanelWindow {
   mask: Region {
     id: clickable
     item: scorebug.stripItem
-    Region { item: scorebug.panelItem }
+    Region { item: scorebug.listItem }
   }
   // It follows its items, but not what they're in.
   Connections {
@@ -138,7 +134,6 @@ PanelWindow {
     now: win.director.clock.now
     board: win.director.board
     details: win.director.details
-    trayOpen: win.director.trayOpen
     listOpen: win.director.listOpen
     listAlert: win.director.listAlert
     arranging: win.director.arranging

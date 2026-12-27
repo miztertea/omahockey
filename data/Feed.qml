@@ -338,7 +338,8 @@ Item {
   }
 
   Timer {
-    interval: root.minute
+    // The stars and highlights take a while anyway.
+    interval: root.activeGames.some(g => g.id === root.watching) ? root.minute : 5 * root.minute
     repeat: true
     running: root.watching !== "" && root.config.autoRefresh
     onTriggered: root.fetchDetails()

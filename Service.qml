@@ -37,6 +37,13 @@ Item {
     onChanged: values => root.saveSettings(values)
   }
 
+  GameWindow {
+    config: league.config
+    director: conductor
+    dock: scorebugWindow
+    onChanged: values => root.saveSettings(values)
+  }
+
   // They live in the widget's entry in shell.json.
   function saveSettings(values) {
     const entry = Object.assign({}, settings, values, { id: "miztertea.omahockey" })

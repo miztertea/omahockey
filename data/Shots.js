@@ -10,18 +10,22 @@ const MAX_MARKS = 600
 
 const inShootout = play => play.periodDescriptor?.periodType === "SO"
 
-// { kind, side, period, x, y }, in feet from center ice. Teams change ends
-// every period; here the home team always shoots at the right one.
-function marks(plays, teams) {
+// { kind, side, period, time, who, number, x, y, turned }, in feet from center
+// ice. Teams change ends every period; here the home team always shoots at the
+// right one, and turned is for when it really was the left.
+function marks(plays, players, teams) {
   const found = []
   plays.forEach(play => {
     const kind = Object.prototype.hasOwnProperty.call(KINDS, play.typeDescKey) && KINDS[play.typeDescKey]
     const details = play.details || {}, side = Events.sideOf(details.eventOwnerTeamId, teams)
     const { xCoord, yCoord } = details, on = n => typeof n === "number" && Math.abs(n) <= 100
     if (!kind || !side || !on(xCoord) || !on(yCoord) || inShootout(play)) return
-    const turn = play.homeTeamDefendingSide === "right" ? -1 : 1
+    const turned = play.homeTeamDefendingSide === "right", turn = turned ? -1 : 1
+    const by = details.scoringPlayerId ?? details.shootingPlayerId ?? details.hittingPlayerId
+    const { who, number } = players[Clean.id(by)] || { who: "", number: "" }
     const period = Clean.integer(play.periodDescriptor?.number, 20)
-    found.push({ kind, side, period, x: turn * xCoord, y: turn * yCoord })
+    const time = Clean.periodTime(play.timeInPeriod)
+    found.push({ kind, side, period, time, who, number, x: turn * xCoord, y: turn * yCoord, turned })
   })
   return found.slice(-MAX_MARKS)
 }

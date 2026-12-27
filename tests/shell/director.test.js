@@ -80,11 +80,15 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
       ${feedOptions(league.base, { settings: { teams: ["VAN"] }, cache: "panel" })} }
     Director { id: director; feed: league; onWatchingChanged: root.say("watching", watching) }
     Timer { interval: 1500; running: true; onTriggered: { director.toggleTray(); root.say("tray", director.trayOpen) } }
-    Timer { interval: 2000; running: true; onTriggered: { director.toggleTray(); Qt.quit() } }`,
+    Timer { interval: 1700; running: true; onTriggered: {
+      director.pinned = true; director.toggle(); root.say("pinned", [director.shown, director.panelShown]) } }
+    Timer { interval: 2200; running: true; onTriggered: {
+      director.toggleTray(); root.say("closed", [director.pinned, director.panelShown]); Qt.quit() } }`,
     { onSaid: (name, value) => said.push([name, value]) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(said, [["watching", IDS.van], ["tray", true], ["watching", ""]])
+    assert.deepEqual(said, [["watching", IDS.van], ["tray", true], ["pinned", [false, true]],
+      ["watching", ""], ["closed", [false, false]]])
   })
 
   test("never by itself", async () => {

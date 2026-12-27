@@ -16,6 +16,8 @@ Item {
   property string mode: "game"        // or "next", for the next game's matchup
   property bool shown: false
   property bool trayOpen: false       // the panel about the game
+  property bool pinned: false         // that stays when the scorebug goes
+  onTrayOpenChanged: if (!trayOpen) pinned = false
   property bool listOpen: false       // the other games
   property bool listAlert: false      // somebody scored in one of those
   property bool goalFlash: false      // a followed team just did, for the bar
@@ -26,6 +28,9 @@ Item {
     : Schedule.board(feed.games, config.teams, feed.readings, feed.now)
   readonly property var nextGame: feed.nextGames[0] || null
   readonly property bool trayAvailable: mode === "next" ? !!nextGame : !!game
+  // Under the scorebug, the list goes first.
+  readonly property bool listInTheWay: listOpen && !config.panelAt
+  readonly property bool panelShown: trayOpen && trayAvailable && !listInTheWay
   // The game somebody has the panel open on, to look further into.
   readonly property string watching: !trayOpen || demoing ? "" : (mode === "next" ? nextGame : game)?.id ?? ""
   readonly property var details: demoing ? Demo.details() : feed.details
@@ -65,7 +70,7 @@ Item {
   function hide() {
     hideTimer.stop()
     shown = false
-    trayOpen = false
+    trayOpen = trayOpen && pinned
     listOpen = false
     passing = false
     arranging = false
@@ -77,6 +82,7 @@ Item {
     id: afterHide
     interval: 250
     onTriggered: {
+      if (root.demoing) root.game = null
       root.demoing = false
       root.held = ""
       root.sync()
@@ -87,7 +93,8 @@ Item {
     id: hideTimer
     onTriggered: {
       // Not from under someone reading.
-      if (root.trayOpen || root.listOpen || root.arranging || root.previewing) { interval = 10000; restart(); return }
+      const reading = root.trayOpen && !root.pinned
+      if (reading || root.listOpen || root.arranging || root.previewing) { interval = 10000; restart(); return }
       // A finished game gives way to the next one on, if it was being
       // watched; a pop-up just goes.
       const next = root.feed.currentId
@@ -143,10 +150,10 @@ Item {
   }
 
   function toggleTray() {
-    if (shown) trayOpen = !trayOpen && trayAvailable
-    else if (toggle() === "shown" && trayAvailable) trayOpen = true
+    if (trayOpen) trayOpen = false
+    else if ((shown || toggle() === "shown") && trayAvailable) trayOpen = true
     else return "no game"
-    if (trayOpen) listOpen = false
+    if (listInTheWay) listOpen = false
     return trayOpen ? "tray open" : "tray closed"
   }
 
@@ -155,7 +162,7 @@ Item {
     if (!shown && toggle() !== "shown") return "nothing to show"
     listOpen = !listOpen
     listAlert = false
-    if (listOpen) trayOpen = false
+    if (listInTheWay && !pinned) trayOpen = false
     return listOpen ? "list open" : "list closed"
   }
 
@@ -186,7 +193,7 @@ Item {
     if (arranging) { arranging = false; return "done" }
     // Brings something out to arrange if it has to.
     if (!shown && toggle() !== "shown") { demo("live"); show("game", 10000) }
-    trayOpen = false
+    if (!config.panelAt) trayOpen = false
     listOpen = false
     arranging = true
     arrangingTimer.restart()

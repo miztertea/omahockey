@@ -1,8 +1,10 @@
 import QtQuick
 import "../../lib/Demo.js" as Demo
 import "../../scorebug"
+import "../../scorebug/panel"
 
-// Every page of the panel under the scorebug, or the ones named.
+// Every page of the panel under the scorebug, or the ones named. period2 is the
+// shot map for that one, with the ends turned.
 Sheet {
   id: sheet
 
@@ -11,15 +13,15 @@ Sheet {
   columns: 2; columnSpacing: 24; rowSpacing: 24
 
   Repeater {
-    model: sheet.args.length ? sheet.args : ["goals", "goal", "shots", "stats", "recap", "preview"]
+    model: sheet.args.length ? sheet.args : ["goals", "goal", "shots", "period2", "stats", "recap", "preview"]
     delegate: Item {
       id: cell
       required property string modelData
-      width: bug.implicitWidth; height: bug.implicitHeight
+      width: panel.width; height: panel.y + panel.height
 
       ScoreBug {
         id: bug
-        width: implicitWidth
+        width: parent.width
         strings: sheet.strings
         kitFor: sheet.kitFor
         clickable: true
@@ -28,10 +30,17 @@ Sheet {
         game: Demo.game(cell.modelData === "recap" ? "final" : "live")
         details: Demo.details()
         clockSeconds: game.seconds
-        trayOpen: true
-        Component.onCompleted: {
-          if (cell.modelData === "goal") panel.open({ goal: game.events.find(e => e.who === "Svechnikov") })
-          else panel.picked = cell.modelData
+
+        GamePanel {
+          id: panel
+          bug: bug
+          shown: true
+          pinned: cell.modelData === "stats"
+          Component.onCompleted: {
+            if (cell.modelData === "period2") period = 2
+            if (cell.modelData === "goal") open({ goal: bug.game.events.find(e => e.who === "Svechnikov") })
+            else picked = cell.modelData === "period2" ? "shots" : cell.modelData
+          }
         }
       }
     }

@@ -1,0 +1,75 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.Commons
+import "panel"
+
+// The window of the panel about the game: under the scorebug, or wherever it
+// has been dragged to.
+OverlayWindow {
+  id: win
+
+  required property var director
+  required property var dock            // the ScorebugWindow
+  signal changed(var values)            // settings to save
+
+  screen: dock.screen
+  visible: panel.visible
+  onVisibleChanged: if (visible) Hyprland.refreshMonitors()
+
+  // Always from the top left, for the same reason as the scorebug's: only as
+  // big as it has to be, and the whole screen during a drag.
+  anchors { top: true; left: true; right: moving; bottom: moving }
+  implicitWidth: Math.ceil(panel.x + panel.width)
+  implicitHeight: Math.ceil(panel.y + panel.height + panel.pad)
+  mask: Region { item: panel }
+
+  // The screen, short of the bar.
+  readonly property var reserved: Hyprland.monitorFor(screen)?.lastIpcObject.reserved ?? [0, 0, 0, 0]
+  readonly property real areaW: (screen?.width ?? 1920) - reserved[0] - reserved[2]
+  readonly property real areaH: (screen?.height ?? 1080) - reserved[1] - reserved[3]
+  readonly property real gap: dock.gap
+
+  // ---- Place ---------------------------------------------------------------
+
+  // Under the scorebug. Once that's gone, where it was: a hidden window no
+  // longer knows how wide the screen is.
+  property point under
+  Binding on under {
+    when: win.director.shown
+    value: Qt.point(win.dock.origin.x + panel.dockX, win.dock.origin.y)
+    restoreMode: Binding.RestoreNone
+  }
+  readonly property point home: Qt.point(under.x, under.y + panel.dockY)
+  readonly property var saved: config.panelAt
+  property bool moving: false
+  property point start
+  property point held                   // where the drag has it
+  // Its place under the scorebug holds on to it a little.
+  readonly property bool docked: moving
+    ? Math.abs(held.x - home.x) < 48 && Math.abs(held.y - home.y) < 48 : !saved
+  readonly property point spot: docked ? home : moving ? held : Qt.point(saved.x * areaW, saved.y * areaH)
+
+  GamePanel {
+    id: panel
+
+    bug: win.dock.bug
+    shown: win.director.panelShown
+    pinned: win.director.pinned
+    sliding: win.docked
+    room: win.docked ? dockRoom : win.areaH - 2 * (win.gap + pad)
+
+    x: Math.round(Util.clamp(win.spot.x, win.gap, Math.max(win.gap, win.areaW - width - win.gap)))
+    y: Math.round(Util.clamp(win.spot.y, win.gap, Math.max(win.gap, win.areaH - height - win.gap)))
+
+    onPinToggled: win.director.pinned = !win.director.pinned
+    onClosed: win.director.trayOpen = false
+
+    onMoveStarted: { win.start = Qt.point(x, y); win.held = win.start; win.moving = true }
+    onMoved: (dx, dy) => win.held = Qt.point(win.start.x + dx, win.start.y + dy)
+    onMoveEnded: {
+      win.changed({ panelAt: win.docked ? null : { x: x / win.areaW, y: y / win.areaH } })
+      win.moving = false
+    }
+  }
+}

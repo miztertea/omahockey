@@ -12,12 +12,12 @@ Sheet {
   readonly property string columnsArg: args.find(arg => arg.startsWith("--columns=")) || "--columns=6"
   readonly property var picked: args.filter(arg => !arg.startsWith("--"))
   readonly property var situations: picked.length ? picked
-    : ["live", "pp", "en", "int", "so", "ot", "final", "next", "pregame", "list", "tray", "goal", "win"]
+    : ["live", "pp", "en", "int", "so", "ot", "final", "next", "pregame", "list", "goal", "win"]
   readonly property real evening: Date.parse("2026-12-26T19:00:00")
 
   function gameIn(situation) {
     if (situation === "win") return Demo.game("won")
-    if (!["tray", "next", "pregame", "goal"].includes(situation)) return Demo.game(situation)
+    if (!["next", "pregame", "goal"].includes(situation)) return Demo.game(situation)
     const game = Demo.game("live")
     if (situation === "pregame") {
       game.state = "PRE"
@@ -41,8 +41,7 @@ Sheet {
         id: cell
         required property string modelData
         readonly property string situation: line.modelData
-        readonly property bool open: situation === "list" || situation === "tray"
-        width: open ? bug.implicitWidth : bug.stripItem.width; height: bug.implicitHeight + 4
+        width: situation === "list" ? bug.implicitWidth : bug.stripItem.width; height: bug.implicitHeight + 4
 
         ScoreBug {
           id: bug
@@ -61,7 +60,6 @@ Sheet {
           penaltySeconds: game.situation ? game.situation.seconds : -1
           board: cell.situation === "live" ? [] : Demo.board(game, Date.now())
           listOpen: cell.situation === "list"
-          trayOpen: cell.situation === "tray"
         }
         Connections {
           target: sheet

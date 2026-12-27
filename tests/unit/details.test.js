@@ -60,6 +60,7 @@ test("where it happened, and who stopped it", () => {
   }))
   assert.deepEqual(marks.map(({ kind, side, x, y }) => [kind, side, x, y]),
     [["shot", "home", 80, -5], ["goal", "away", -70, 14], ["hit", "home", 10, 10]], "the home team shoots right")
+  assert.deepEqual(marks.map(mark => mark.turned), [true, true, false], "but didn't always")
   assert.deepEqual(goalies, {
     away: [{ who: "Silovs", saves: 1, shots: 1 }], home: [{ who: "Kochetkov", saves: 1, shots: 2 }]
   }, "a shootout doesn't count")

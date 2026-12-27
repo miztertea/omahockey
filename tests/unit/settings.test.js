@@ -74,3 +74,9 @@ test("a team can go its own way", () => {
   assert.deepEqual(wear(config, "BOS", "80s"), { ownLogos: {} }, "back with the rest")
   assert.deepEqual(config.ownLogos, { BOS: "70s" })
 })
+
+test("the panel's place is on the screen, or none", () => {
+  const at = value => read({ panelAt: value }, "panelAt")[0]
+  assert.deepEqual([undefined, "left", { x: 0.5 }].map(at), [null, null, null])
+  assert.deepEqual(at({ x: -3, y: 0.25 }), { x: 0, y: 0.25 })
+})

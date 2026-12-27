@@ -1,144 +1,128 @@
 import QtQuick
-import "../../lib"
-import "../../lib/Format.js" as Format
-import "../parts"
 
-// Where it all happened. The home team always shoots at the right end.
-Column {
-  id: page
+// An NHL rink from above, by the rulebook's measures: 200 feet by 85, with
+// (0, 0) at center ice. Each end is tinted with the color of who shoots there.
+Canvas {
+  id: rink
 
-  required property var bug
-  property real room: Infinity
-  readonly property var strings: bug.strings
-  readonly property var marks: bug.game?.marks ?? []
-  readonly property var periods: [...new Set(marks.map(mark => mark.period))]
+  property real foot: 3                 // in pixels
+  property color leftColor
+  property color rightColor
+  readonly property real boards: 1.6    // feet around the ice
 
-  readonly property var kinds: ["goal", "shot", "miss", "hit"]
-  property var hidden: ["hit"]
-  property int only: 0                  // a period, or 0 for the whole game
-  readonly property var shown: marks.filter(mark =>
-    !hidden.includes(mark.kind) && (!only || mark.period === only))
+  function px(x) { return (100 + boards + x) * foot }
+  function py(y) { return (42.5 + boards - y) * foot }
 
-  function toggle(kind) { hidden = hidden.includes(kind) ? hidden.filter(k => k !== kind) : hidden.concat(kind) }
+  width: (200 + 2 * boards) * foot; height: (85 + 2 * boards) * foot
+  onLeftColorChanged: requestPaint()
+  onRightColorChanged: requestPaint()
+  onFootChanged: requestPaint()
 
-  spacing: bug.px(8)
-
-  // 200 feet by 85.
-  Rectangle {
-    id: ice
-    readonly property real foot: Math.min(page.width / 200, (page.room - filters.height - page.spacing) / 85)
-    readonly property color red: "#C8102E"
-    readonly property color blue: "#1D4F9C"
-    anchors.horizontalCenter: parent.horizontalCenter
-    width: 200 * foot; height: 85 * foot
-    radius: 28 * foot
-    color: "#EEF3F7"
-    clip: true
-
-    component Line: Rectangle {
-      property real at: 0
-      property real feet: 1
-      x: (100 + at) * ice.foot - width / 2
-      width: Math.max(1, feet * ice.foot); height: ice.height
-      opacity: 0.55
+  onPaint: {
+    const c = getContext("2d"), red = "#C8102E", blue = "#0B4DA2"
+    const line = (x1, y1, x2, y2, wide, color) => {
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2)
+      c.lineWidth = wide; c.strokeStyle = color; c.stroke()
     }
-    component Circle: Rectangle {
-      property real atX: 0
-      property real atY: 0
-      width: 30 * ice.foot; height: width; radius: width / 2
-      x: (100 + atX) * ice.foot - width / 2; y: (42.5 - atY) * ice.foot - height / 2
-      color: "transparent"
-      border.width: Math.max(1, 0.4 * ice.foot)
-      opacity: 0.35
+    const circle = (x, y, r, wide, color) => {
+      c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI)
+      c.lineWidth = wide; c.strokeStyle = color; c.stroke()
     }
-    component Crest: Logo {
-      anchors.verticalCenter: parent.verticalCenter
-      height: 40 * ice.foot; width: height * 1.5
-      opacity: 0.16
+    const dot = (x, y, r, color) => { c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fillStyle = color; c.fill() }
+    const rounded = grow => {
+      c.beginPath()
+      c.roundedRect(-100 - grow, -42.5 - grow, 200 + 2 * grow, 85 + 2 * grow, 28 + grow, 28 + grow)
     }
-    Crest { x: 46 * ice.foot - width / 2; source: page.bug.away.kit.logo }
-    Crest { x: 154 * ice.foot - width / 2; source: page.bug.home.kit.logo }
-    Line { color: ice.red }
-    Line { at: -25; color: ice.blue }
-    Line { at: 25; color: ice.blue }
-    Line { at: -89; feet: 0.4; color: ice.red }
-    Line { at: 89; feet: 0.4; color: ice.red }
-    Circle { border.color: ice.blue }
-    Repeater {
-      model: [[-69, 22], [-69, -22], [69, 22], [69, -22]]
-      delegate: Circle {
-        required property var modelData
-        atX: modelData[0]; atY: modelData[1]
-        border.color: ice.red
+
+    c.reset()
+    c.scale(foot, foot)
+    c.translate(100 + boards, 42.5 + boards)
+
+    // The boards, with their yellow kick plate.
+    rounded(1.5); c.fillStyle = "#FDFDFD"; c.fill()
+    rounded(0.5); c.fillStyle = "#F2C230"; c.fill()
+
+    c.save()
+    rounded(0); c.clip()
+    // Ice, a little brighter down the middle.
+    const ice = c.createLinearGradient(0, -42.5, 0, 42.5)
+    ice.addColorStop(0, "#DCE8F1"); ice.addColorStop(0.5, "#FAFCFE"); ice.addColorStop(1, "#D6E3ED")
+    c.fillStyle = ice; c.fillRect(-100, -42.5, 200, 85)
+    const tint = (from, to, color) => {
+      const wash = c.createLinearGradient(from, 0, to, 0)
+      wash.addColorStop(0, Qt.alpha(color, 0.3)); wash.addColorStop(1, Qt.alpha(color, 0))
+      c.fillStyle = wash; c.fillRect(Math.min(from, to), -42.5, 75, 85)
+    }
+    tint(-100, -25, leftColor)
+    tint(100, 25, rightColor)
+
+    // Center ice, and the referee's crease by the scorer's table.
+    circle(0, 0, 15, 0.35, blue)
+    circle(0, 42.5, 10, 0.35, red)
+    line(0, -42.5, 0, 42.5, 1, red)
+    for (let y = -41; y < 42; y += 3) line(0, y, 0, y + 1.1, 0.45, "#FFFFFF")
+    dot(0, 0, 0.9, blue)
+
+    // The rest is the same at both ends.
+    const ends = [-1, 1]
+    ends.forEach(end => {
+      c.save()
+      c.scale(end, 1)
+      line(25, -42.5, 25, 42.5, 1, blue)
+
+      // The crease.
+      const reach = Math.acos(4.5 / 6)
+      c.beginPath()
+      c.moveTo(89, -4); c.lineTo(84.5, -4)
+      c.arc(89, 0, 6, Math.PI + reach, Math.PI - reach, true)
+      c.lineTo(89, 4); c.closePath()
+      c.fillStyle = "#8CC8EE"; c.fill()
+      c.lineWidth = 0.3; c.strokeStyle = red; c.stroke()
+
+      // The goal line, and behind it the goalie's trapezoid.
+      line(89, -42.5, 89, 42.5, 0.35, red)
+      line(89, -11, 100, -14, 0.3, red)
+      line(89, 11, 100, 14, 0.3, red)
+
+      // The net, a little shadow under it.
+      const net = grow => {
+        c.beginPath()
+        c.moveTo(89, -3 - grow); c.lineTo(91.2 + grow, -3 - grow)
+        c.quadraticCurveTo(92.6 + grow, -3 - grow, 92.6 + grow, -1.6)
+        c.lineTo(92.6 + grow, 1.6); c.quadraticCurveTo(92.6 + grow, 3 + grow, 91.2 + grow, 3 + grow)
+        c.lineTo(89, 3 + grow)
       }
-    }
+      net(0.7); c.fillStyle = "rgba(20, 40, 60, 0.22)"; c.fill()
+      net(0); c.fillStyle = "#FFFFFF"; c.fill()
+      c.save(); c.clip()
+      for (let at = -8; at < 8; at += 0.8) {
+        line(88, at, 94, at + 6, 0.12, "#9AA8B4")
+        line(88, at, 94, at - 6, 0.12, "#9AA8B4")
+      }
+      c.restore()
+      net(0); c.lineWidth = 0.45; c.strokeStyle = red; c.stroke()
+      line(89, -3.2, 89, 3.2, 0.6, red)
 
-    // Goals last, on top.
-    Repeater {
-      model: page.shown.filter(mark => mark.kind !== "goal").concat(page.shown.filter(mark => mark.kind === "goal"))
-      delegate: Mark {
-        required property var modelData
-        bug: page.bug
-        kind: modelData.kind
-        team: page.bug[modelData.side].primary
-        x: (100 + modelData.x) * ice.foot - width / 2; y: (42.5 - modelData.y) * ice.foot - height / 2
-      }
-    }
-  }
+      ends.forEach(wing => {
+        const y = 22 * wing
+        // Neutral zone.
+        dot(20, y, 1, red)
+        // The circle, its hash marks, and the corners around the dot.
+        circle(69, y, 15, 0.35, red)
+        dot(69, y, 1, red)
+        ends.forEach(along => {
+          ends.forEach(across => {
+            line(69 + 2.8 * along, y + 14.8 * across, 69 + 2.8 * along, y + 17 * across, 0.3, red)
+            line(69 + 2 * along, y + 0.8 * across, 69 + 6 * along, y + 0.8 * across, 0.3, red)
+            line(69 + 2 * along, y + 0.8 * across, 69 + 2 * along, y + 3.8 * across, 0.3, red)
+          })
+        })
+      })
+      c.restore()
+    })
+    c.restore()
 
-  // What the marks are, to click on and off, and the periods.
-  Item {
-    id: filters
-    width: parent.width; height: page.bug.px(30)
-    Row {
-      spacing: page.bug.px(16)
-      Repeater {
-        model: page.kinds
-        delegate: Item {
-          id: filter
-          required property string modelData
-          width: words.x + words.width; height: filters.height
-          opacity: page.hidden.includes(modelData) ? 0.4 : 1
-          Mark {
-            id: sign
-            bug: page.bug
-            kind: filter.modelData
-            team: "#8FA3B5"
-            anchors.verticalCenter: parent.verticalCenter
-          }
-          BugText {
-            id: words
-            bug: page.bug
-            x: page.bug.px(24); anchors.verticalCenter: parent.verticalCenter
-            text: page.strings.t("mark." + filter.modelData)
-            size: 19
-            bold: false
-            color: "#FFFFFF"
-          }
-          MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: page.toggle(filter.modelData)
-          }
-        }
-      }
-    }
-    Row {
-      anchors.right: parent.right
-      spacing: page.bug.px(4)
-      visible: page.periods.length > 1
-      Repeater {
-        model: page.visible ? [0].concat(page.periods) : []
-        delegate: Pill {
-          required property int modelData
-          bug: page.bug
-          on: page.only === modelData
-          text: modelData === 0 ? page.strings.t("panel.wholeGame")
-            : Format.period({ period: modelData, periodType: "REG", maxRegulation: page.bug.game?.maxRegulation ?? 3 },
-              page.strings)
-          onClicked: page.only = modelData
-        }
-      }
-    }
+    // Where the ice meets the boards.
+    rounded(0); c.lineWidth = 0.35; c.strokeStyle = "rgba(40, 60, 80, 0.45)"; c.stroke()
   }
 }

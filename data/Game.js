@@ -62,7 +62,7 @@ function read(raw) {
     situation: delayedPenalty(plays, teams, raw.situation) || situation(plays, teams, raw.situation),
     shootout: shootout(plays, teams),
     events: Events.fromPlays(plays, players, teams, maxRegulation),
-    marks: Shots.marks(plays, teams),
+    marks: Shots.marks(plays, players, teams),
     goalies: Shots.goalies(plays, players, teams)
   }
 }

@@ -9,13 +9,16 @@ Rectangle {
   required property real bodyH
   property bool shown: false
   readonly property real pad: bug.px(8)
-  // The most the body can be tall on this screen.
-  readonly property real room: bug.heightRoom - bug.foot - bug.panelGap - 2 * pad
+  // Its place by the strip, and the most the body can be tall there.
+  readonly property real dockX: bug.centeredX(width)
+  readonly property real dockY: bug.low ? bug.stripH - bug.foot - bug.panelGap - height : bug.foot + bug.panelGap
+  readonly property real dockRoom: bug.heightRoom - bug.foot - bug.panelGap - 2 * pad
+
+  property real room: dockRoom
 
   visible: opacity > 0
   opacity: shown ? 1 : 0
-  x: bug.centeredX(width)
-  y: bug.low ? bug.stripH - bug.foot - bug.panelGap - height : bug.foot + bug.panelGap
+  x: dockX; y: dockY
   height: bodyH + 2 * pad
   radius: bug.px(8)
   color: Qt.rgba(0.078, 0.078, 0.078, 0.97)

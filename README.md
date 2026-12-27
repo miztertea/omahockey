@@ -20,6 +20,7 @@ the game: the goalies, who's out, how both teams have been going, and where to
 watch. During it: every goal and penalty, a map of the shots, and the numbers.
 After it: the three stars and the highlights. Click a goal to see who set it up,
 and to watch it: the league's clips play right there, no browser needed.
+Drag it to a corner and pin it to keep the stats up all night.
 
 ![The goals, the shot map and the numbers of a game, and the preview of one](docs/panel.png)
 
@@ -90,6 +91,8 @@ rm -r ~/.cache/omarchy/miztertea.omahockey
 | Left click the puck | Show or hide the scorebug |
 | Right click the puck | The menu: schedule, standings, playoffs and settings |
 | Click the scorebug | All about the game: goals, shots, stats, the preview before it and the recap after |
+| Drag that panel | Put it anywhere on the screen. Back near the scorebug, it snaps into place |
+| Click its pin | It stays when the scorebug goes, until you close it |
 | Click a goal | Who scored it, who set it up, and the clip once the league has it up |
 | Click the button on its end | Your teams' other games |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
@@ -159,6 +162,7 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `edge` | `top` | `top` or `bottom` of the screen |
 | `x` | `0` | How far from the middle toward the left (`-1`) or right (`1`). Dragging sets it |
+| `panelAt` | none | Where the panel about the game is, as shares of the screen: `{ "x": 0, "y": 0 }` is the top left. Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
 The menu takes its colors from your Omarchy theme; the scorebug keeps its

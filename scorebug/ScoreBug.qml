@@ -3,7 +3,6 @@ import qs.Commons as Commons
 import "../data/Game.js" as Game
 import "../lib/Format.js" as Format
 import "../lib/Settings.js" as Settings
-import "panel"
 import "parts"
 
 // The broadcast scorebug: a strip in one of the designs, with the tab, banners
@@ -29,7 +28,6 @@ Item {
   property real now: Date.now()
   property var board: []                // tonight's games, see Schedule.board
   property var details: null            // around the game, see Details.js
-  property bool trayOpen: false
   property bool listOpen: false
   property bool listAlert: false        // somebody scored in another game
   property string winText: ""
@@ -60,10 +58,9 @@ Item {
   signal moved(real dx, real dy)        // since the start
   signal moveEnded()
 
-  readonly property alias panel: tray
   // For the window's click mask.
   readonly property Item stripItem: strip
-  readonly property Item panelItem: panelArea
+  readonly property Item listItem: listArea
 
   // ---- For the parts and designs -------------------------------------------
 
@@ -177,15 +174,14 @@ Item {
     shine.stop()
   }
 
-  // ---- The panel and the list ----------------------------------------------
+  // ---- What opens under it --------------------------------------------------
 
   // Down to the end of the strip, or of the tab under it.
   readonly property real foot: Math.max(stripH, tab.reach)
   readonly property real panelGap: px(6)
-  readonly property real openH: Math.max(tray.visible ? panelGap + tray.height : 0,
-    list.visible ? panelGap + list.height : 0)
+  readonly property real openH: list.visible ? panelGap + list.height : 0
 
-  implicitWidth: Math.max(strip.width, still ? 0 : tray.width)
+  implicitWidth: Math.max(strip.width, still ? 0 : list.width)
   implicitHeight: foot + openH
 
   // Centered under something as wide as the strip, but on the screen.
@@ -194,16 +190,14 @@ Item {
       Math.min(strip.x + strip.width + rightRoom - w, strip.x + (strip.width - w) / 2)))
   }
 
-  GamePanel { id: tray; bug: root; shown: root.trayOpen && (root.nextMode || !!root.game) }
   GamesList { id: list; bug: root; shown: root.listOpen && root.hasList }
 
-  // The open one's share of the click mask.
+  // Its share of the click mask.
   Item {
-    id: panelArea
-    readonly property DropPanel panel: list.shown ? list : tray
-    x: panel.x; y: panel.y
-    width: panel.shown ? panel.width : 0
-    height: panel.shown ? panel.height : 0
+    id: listArea
+    x: list.x; y: list.y
+    width: list.shown ? list.width : 0
+    height: list.shown ? list.height : 0
   }
 
   // ---- Clicks --------------------------------------------------------------

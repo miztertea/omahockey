@@ -10,29 +10,13 @@ Item {
   required property var bug
   readonly property real corner: bug.px(8)
 
-  // Where the pointer is in something that stays put while the strip moves.
-  function pointer(area, mouse) { return area.mapToItem(bug.parent, mouse.x, mouse.y) }
-
-  MouseArea {
-    id: body
-    property point from
-    property bool dragged: false
+  DragArea {
     anchors.fill: parent
-    preventStealing: true
-    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-    onPressed: mouse => { dragged = false; from = handles.pointer(body, mouse) }
-    onPositionChanged: mouse => {
-      if (!pressed) return
-      const at = handles.pointer(body, mouse), dx = at.x - from.x, dy = at.y - from.y
-      if (!dragged) {
-        if (Math.abs(dx) + Math.abs(dy) < 6) return
-        dragged = true
-        handles.bug.moveStarted()
-      }
-      handles.bug.moved(dx, dy)
-    }
-    onReleased: if (dragged) handles.bug.moveEnded(); else handles.bug.arrangeToggled()
-    onCanceled: if (dragged) handles.bug.moveEnded()
+    frame: handles.bug.parent
+    onStarted: handles.bug.moveStarted()
+    onMoved: (dx, dy) => handles.bug.moved(dx, dy)
+    onEnded: handles.bug.moveEnded()
+    onTapped: handles.bug.arrangeToggled()
   }
 
   Rectangle {
@@ -51,7 +35,7 @@ Item {
     property bool atRight: false
     property real middle: 0             // of the strip as it was, which stays put
     property real from: 0
-    function distance(mouse) { return Math.abs(handles.pointer(grip, mouse).x - middle) }
+    function distance(mouse) { return Math.abs(mapToItem(handles.bug.parent, mouse.x, 0).x - middle) }
 
     width: handles.bug.px(44); height: parent.height
     preventStealing: true
