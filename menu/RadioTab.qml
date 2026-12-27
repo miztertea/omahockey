@@ -33,10 +33,14 @@ Row {
     ?? feed.activeGames[0] ?? feed.nextGames[0] ?? broadcasts[0] ?? null
   function lineOf(game) { return Schedule.line(game, feed.readings[game.id] ?? feed.others[game.id]) }
   // Whose play-by-play to read, with nothing on.
-  readonly property string eyed: broadcasts.includes(game) ? game.id : ""
-  readonly property var plays: feed.readings[game?.id]?.plays ?? []
+  // By id: with new readings the games are new ones, and not all at once.
+  readonly property string eyed: isOnAir(game) ? game.id : ""
+  function isOnAir(game) { return broadcasts.some(({ id }) => id === game?.id) }
+  readonly property var plays: feed.calls[game?.id] ?? []
+  // Room is kept for those of a live game, which take a moment to come.
+  readonly property bool called: plays.length > 0 || playable && Game.isLive(lineOf(game).state)
   readonly property bool playable: eyed !== "" || radio.busy
-  readonly property var coming: feed.nextGames.filter(next => next !== game && !broadcasts.includes(next))
+  readonly property var coming: feed.nextGames.filter(next => next.id !== game?.id && !isOnAir(next))
 
   // The whole page is dressed as the team you listen to: see Menu.
   readonly property string team: radio.team || (game
@@ -82,10 +86,10 @@ Row {
     Section {
       id: calls
       readonly property real inside: root.height - y - 2 * inset - Style.space(34)
-      title: root.strings.t(root.plays.length ? "radio.plays" : "schedule.coming")
+      title: root.strings.t(root.called ? "radio.plays" : "schedule.coming")
       accent: root.accent
-      PlayList { visible: root.plays.length > 0; width: parent.width; height: calls.inside }
-      Coming { visible: !root.plays.length; space: calls.inside }
+      PlayList { visible: root.called; width: parent.width; height: calls.inside }
+      Coming { visible: !root.called; space: calls.inside }
     }
   }
 
@@ -122,7 +126,7 @@ Row {
     Section {
       id: next
       readonly property real inside: root.height - live.height - parent.spacing - 2 * inset - Style.space(34)
-      visible: root.plays.length > 0 && root.coming.length > 0 && inside >= Style.space(38)
+      visible: root.called && root.coming.length > 0 && inside >= Style.space(38)
       title: root.strings.t("schedule.coming")
       accent: root.accent
       Coming { narrow: true; space: next.inside }
@@ -139,7 +143,10 @@ Row {
     width: parent.width
     spacing: root.gap
     Repeater {
-      model: root.coming.slice(0, root.rowsIn(list.space))
+      model: ScriptModel {
+        values: list.visible ? root.coming.slice(0, root.rowsIn(list.space)) : []
+        objectProp: "id"
+      }
       delegate: NextRow {
         required property var modelData
         width: parent.width; height: root.rowIn(list.space)

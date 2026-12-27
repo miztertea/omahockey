@@ -54,6 +54,7 @@ Item {
 
   property var schedule: []
   property var readings: ({})   // by game id, the latest from either live feed
+  property var calls: ({})      // by game id, its play-by-play: kept for the next look at it
   property bool browsing: false // somebody is looking at the whole schedule
   property var others: ({})     // and what that takes: readings of everybody else's games
   property var standings: []    // every team, see Standings.js
@@ -479,13 +480,15 @@ Item {
 
   // New readings, from one of the two feeds, taken age seconds ago.
   function take(list, feed, age) {
-    const latest = Object.assign({}, readings)
+    const latest = Object.assign({}, readings), heard = {}
+    schedule.filter(({ id }) => calls[id]).forEach(({ id }) => { heard[id] = calls[id] })
     const starts = [], overtimes = [], ends = [], goals = [], feats = []
     list.filter(isWanted).forEach(game => {
       const previous = latest[game.id]
       Object.assign(game, { feed, taken: Date.now() - age * 1000 })
       if (Game.isStale(previous, game)) return
       latest[game.id] = game
+      if (game.plays) heard[game.id] = game.plays
       if (!previous) return
       const sides = Game.goalsBetween(previous, game)
       if (sides.length) goals.push({ game, sides })
@@ -499,6 +502,7 @@ Item {
       if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
     })
     now = Date.now()
+    calls = heard
     readings = latest
     ends.forEach(game => finished(game))
     updated()

@@ -1,5 +1,6 @@
 // The real Service.qml's radio: whose broadcast is on, whatever the scorebug shows.
 const { describe, test } = require("node:test"), assert = require("node:assert/strict")
+const path = require("node:path")
 const { run, feedOptions, atOnce } = require("../quickshell")
 const { IDS, openLeague } = require("./league")
 
@@ -43,10 +44,10 @@ describe("the radio", { concurrency: atOnce, timeout: 60000 }, () => {
     const { said, looks } = await listen("other", ["CAR"], {
       800: `tuner.tune("${IDS.dal}", "")`,
       2200: "root.say('', [tuner.link, league.currentId]); tuner.stop()",
-      2400: "root.say('', !!tuner.reading)",
+      2400: `root.say("", [!!tuner.reading, "${IDS.dal}" in league.calls])`,
       4500: "Qt.quit()"
     })
-    assert.deepEqual(said, [[DAL, IDS.car], false], "without a notice of its overtime")
+    assert.deepEqual(said, [[DAL, IDS.car], [false, true]], "without a notice, and with its plays kept")
     assert.ok(looks[`gamecenter/${IDS.dal}/play-by-play`] >= 2)
     assert.ok(looks[`gamecenter/${IDS.dal}/play-by-play`] <= 6, "only while it's on")
   })
@@ -71,6 +72,32 @@ describe("the radio", { concurrency: atOnce, timeout: 60000 }, () => {
       2600: "root.say('', tuner.on); Qt.quit()"
     })
     assert.deepEqual(said, ["again", [1, true], 0, ["", ""], false])
+  })
+
+  // It used to go around in circles: the page picks the game to read, and the
+  // readings are what it picks by.
+  test("its page settles on a game", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    property bool open: false
+    property int picks: 0
+    Commons.Translations { id: words; directory: "file://${path.join(__dirname, "../../i18n")}" }
+    Feed { id: league; listening: page.item?.eyed ?? ""
+      ${feedOptions(league.base, { beat: 400, settings: { teams: ["CAR"] }, cache: "page" })} }
+    Tuner { id: tuner; feed: league }
+    Item { width: 1050; height: 640
+      Loader { id: page; width: 1050; active: root.open
+        sourceComponent: RadioTab { strings: words; feed: league; radio: tuner
+          onEyedChanged: root.picks++ } }
+    }
+    Timer { interval: 1000; running: true; onTriggered: root.open = true }
+    Timer { interval: 4000; running: true; onTriggered: {
+      root.say("picks", root.picks); Qt.quit()
+    } }`, { onSaid: (name, value) => said.push(value) })
+    const isLogo = line => line.includes("Error decoding") // the test's aren't pictures
+    assert.deepEqual((await shell.exited).filter(line => !isLogo(line)), [])
+    league.stop()
+    assert.ok(said[0] >= 1 && said[0] <= 2, `${said[0]} picks`)
   })
 
   test("says so if there's none, and next time picks the likely one", async () => {

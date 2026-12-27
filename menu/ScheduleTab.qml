@@ -70,7 +70,7 @@ Row {
         width: parent.width
         spacing: Style.space(4)
         Repeater {
-          model: root.later
+          model: ScriptModel { values: root.later; objectProp: "id" }
           delegate: NextRow {
             required property var modelData
             width: parent.width
