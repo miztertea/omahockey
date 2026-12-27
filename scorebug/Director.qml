@@ -197,7 +197,7 @@ Item {
   function select(id) {
     if (demoing) return false
     const on = feed.select(id), later = !on && feed.nextGames.some(g => g.id === id)
-    if (!on && !later && !feed.finals.some(g => g.id === id)) return false
+    if (!on && !later && !feed.results.some(g => g.id === id)) return false
     poppedUp = false
     held = awaited = ""
     ahead = later ? id : ""

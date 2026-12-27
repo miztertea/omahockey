@@ -35,6 +35,14 @@ function day(value) { return matching(value, /^\d{4}-\d{2}-\d{2}$/) }
 function gameState(value) { return matching(value, /^(FUT|PRE|LIVE|CRIT|FINAL|OFF|PPD|SUSP|CNCL)$/) }
 function periodType(value) { return matching(value, /^(REG|OT|SO)$/, "REG") }
 
+// The channels a game is on, as [{ network, country }, ...]: the league's, or our
+// own out of the cache.
+function channels(value) {
+  return list(value, 20).filter(Boolean)
+    .map(tv => ({ network: text(tv.network, 12), country: text(tv.countryCode ?? tv.country, 2) }))
+    .filter(tv => tv.network)
+}
+
 // A player's picture, from the league's own server.
 function photo(value) { return matching(value, /^https:\/\/assets\.nhle\.com\/mugs\/[\w\/-]{1,80}\.png$/) }
 

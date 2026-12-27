@@ -4,8 +4,9 @@
 
 // The league's schedule, and which of its games matter to someone who follows
 // teams, an array of abbreviations with the most important first. A game here:
-//   { id, day, start, state, tbd, away, home, awayScore, homeScore, extra }
-// with the teams as abbreviations. extra is "OT" or "SO" if it took that.
+//   { id, day, start, state, tbd, away, home, awayScore, homeScore, extra, arena, tv }
+// with the teams as abbreviations. extra is "OT" or "SO" if it took that, and tv
+// the channels, see Clean.js.
 
 const MINUTE = 60000
 const HOUR = 60 * MINUTE
@@ -13,7 +14,7 @@ const MAX_GAMES = 400
 
 // ---- Parsing ---------------------------------------------------------------
 
-// schedule/<day>: a week of the whole league, and the day the next page starts.
+// schedule/<day>: a week of the whole league, and the days the pages around it start.
 function parseWeek(text) {
   const data = Clean.parseJson(text)
   if (!data || !Array.isArray(data.gameWeek)) return null
@@ -25,11 +26,13 @@ function parseWeek(text) {
         id: g.id, day: date, start: Clean.time(g.startTimeUTC),
         state: Game.stateOf(g), tbd: g.gameScheduleState === "TBD",
         away: away.abbrev, home: home.abbrev, awayScore: away.score, homeScore: home.score,
-        extra: g.gameOutcome?.lastPeriodType
+        extra: g.gameOutcome?.lastPeriodType, arena: g.venue?.default, tv: g.tvBroadcasts
       }))
     })
   })
-  return { games: games.filter(Boolean), next: Clean.day(data.nextStartDate) }
+  return {
+    games: games.filter(Boolean), next: Clean.day(data.nextStartDate), previous: Clean.day(data.previousStartDate)
+  }
 }
 
 function clean(raw) {
@@ -39,7 +42,8 @@ function clean(raw) {
     state: Clean.gameState(raw.state), tbd: raw.tbd === true,
     away: Clean.abbrev(raw.away), home: Clean.abbrev(raw.home),
     awayScore: Clean.integer(raw.awayScore, 99), homeScore: Clean.integer(raw.homeScore, 99),
-    extra: Clean.matching(raw.extra, /^(OT|SO)$/)
+    extra: Clean.matching(raw.extra, /^(OT|SO)$/),
+    arena: Clean.text(raw.arena, 40), tv: Clean.channels(raw.tv)
   }
   return game.id && game.day && game.start && game.away && game.home ? game : null
 }
@@ -61,7 +65,10 @@ function withReadings(games, readings) {
     const r = readings[game.id]
     if (!r || !r.state || Game.isCalledOff(game.state)) return game
     if (Game.isFinal(game.state) && !Game.isFinal(r.state)) return game
-    return Object.assign({}, game, { state: r.state, awayScore: r.away.score, homeScore: r.home.score })
+    return Object.assign({}, game, {
+      state: r.state, awayScore: r.away.score, homeScore: r.home.score,
+      extra: Game.isFinal(r.state) && r.periodType !== "REG" ? r.periodType : game.extra
+    })
   })
 }
 
@@ -97,11 +104,24 @@ function startingSoon(games, teams, now, minutes) {
 // The latest score is still worth a look, though it's no longer up.
 function isRecent(game, now) { return Game.isFinal(game.state) && now - game.start < 8 * HOUR }
 
-// Finished in the last hours, newest first.
+// All that are over, newest first, and those of the last hours.
+function results(games, teams) { return followed(games, teams).filter(game => Game.isFinal(game.state)).reverse() }
 function finals(games, teams, now) {
-  return followed(games, teams).filter(game =>
-    Game.isFinal(game.state) && now >= game.start && now - game.start < 12 * HOUR).reverse()
+  return results(games, teams).filter(game => now >= game.start && now - game.start < 12 * HOUR)
 }
+
+// Everybody else's games on the league's current day, which goes on past
+// midnight until the last of them is over: on now, then later, then finished.
+function around(games, teams, now) {
+  const day = games.find(game => now - game.start < 8 * HOUR)?.day
+  const turn = game => Game.isLive(game.state) ? 0 : Game.isFinal(game.state) ? 2 : 1
+  return games
+    .filter(game => game.day === day && !Game.isCalledOff(game.state) && rank(game, teams) === teams.length)
+    .sort((a, b) => turn(a) - turn(b) || a.start - b.start)
+}
+
+// Has begun, or should have, and isn't over.
+function isOn(game, now) { return game.start <= now && !Game.isFinal(game.state) && !Game.isCalledOff(game.state) }
 
 // The lists of games show tonight's: on now, then later, then finished. A line
 // is shaped like a reading, whether or not there's been one, with seconds at
@@ -115,7 +135,7 @@ function board(games, teams, readings, now) {
 function line(game, reading) {
   const r = reading || { period: 0, periodType: game.extra || "REG", maxRegulation: 3, seconds: -1 }
   return {
-    id: game.id, state: game.state, start: game.start, tbd: game.tbd,
+    id: game.id, state: game.state, start: game.start, tbd: game.tbd, arena: game.arena, tv: game.tv,
     away: { abbrev: game.away, score: game.awayScore }, home: { abbrev: game.home, score: game.homeScore },
     period: r.period, periodType: r.periodType, maxRegulation: r.maxRegulation, seconds: r.seconds,
     running: !!r.running && !r.intermission, intermission: !!r.intermission, taken: r.taken || 0

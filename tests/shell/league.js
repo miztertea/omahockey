@@ -1,10 +1,10 @@
 // A pretend NHL, for the tests: an evening that moves along each time you look.
 const http = require("node:http")
 
-const HOUR = 3600000, day = "2026-12-26", nextDay = "2027-01-02"
+const HOUR = 3600000, day = "2026-12-26", nextDay = "2027-01-02", lastDay = "2026-12-19"
 const IDS = {
   car: "2026020001", bos: "2026020002", dal: "2026020003", next: "2026020004", edm: "2026020005", van: "2026020006",
-  over: "2026020007"
+  over: "2026020007", past: "2026020008"
 }
 const opened = Date.now()
 
@@ -32,8 +32,15 @@ const over = () => game(IDS.over, "OTT", "NJD", -4, "FINAL", 2, 1, 0)
 
 const pages = {
   "schedule/now": () => ({
-    nextStartDate: nextDay, gameWeek: [{ date: day, games: [car(1), bos(1), dal(1), edm(1), van(), over()] }]
+    previousStartDate: lastDay, nextStartDate: nextDay,
+    gameWeek: [{ date: day, games: [car(1), bos(1), dal(1), edm(1), van(), over()] }]
   }),
+  // Points on to now, as the league's does.
+  ["schedule/" + lastDay]: () => ({
+    previousStartDate: "2026-12-12", nextStartDate: day,
+    gameWeek: [{ date: lastDay, games: [game(IDS.past, "CAR", "PHI", -160, "OFF", 4, 1)] }]
+  }),
+  "schedule/2026-12-12": () => ({ previousStartDate: "2026-12-05", gameWeek: [] }),
   ["schedule/" + nextDay]: () => ({
     gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
   }),

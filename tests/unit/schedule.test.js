@@ -61,7 +61,36 @@ test("starting soon: within the minutes asked for, at a time that's known", () =
   assert.deepEqual(soon.map(game => game.id).sort(), ["a", "g"])
 })
 
-test("finals", () => assert.deepEqual(ids(Schedule.finals(games, TEAMS, now)), [OVER]))
+test("results are all of those that are over, and finals only tonight's", () => {
+  const list = schedule(raw(1, "CAR", "NYR", -80, "OFF"), raw(2, "BOS", "TOR", -30, "FINAL"),
+    raw(3, "DAL", "STL", -5, "OFF"), raw(4, "VAN", "CAR", -5, "OFF"))
+  assert.deepEqual(ids(Schedule.results(list, TEAMS)), [4, 2, 1])
+  assert.deepEqual(ids(Schedule.finals(list, TEAMS, now)), [4])
+})
+
+test("around the league: the others' games of the day, those on now first", () => {
+  const on = (id, day, hours, state, more) => ({
+    ...games[0], id: String(2026020000 + id), day, away: "DAL", home: "STL", start: now + hours * HOUR, state, ...more
+  })
+  const list = [
+    on(1, "2026-12-25", -26, "OFF"), on(2, "2026-12-26", -7, "OFF"), on(3, "2026-12-26", -2, "LIVE"),
+    on(4, "2026-12-26", -1, "PPD"), on(5, "2026-12-26", -1, "LIVE", { away: "CAR" }), on(6, "2026-12-26", 1, "FUT"),
+    on(7, "2026-12-27", 18, "FUT")
+  ]
+  assert.deepEqual(ids(Schedule.around(list, TEAMS, now)), [3, 6, 2])
+  // Still the same day while its last game is on, and then the next.
+  assert.deepEqual(ids(Schedule.around(list, TEAMS, now + 6 * HOUR)), [3, 6, 2])
+  assert.deepEqual(ids(Schedule.around(list, TEAMS, now + 10 * HOUR)), [7])
+  assert.deepEqual(list.filter(game => Schedule.isOn(game, now)).map(({ id }) => id.slice(-1)), ["3", "5"])
+})
+
+test("the arena and the channels, from the league and from the cache", () => {
+  const [game] = schedule(raw(1, "CAR", "NYR", 1, "FUT", {
+    venue: { default: "Madison Square Garden" }, tvBroadcasts: [{ network: "MSG", countryCode: "US" }, null, {}]
+  }))
+  assert.deepEqual([game.arena, game.tv], ["Madison Square Garden", [{ network: "MSG", country: "US" }]])
+  assert.deepEqual(Schedule.clean(game), game)
+})
 
 const reading = (state, away, home) => ({
   state, away: { score: away }, home: { score: home }, period: 2, periodType: "REG", maxRegulation: 3,

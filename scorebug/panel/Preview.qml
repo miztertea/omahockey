@@ -16,12 +16,7 @@ Column {
 
   spacing: bug.px(8)
 
-  // The channels where you are, or all of them.
-  readonly property string channels: {
-    const country = bug.locale.split(/[_-]/)[1] ?? "", all = details?.tv ?? []
-    const local = all.filter(tv => tv.country === country)
-    return [...new Set((local.length ? local : all).map(tv => tv.network))].join(", ")
-  }
+  readonly property string channels: Format.channels(details?.tv ?? [], bug.locale)
   readonly property string series: {
     if (!details) return ""
     const games = details.series, away = bug.away.abbrev, home = bug.home.abbrev

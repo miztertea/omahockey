@@ -23,12 +23,24 @@ Sheet {
     config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era,
       hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),
     kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
+    standings: [["TOR", 8, "1-6-3"], ["CAR", 1, "7-3-0"]].map(([abbrev, rank, lastTen]) => ({ abbrev, rank, lastTen })),
+    others: ({}),
     nextGames: [
       [1, "PIT", "CAR"], [2, "NYI", "BOS"], [2, "CAR", "NYR"], [5, "BOS", "TOR"]
-    ].map(([days, away, home], i) => ({
-      id: String(2026020700 + i), away, home, start: evening + days * 24 * 3600000, tbd: i === 3
-    }))
+    ].map(([days, away, home], i) => madeUp(i, days, away, home, { state: "FUT", tbd: i === 3 })),
+    results: [["OTT", "CAR", 2, 5, ""], ["BOS", "NYR", 3, 4, "SO"], ["CAR", "NJD", 1, 3, ""]].map(
+      ([away, home, awayScore, homeScore, extra], i) =>
+        madeUp(10 + i, -1 - i, away, home, { state: "OFF", awayScore, homeScore, extra })),
+    leagueGames: [["VGK", "SEA"], ["DAL", "STL"], ["EDM", "CGY"]].map(
+      ([away, home], i) => madeUp(20 + i, 0.1, away, home, { state: "FUT" }))
   })
+
+  function madeUp(i, days, away, home, more) {
+    return Object.assign({
+      id: String(2026020700 + i), away, home, start: evening + days * 24 * 3600000, tbd: false, extra: "",
+      awayScore: 0, homeScore: 0, arena: "Lenovo Center", tv: [{ network: "FDSNSO", country: "US" }]
+    }, more)
+  }
 
   name: "Pages"
   color: Commons.Color.popups.background
@@ -36,7 +48,7 @@ Sheet {
   Notifier { id: words; strings: sheet.strings; kitFor: sheet.kitFor; isFavorite: () => true }
 
   ScheduleTab {
-    width: 520
+    width: 1000
     strings: sheet.strings; feed: sheet.feed
     board: Demo.board(Demo.game("live"), sheet.evening)
     shownId: "2099020001"

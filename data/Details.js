@@ -40,8 +40,7 @@ function parse(landing, rail) {
     recap: clip(more.gameVideo?.threeMinRecap),
     condensed: clip(more.gameVideo?.condensedGame),
     stats: stats(more.teamGameStats),
-    tv: Clean.list(game.tvBroadcasts, 20)
-      .map(tv => ({ network: Clean.text(tv?.network, 12), country: Clean.text(tv?.countryCode, 2) })),
+    tv: Clean.channels(game.tvBroadcasts),
     goalies: bothSides(side => goalies(game.matchup?.goalieComparison?.[side + "Team"]?.leaders)),
     hot: hot(game.matchup?.skaterComparison?.leaders),
     form: bothSides(side => form(more.last10Record?.[side + "Team"]?.pastGameResults)),

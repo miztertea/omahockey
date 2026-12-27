@@ -57,6 +57,34 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     assert.match(again.end.logo, /^file:/)
   })
 
+  test("has last week's results, and everybody's scores while somebody looks", async () => {
+    const league = await openLeague(), said = {}
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { beat: 400, settings: { teams: ["CAR"] }, cache: "around" })}
+      onGoal: game => root.say("goal", game.id)
+    }
+    function look(name) {
+      const around = feed.leagueGames.map(g => [g.id, g.state, g.awayScore])
+      say(name, [feed.results.map(g => g.id), around, Object.keys(feed.others).length])
+    }
+    Timer { interval: 2500; running: true; onTriggered: { root.look("before"); feed.browsing = true } }
+    Timer { interval: 6000; running: true; onTriggered: { root.look("after"); Qt.quit() } }`,
+    { onSaid: (name, value) => (said[name] ||= []).push(value) })
+    assert.deepEqual(await shell.exited, [])
+    const [results, around, known] = said.after[0]
+    assert.equal(said.before[0][2], 0, "nobody was looking")
+    assert.equal(results[results.length - 1], IDS.past)
+    assert.ok(known > 0)
+    assert.deepEqual(around.find(([id]) => id === IDS.dal), [IDS.dal, "LIVE", 5])
+    assert.ok(around.every(([id]) => id !== IDS.car))
+    assert.ok((said.goal ?? []).every(id => id === IDS.car), "only our own goals count")
+    const back = ["2026-12-19", "2026-12-12", "2026-12-05"].map(date => league.looks["schedule/" + date] ?? 0)
+    assert.deepEqual(back, [1, 1, 0], "two weeks back")
+    league.stop()
+  })
+
   test("changes logos when another era is picked, and keeps those too", async () => {
     const league = await openLeague(), logos = []
     const shell = run(`

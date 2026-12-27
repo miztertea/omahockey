@@ -138,7 +138,7 @@ have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`
 | Click its headphones | Your team's radio broadcast, during a game. It goes on with the panel closed |
 | Click a player or a team there | All about them |
 | Click a goal | Who scored it, who set it up, and the clip once the league has it up |
-| Click the button on its end | Your teams' other games. Click any of them, there or in the schedule: a finished one opens with its recap, one to come with its preview |
+| Click the button on its end | Your teams' other games. Click any of them, or any of your teams' in the schedule: a finished one opens with its recap, one to come with its preview |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 Everything else is in the menu. What there is to see is on the left, and the
@@ -147,7 +147,7 @@ as you make it:
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>Schedule</b><br>Your next game up top, then tonight's and the week ahead</td>
+<td width="50%" valign="top"><b>Schedule</b><br>Your next game up top, what's coming and where to watch it, your latest results, and tonight's scores around the league</td>
 <td width="50%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when, on your own wallpaper</td>
 </tr>
 <tr>
@@ -241,10 +241,11 @@ Everything comes from the NHL's public web services (`api-web.nhle.com`, and
 logos from `assets.nhle.com`), fetched with `curl`. Nothing is fetched until you
 pick a team.
 
-- The league schedule every 30 minutes, and the standings every 6 hours.
+- The league schedule every 30 minutes, from two weeks back, and the standings every 6 hours.
 - While one of your games is on: that game, and one request for all your
   others, each time the league publishes a new copy. It says when the next one
   is due (every 20 seconds, last we looked), so there's no asking in between.
+  With the schedule open, that goes for the rest of the league's games too.
 - The playoff bracket along with the standings. Opening either tab brings both
   up to date, and every 5 minutes while it's open.
 - More about a game while you have it open, once a minute during it and every 5

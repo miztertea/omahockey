@@ -46,6 +46,8 @@ Item {
 
   property var schedule: []
   property var readings: ({})   // by game id, the latest from either live feed
+  property bool browsing: false // somebody is looking at the whole schedule
+  property var others: ({})     // and what that takes: readings of everybody else's games
   property var standings: []    // every team, see Standings.js
   property var playoffs: null   // see Playoffs.js
   property var savedLogos: ({}) // the ones on disk, by name
@@ -61,9 +63,11 @@ Item {
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
-  readonly property var games: Schedule.withReadings(schedule, readings)
+  readonly property var games: Schedule.withReadings(schedule, Object.assign({}, others, readings))
   readonly property var activeGames: Schedule.active(games, config.teams, now)
   readonly property var nextGames: Schedule.upcoming(games, config.teams, now)
+  readonly property var results: Schedule.results(games, config.teams)
+  readonly property var leagueGames: Schedule.around(games, config.teams, now)
   readonly property var finals: Schedule.finals(games, config.teams, now)
   // The game for the scorebug: the one picked, while it's on, or the top one.
   readonly property var current: activeGames.find(g => g.id === pinned) || activeGames[0] || null
@@ -199,16 +203,20 @@ Item {
   // ---- Schedule ------------------------------------------------------------
 
   property var pages: []
+  property string weekBefore: ""
+  property int weeksBack: 0
   property int failures: 0
 
   function fetchSchedule() {
     if (weekFetch.running) return
     pages = []
+    weeksBack = 0
     weekFetch.get(api + "schedule/now")
   }
 
   // Follows the weeks until there's enough ahead to list. A summer or a long
-  // break is skipped by the league's own "next" date.
+  // break is skipped by the league's own "next" date. Two weeks back come last,
+  // for the latest results.
   Ask {
     id: weekFetch
     onDone: output => {
@@ -220,8 +228,11 @@ Item {
         root.failures = Math.min(root.failures + 1, 8)
         return
       }
+      if (!root.pages.length) root.weekBefore = week.previous
       root.pages = root.pages.concat([week.games])
-      if (week.next && root.pages.length < 3) { get(root.api + "schedule/" + week.next); return }
+      let next = !root.weeksBack && root.pages.length < 3 ? week.next : ""
+      if (!next && root.weeksBack < 2) next = root.weeksBack++ ? week.previous : root.weekBefore
+      if (next) { get(root.api + "schedule/" + next); return }
       root.failures = 0
       root.schedule = Schedule.join(root.pages)
       root.scheduleDue = root.now + 30 * root.minute
@@ -310,7 +321,8 @@ Item {
   // near midnight isn't always ours; two days at once take turns.
   function fetchScores() {
     if (scoresFetch.running) return
-    const days = [...new Set(activeGames.filter(g => g.id !== currentId).map(g => g.day))]
+    const looked = browsing ? leagueGames.filter(g => Schedule.isOn(g, Date.now())) : []
+    const days = [...new Set(activeGames.filter(g => g.id !== currentId).concat(looked).map(g => g.day))]
     if (!days.length) return
     scoresFetch.turn++
     scoresFetch.get(api + "score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
@@ -323,8 +335,18 @@ Item {
       const reply = Reply.parse(output)
       const scores = scoresTimer.heard(reply) ? Game.parseScores(reply.body) : null
       // The one on the scorebug has the better feed.
-      if (scores) root.take(scores.filter(g => g.id !== root.currentId), "scores", reply.age)
+      if (!scores) return
+      root.take(scores.filter(g => g.id !== root.currentId), "scores", reply.age)
+      if (root.browsing) root.others = root.byId(scores, reply.age)
     }
+  }
+
+  onBrowsingChanged: if (browsing && config.autoRefresh) fetchScores()
+
+  function byId(list, age) {
+    const found = {}
+    list.forEach(game => { found[game.id] = Object.assign({}, game, { taken: Date.now() - age * 1000 }) })
+    return found
   }
 
   // New readings, from one of the two feeds, taken age seconds ago.

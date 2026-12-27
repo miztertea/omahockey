@@ -49,10 +49,9 @@ KeyboardPanel {
   focusTarget: layout
   padding: Style.spacing.popupPadding + Style.space(10)
 
-  readonly property bool wide: ["standings", "playoffs"].includes(page)
   // The settings' own pages, down the side.
   readonly property real sideW: inSettings ? Style.space(160) + layout.spacing : 0
-  readonly property int targetW: fittedContentWidth(Style.space(wide ? 1050 : inSettings ? 700 : 520))
+  readonly property int targetW: fittedContentWidth(Style.space(inSettings ? 700 : 1050))
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
   Behavior on contentWidth { enabled: menu.heightLive; EaseOut {} }
@@ -64,6 +63,9 @@ KeyboardPanel {
     anchors.fill: parent
     spacing: Style.space(20)
     Keys.onEscapePressed: menu.dismissed()
+
+    // Everybody's scores, for as long as somebody is looking.
+    Binding { target: menu.feed; property: "browsing"; value: menu.open && menu.page === "schedule" }
 
     // What there is to see on the left, the settings off to the right.
     Item {

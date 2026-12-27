@@ -16,6 +16,7 @@
   "feat.assists": "%1 ASSISTS",
   "feat.points": "%1 POINTS",
   "feat.brief": "%1!",
+  "yesterday": "Yesterday",
   "today": "Today",
   "tomorrow": "Tomorrow",
   "vs": "vs %1",
@@ -204,8 +205,11 @@
   "pageAbout.hotkeys": "The game, a few keys away",
   "pageAbout.general": "Updates, and what's kept on this computer",
 
-  "schedule.next": "Up next",
   "schedule.tonight": "Tonight",
+  "schedule.coming": "Coming up",
+  "schedule.results": "Latest results",
+  "schedule.around": "Around the league",
+  "schedule.lastTen": "%1 last ten",
   "schedule.none": "No games coming up",
   "schedule.noTeams": "Pick your teams in Settings and their games show up here.",
 
