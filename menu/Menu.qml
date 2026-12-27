@@ -125,8 +125,8 @@ KeyboardPanel {
         // Out in the padding.
         ScrollBar.vertical: ScrollMark {
           parent: layout.parent
-          x: layout.width + Style.space(11); y: body.y
-          width: Style.space(4); height: view.height
+          x: layout.width + Style.space(7); y: body.y
+          thickness: Style.space(4); height: view.height
           color: Util.alpha(Commons.Color.popups.text, 0.35)
         }
 

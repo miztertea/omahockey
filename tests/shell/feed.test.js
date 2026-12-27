@@ -179,8 +179,8 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     } }`, { onSaid: (name, value) => seen.push(value) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(seen, [[IDS.next, [], 1, { season: null, playoffs: null }]])
-    assert.deepEqual([looks.landing, looks.videos], [2, 2], "and no more once it's there")
+    assert.deepEqual(seen, [[IDS.next, { away: [], home: [] }, 1, { season: null, playoffs: null }]])
+    assert.deepEqual([looks.landing, looks.videos], [2, 3], "and no more once it's there")
   })
 
   // This one publishes every 2 seconds and says so, and hands out the old copy

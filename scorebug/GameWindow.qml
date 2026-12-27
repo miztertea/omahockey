@@ -22,11 +22,9 @@ OverlayWindow {
   shown: panel.opacity > 0
   onVisibleChanged: if (visible) Hyprland.refreshMonitors()
 
-  // Always from the top left, for the same reason as the scorebug's: only as
-  // big as it has to be, and the whole screen during a drag.
-  anchors { top: true; left: true; right: moving; bottom: moving }
-  implicitWidth: Math.ceil(panel.x + panel.width)
-  implicitHeight: Math.ceil(panel.y + panel.height + panel.pad)
+  // The whole screen for as long as it's open: Hyprland animates a window like
+  // this to a new size, with what's in it stretched along the way.
+  anchors { top: true; left: true; right: true; bottom: true }
   mask: Region { item: panel }
 
   // The screen, short of the bar.

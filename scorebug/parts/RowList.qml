@@ -18,5 +18,5 @@ ListView {
   height: rows * (rowH + spacing) - spacing
   clip: true
   boundsBehavior: Flickable.StopAtBounds
-  ScrollBar.vertical: ScrollMark { width: Math.max(2, list.bug.px(4)); color: "#6A6A6A" }
+  ScrollBar.vertical: ScrollMark { thickness: list.bug.px(4); color: "#6A6A6A" }
 }

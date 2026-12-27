@@ -63,13 +63,12 @@ DropPanel {
   width: Math.max(bug.stripItem.width, bug.px(bug.widest))
   bodyH: body.height
 
-  // Anywhere there's nothing to click.
-  DragArea {
-    anchors.fill: parent
-    frame: panel.parent
-    onStarted: panel.moveStarted()
-    onMoved: (dx, dy) => panel.moved(dx, dy)
-    onEnded: panel.moveEnded()
+  // The top of it is what to move it by, tabs and all: over them, a press that
+  // goes nowhere is still theirs.
+  Rectangle {
+    width: parent.width; height: body.y + header.height
+    topLeftRadius: panel.radius; topRightRadius: panel.radius
+    color: Qt.rgba(1, 1, 1, handle.containsMouse || mover.active ? 0.1 : 0.05)
   }
 
   Column {
@@ -82,6 +81,20 @@ DropPanel {
       id: header
       width: parent.width; height: panel.bug.px(30)
       z: 1                              // for what the buttons say
+      DragHandler {
+        id: mover
+        margin: panel.pad
+        target: null
+        grabPermissions: PointerHandler.CanTakeOverFromAnything
+        onActiveChanged: if (active) panel.moveStarted(); else panel.moveEnded()
+        onActiveTranslationChanged: if (active) panel.moved(activeTranslation.x, activeTranslation.y)
+      }
+      MouseArea {
+        id: handle
+        anchors { fill: parent; margins: -panel.pad }
+        hoverEnabled: true
+        cursorShape: mover.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+      }
       Tabs {
         visible: !panel.opened
         bug: panel.bug
@@ -160,9 +173,9 @@ DropPanel {
       boundsBehavior: Flickable.StopAtBounds
       ScrollBar.vertical: ScrollMark {
         parent: panel
-        x: body.x + body.width + panel.bug.px(4); y: body.y + scroller.y
+        x: body.x + body.width; y: body.y + scroller.y
         height: scroller.height
-        width: Math.max(2, panel.bug.px(4)); color: "#6A6A6A"
+        thickness: panel.bug.px(4); color: "#6A6A6A"
       }
       Loader {
         id: content
@@ -200,6 +213,8 @@ DropPanel {
   readonly property Component videosPage: Videos {
     bug: panel.bug
     room: content.room
+    side: panel.sideShown
+    onPicked: side => panel.side = side
     onOpened: what => panel.open(what)
   }
   readonly property Component lineupsPage: Lineups {

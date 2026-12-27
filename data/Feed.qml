@@ -59,7 +59,7 @@ Item {
   property alias person: books.person   // and the player and team, see Almanac.qml
   property alias club: books.club
   property var details: null    // about that one, see Details.js
-  property var videos: null     // of it, see Videos.js
+  property var videos: null     // { game } of it, or { away, home } before, see Videos.js
   readonly property alias almanac: books
   readonly property alias album: pictures
   readonly property alias storage: disk
@@ -528,21 +528,30 @@ Item {
     }
   }
 
-  // Before the game there are none of it yet, but of the team's last ones.
+  // Before the game there are none of it yet, but of both teams' last ones.
   function fetchVideos() {
     if (videosFetch.running) return
-    const { id, started, teams } = details, ours = Teams.topSide(teams, config.teams)
+    const { id, started, teams } = details
     videosFetch.game = id
-    const tag = started ? "gameid-" + id : "teamid-" + teams[ours].id
-    videosFetch.get(videoApi + "?$limit=50&tags.slug=" + tag)
+    videosFetch.found = {}
+    videosFetch.tags = started ? { game: "gameid-" + id }
+      : { away: "teamid-" + teams.away.id, home: "teamid-" + teams.home.id }
+    videosFetch.next()
   }
 
   Ask {
     id: videosFetch
     property string game: ""
+    property var tags: ({})
+    property var found: ({})
+    readonly property string wanted: Object.keys(tags).find(key => !found[key]) ?? ""
+    function next() { get(root.videoApi + "?$limit=50&tags.slug=" + tags[wanted]) }
     onDone: output => {
       const latest = Videos.parse(output)
-      if (latest && game === root.watching) root.videos = latest
+      if (!latest || game !== root.watching) return
+      found = Object.assign({}, found, { [wanted]: latest })
+      if (wanted) next()
+      else root.videos = found
     }
   }
 

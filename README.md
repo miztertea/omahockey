@@ -147,7 +147,7 @@ have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`
 | Left click the puck | Show or hide the scorebug |
 | Right click the puck | The menu: schedule, standings, playoffs and settings |
 | Click the scorebug | All about the game: goals, shots, stats, the preview before it and the recap after |
-| Drag that panel | Put it anywhere on the screen. Back near the scorebug, it snaps into place |
+| Drag that panel by its top bar | Put it anywhere on the screen. Back near the scorebug, it snaps into place |
 | Click its pin | It stays when the scorebug goes, until you close it |
 | Click its headphones | Your team's radio broadcast, during a game. It goes on with the panel closed |
 | Click a player or a team there | All about them |
@@ -274,7 +274,8 @@ pick a team or a game, or open the schedule.
   up to date, and every 5 minutes while it's open.
 - More about a game while you have it open, once a minute during it and every 5
   otherwise, with pictures of the players from `assets.nhle.com`.
-- With it, the list of its videos from `forge-dapi.d3.nhle.com` and their
+- With it, the list of its videos, or before it both teams' latest, from
+  `forge-dapi.d3.nhle.com`, and their
   pictures from `media.d3.nhle.com`. A page that doesn't come is asked for again
   after 10 seconds.
 - Before a game you have open: the lineups its writers expect, from
