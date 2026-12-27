@@ -186,6 +186,7 @@
   "tracked.savedHigh": "High-danger saves",
   "tracked.savedMid": "Mid-range saves",
   "tracked.savedLong": "Long-range saves",
+  "unit.seconds": "%1 s",
   "unit.mph": "%1 mph",
   "unit.kmh": "%1 km/h",
   "unit.miles": "%1 mi",
@@ -352,6 +353,7 @@
   "option.barClock": "Clock",
   "option.barMore": "Other games on",
   "option.autoRefresh": "Update in the background",
+  "option.delay": "Delay",
   "option.cacheLimit": "Use up to",
   "option.cacheDays": "Keep pictures for",
 
@@ -452,6 +454,8 @@
 
   "general.updates": "Updates",
   "general.updatesAbout": "Live scores, the schedule and notifications all need this.",
+  "general.delayAbout": "How far everything runs behind the game. Raise it if goals show up here before your broadcast has them. %1 seconds is the least that keeps the clock smooth.",
+  "general.delayShort": "Under %1 seconds, news is up sooner, but the clock can jump: the league only has an update every 20 seconds.",
   "general.cache": "Saved files",
   "general.cacheAbout": "Logos, pictures and the latest standings, so pages open right away.",
   "general.cacheOf": "of %1",

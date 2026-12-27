@@ -77,6 +77,7 @@ Sheet {
   GeneralTab {
     width: 520
     strings: sheet.strings; feed: sheet.feed
+    scroller: Flickable {}
   }
   BarTab {
     width: 520

@@ -51,6 +51,11 @@ test("place and size are bounded", () => {
     .map(raw => Settings.sizeFactor(Settings.read(raw))), [1, 1.25, 1.6, 1.25])
 })
 
+test("the delay is a number of seconds, up to two minutes", () => {
+  assert.deepEqual([undefined, null, "x", {}, -5, 0, "45", 30.4, 999].map(delay => Settings.read({ delay }).delay),
+    [25, 25, 25, 25, 0, 0, 45, 30, 120])
+})
+
 test("notifications are off until asked for", () => {
   const all = ["notifications", "notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyOvertime",
     "notifyFinal"]

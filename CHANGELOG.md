@@ -15,6 +15,12 @@ What's new in each version. Until 1.0, anything may still change.
 **New: the menu goes where you want it**
 - Drag it by its top bar, and pin it to keep it up next to your apps
 
+**New: a steady clock, in step with your broadcast**
+- Everything runs 25 seconds behind the game, so the clock knows where it's headed and
+  doesn't jump back at a whistle
+- Is your broadcast further behind? Set the **Delay** to match, up to 2 minutes. Or take
+  the news as soon as it's there, at 0
+
 **Fixed**
 - Unplugging or switching off a display could crash Omarchy's shell
 - The radio went off at the final horn. Now you get the postgame too

@@ -126,7 +126,11 @@ Item {
     property string wanted: ""          // by whoever asked last
     onDone: output => {
       const reading = Game.parsePlayByPlay(output)
-      if (reading) root.take(root.timed([reading], 0), "game")
+      if (reading) {
+        // It's over: what was still to come up is older.
+        root.waiting = root.waiting.filter(({ id }) => id !== reading.id)
+        root.put([Object.assign(reading, { feed: "game", taken: Date.now() })])
+      }
       if (wanted !== game) root.look(wanted)
       else if (!reading) root.lookFailed()
     }
@@ -433,7 +437,7 @@ Item {
         // Another game was put up meanwhile.
         if (game !== live.game) timer.interval = 1
         const reading = isNews ? Game.parsePlayByPlay(reply.body) : null
-        if (reading) root.take(root.timed([reading], reply.age), "game")
+        if (reading) root.receive([reading], "game", reply.age)
       }
     }
   }
@@ -463,41 +467,89 @@ Item {
     onDone: output => {
       const reply = Reply.parse(output)
       const scores = scoresTimer.heard(reply) ? Game.parseScores(reply.body) : null
-      // Those with a play-by-play have the better feed.
-      if (!scores) return
-      root.timed(scores, reply.age)
-      root.take(scores.filter(g => !root.isRead(g)), "scores")
-      if (root.browsing) root.others = root.byId(scores)
+      if (scores) root.receive(scores, "scores", reply.age)
     }
   }
 
   onBrowsingChanged: if (browsing) fetchScores()
 
-  function byId(list) {
-    const found = {}
-    list.forEach(game => { found[game.id] = game })
-    return found
-  }
+  // ---- The delay -----------------------------------------------------------
 
-  // Notes on new readings that they were taken age seconds ago, with their
-  // clocks going on from the last ones.
-  function timed(list, age) {
+  // Readings wait here until they're as old as the delay, and taken is when
+  // that is. So the next one is known before the last one's time is up, and the
+  // clock can head for it.
+  readonly property int delay: config.delay * 1000
+  property var waiting: []
+
+  function receive(list, feed, age) {
     const at = Date.now()
-    list.forEach(game => {
-      game.taken = at - age * 1000
-      Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
-    })
-    return list
+    list.forEach(game => { game.feed = feed; game.taken = at - age * 1000 + delay })
+    // Not with nothing to show meanwhile, or no play-by-play.
+    const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
+    const first = list.filter(game => !delay || isMissing(game)), rest = list.filter(game => !first.includes(game))
+    waiting = waiting.concat(rest)
+    if (first.length) put(first)
+    if (rest.length) {
+      readings = aimed(readings)
+      others = aimed(others)
+      updated()
+    }
+    release.set()
   }
 
-  // New readings, from one of the two feeds.
-  function take(list, feed) {
+  // Readings by id, with their clocks headed for the next ones.
+  function aimed(shown) {
+    const at = Date.now(), result = {}
+    Object.keys(shown).forEach(id => {
+      const next = waiting.find(game => game.id === id && game.feed === shown[id].feed)
+      result[id] = next ? Game.headFor(shown[id], next, at) : shown[id]
+    })
+    return result
+  }
+
+  // On the screen, their clocks going on from the last ones.
+  function put(list) {
+    const at = Date.now(), fresh = {}
+    list.forEach(game => {
+      Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
+      fresh[game.id] = game
+    })
+    const latest = Object.values(aimed(fresh))
+    // Those with a play-by-play have the better feed.
+    take(latest.filter(game => game.feed === "game" || !isRead(game)))
+    if (browsing) others = Object.assign({}, others, aimed(fresh))
+  }
+
+  Timer {
+    id: release
+    function set() {
+      if (!root.waiting.length) return
+      interval = Math.max(1, Math.min(...root.waiting.map(game => game.taken)) - Date.now())
+      restart()
+    }
+    onTriggered: {
+      const at = Date.now(), due = root.waiting.filter(game => game.taken <= at)
+      root.waiting = root.waiting.filter(game => game.taken > at)
+      if (due.length) root.put(due)
+      set()
+    }
+  }
+
+  // Moved while a game is on: what's waiting moves along, and stays in order.
+  property int lastDelay: delay
+  onDelayChanged: {
+    waiting.forEach(game => { game.taken += delay - lastDelay })
+    lastDelay = delay
+    release.set()
+  }
+
+  // New readings, each with the feed it's from.
+  function take(list) {
     const latest = Object.assign({}, readings), heard = {}
     schedule.filter(({ id }) => calls[id]).forEach(({ id }) => { heard[id] = calls[id] })
     const starts = [], overtimes = [], ends = [], goals = [], feats = []
     list.filter(isWanted).forEach(game => {
-      const previous = latest[game.id]
-      game.feed = feed
+      const previous = latest[game.id], { feed } = game
       if (Game.isStale(previous, game)) return
       latest[game.id] = game
       if (game.plays) heard[game.id] = game.plays

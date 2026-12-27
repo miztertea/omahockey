@@ -13,10 +13,11 @@ process.on("exit", () => fs.rmSync(scratch, { recursive: true, force: true }))
 const atOnce = Math.ceil(os.availableParallelism() / 2)
 process.setMaxListeners(0)
 
-// For a Feed: ask this server in place of the NHL, and keep the cache apart.
+// For a Feed: ask this server in place of the NHL, keep the cache apart, and
+// don't hold anything back.
 // prefix is "feed." for a Service, which has one inside.
 function feedOptions(base, { cache = "cache", beat = 10000, settings = {}, prefix = "" }) {
-  return `settings: (${JSON.stringify(settings)})
+  return `settings: (${JSON.stringify({ delay: 0, ...settings })})
     ${prefix}api: "${base}/v1/"; ${prefix}videoApi: "${base}/videos"
     ${prefix}almanac.statsApi: "${base}/stats/"; ${prefix}almanac.recordsApi: "${base}/records/"
     ${prefix}almanac.storyApi: "${base}/stories"; ${prefix}logoBase: "${base}/logo/"
