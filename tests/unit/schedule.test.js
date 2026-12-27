@@ -166,3 +166,11 @@ test("one game by itself", () => {
   assert.deepEqual(ids([Schedule.parseGame(JSON.stringify(landing))]), [9])
   assert.equal(Schedule.parseGame("sorry"), null)
 })
+
+test("on the radio from half an hour before, those you follow first", () => {
+  const at = (id, away, home, minutes, state) =>
+    ({ id, away, home, state, start: now + minutes * 60000, tbd: false })
+  const list = [at("a", "DAL", "STL", -60, "LIVE"), at("b", "CAR", "NYR", 30, "FUT"), at("c", "EDM", "CGY", 31, "FUT"),
+    at("d", "VAN", "SEA", -200, "FINAL"), at("e", "OTT", "BUF", -300, "LIVE"), at("f", "UTA", "SJS", 10, "PPD")]
+  assert.deepEqual(Schedule.onAir(list, TEAMS, now).map(({ id }) => id), ["b", "e", "a"])
+})

@@ -32,7 +32,10 @@ function abbrev(value) {
 
 function id(value) { return matching(value, /^\d{6,12}$/) }
 function day(value) { return matching(value, /^\d{4}-\d{2}-\d{2}$/) }
-function gameState(value) { return matching(value, /^(FUT|PRE|LIVE|CRIT|FINAL|OFF|PPD|SUSP|CNCL)$/) }
+// For a minute after the horn it's "OVER", until the league calls it final.
+function gameState(value) {
+  return matching(value === "OVER" ? "CRIT" : value, /^(FUT|PRE|LIVE|CRIT|FINAL|OFF|PPD|SUSP|CNCL)$/)
+}
 function periodType(value) { return matching(value, /^(REG|OT|SO)$/, "REG") }
 
 // The channels a game is on, as [{ network, country }, ...]: the league's, or our

@@ -12,7 +12,7 @@ DropPanel {
 
   property bool pinned: false           // stays when the scorebug goes
   property bool sliding: true           // out from the strip
-  property string radio: ""             // whose is on, see Director
+  property string radio: ""             // whose is on, see Tuner
   property string radioTrouble: ""
   property string bell: ""              // the game's, "on" or "off", or "" for none
   signal bellToggled()
@@ -112,7 +112,8 @@ DropPanel {
       Row {
         anchors.right: parent.right
         HeaderButton {
-          visible: panel.bug.live && !!(panel.bug.game.radio?.away || panel.bug.game.radio?.home) || panel.radio !== ""
+          visible: panel.radio !== ""
+            || !panel.bug.nextMode && !!(panel.bug.game?.radio?.away || panel.bug.game?.radio?.home)
           icon: "\u{F02CB}"
           name: panel.radio ? "radioOff" : "radio"
           color: panel.radio ? panel.bug.gold : idle

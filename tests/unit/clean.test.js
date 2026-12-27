@@ -11,6 +11,7 @@ test("identifiers are what they should be, or empty", () => {
   assert.equal(Clean.abbrev("car"), "CAR")
   assert.equal(Clean.id(2026020471), "2026020471")
   assert.equal(Clean.day("2026-12-26"), "2026-12-26")
+  assert.equal(Clean.gameState("OVER"), "CRIT", "not final yet")
   for (const bad of ["<img src=x>", "../evil", "1; rm -rf /", null, undefined, {}]) {
     for (const check of [Clean.abbrev, Clean.id, Clean.day, Clean.gameState, Clean.periodTime]) {
       assert.equal(check(bad), "")

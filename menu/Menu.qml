@@ -22,7 +22,7 @@ KeyboardPanel {
   readonly property var feed: service.feed
   readonly property var director: service.director
 
-  readonly property var views: ["schedule", "calendar", "standings", "playoffs"]
+  readonly property var views: ["schedule", "calendar", "standings", "playoffs", "radio"]
   readonly property var settings: ["teams", "scorebug", "bar", "notifications", "hotkeys", "general"]
   property string page: "schedule"
   property string lastSetting: "teams"
@@ -93,7 +93,11 @@ KeyboardPanel {
     // Everybody's scores, for as long as somebody is looking.
     Binding {
       target: menu.feed; property: "browsing"
-      value: menu.open && ["schedule", "calendar"].includes(menu.page)
+      value: menu.open && ["schedule", "calendar", "radio"].includes(menu.page)
+    }
+    Binding {
+      target: menu.service; property: "eyed"
+      value: menu.open && menu.page === "radio" ? current.item?.eyed ?? "" : ""
     }
 
     // What there is to see on the left, the settings off to the right.
@@ -202,6 +206,18 @@ KeyboardPanel {
     room: menu.room
     onOpened: id => { menu.director.lookBack(id, true); menu.dismissed() }
     KeepFresh {}
+  }
+
+  readonly property Component radioPage: RadioTab {
+    strings: menu.strings
+    feed: menu.feed
+    radio: menu.service.radio
+    onAir: menu.service.onAir
+    levels: menu.service.levels
+    room: menu.room
+    onPicked: id => menu.show(id)
+    onRung: id => menu.service.ring(id)
+    onListened: (id, side) => menu.service.listen(id, side)
   }
 
   component KeepFresh: Timer {

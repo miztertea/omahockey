@@ -2,6 +2,20 @@
 
 What's new in each version. Until 1.0, anything may still change.
 
+## 0.21.0
+
+**New: a Radio page in the menu**
+- Every game on the air, from either team's booth, with the play-by-play as it comes in
+- The radio plays on when the scorebug moves to another game
+- A game you listen to joins the ones you follow
+- The hotkey stops the radio, or starts the last broadcast again, or your top team's
+
+**Fixed**
+- The radio went off at the final horn. Now you get the postgame too
+- The scorebug could say "Pregame" for a minute after the horn
+- With **Update in the background** off, what you have open now stays up to date
+- The clock on My Schedule stood still between updates in an intermission
+
 ## 0.20.0
 
 The first release. Everything's here, and it needs miles: games, teams and screens it

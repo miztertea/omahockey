@@ -208,7 +208,7 @@ BarWidget {
     bar: root.bar
     // What was left out is in the tooltip.
     tooltipText: (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
-      + (root.director?.radio ? catalog.t("radio.team").arg(root.director.game[root.director.radio].abbrev) + "\n" : "")
+      + (root.onAir ? catalog.t("radio.team").arg(root.service?.radio.team ?? "") + "\n" : "")
       + catalog.t(root.following ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
     onPressed: mouseButton => {

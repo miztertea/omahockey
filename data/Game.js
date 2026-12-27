@@ -1,15 +1,16 @@
 .pragma library
 .import "Clean.js" as Clean
 .import "Events.js" as Events
+.import "Plays.js" as Plays
 .import "Shots.js" as Shots
 
 // One game as the league last reported it. A reading, from either feed:
 //   { id, state, start, away: { abbrev, score, shots }, home: {...},
 //     period, periodType, maxRegulation, seconds, running, intermission,
-//     situation, shootout, events, marks, goalies, best, radio }
+//     situation, shootout, events, marks, goalies, best, plays, radio }
 // seconds is what's left on the clock. From situation on, it all comes only from
 // the play-by-play; see Shots.js for the marks,
-// goalies and best. radio is a link to each team's own broadcast, or "".
+// goalies and best, and Plays.js. radio is a link to each team's own broadcast, or "".
 
 const MAX_PLAYS = 1500
 const PERIOD_SECONDS = 1200
@@ -66,6 +67,7 @@ function read(raw) {
     marks: Shots.marks(plays, players, teams),
     goalies: Shots.goalies(plays, players, teams),
     best: Shots.best(plays, players, teams),
+    plays: Plays.called(plays, players, teams, maxRegulation),
     radio: { away: radio(away), home: radio(home) }
   }
 }

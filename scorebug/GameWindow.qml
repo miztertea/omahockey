@@ -13,6 +13,8 @@ OverlayWindow {
 
   required property var director
   required property var dock            // the ScorebugWindow
+  required property var radio           // the Tuner
+  signal listened(string id, string side)
   signal changed(var values)            // settings to save
   signal rung(string id)                // a game's bell
   readonly property bool playing: panel.video !== ""
@@ -62,9 +64,10 @@ OverlayWindow {
     bug: win.dock.bug
     shown: win.director.panelShown
     pinned: win.director.pinned
-    radio: win.director.radio
-    radioTrouble: win.director.radioTrouble
-    onRadioOpened: win.director.openRadio()
+    readonly property bool tuned: win.radio.game === win.director.game?.id
+    radio: tuned && win.radio.on ? win.radio.side : ""
+    radioTrouble: tuned ? win.radio.trouble : ""
+    onRadioOpened: win.radio.openInBrowser()
     sliding: win.docked
     room: win.docked ? dockRoom : win.areaH - 2 * (win.gap + pad)
 
@@ -79,7 +82,7 @@ OverlayWindow {
     }
     onBellToggled: win.rung(win.director.subject.id)
     onPinToggled: win.director.pinned = !win.director.pinned
-    onRadioToggled: side => win.director.toggleRadio(side)
+    onRadioToggled: side => win.listened(win.director.game.id, side)
     onClosed: win.director.trayOpen = false
 
     onMoveStarted: { win.start = Qt.point(x, y); win.held = win.start; win.moving = true }

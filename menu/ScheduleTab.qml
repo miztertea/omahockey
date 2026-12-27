@@ -9,7 +9,6 @@ import "../data/Teams.js" as Teams
 import "../lib"
 import "../lib/Format.js" as Format
 import "../lib/Settings.js" as Settings
-import "../scorebug"
 import "../scorebug/panel"
 import "controls"
 
@@ -31,7 +30,7 @@ Row {
   readonly property var tonight: board.filter(line => !Game.isFinal(line.state))
   readonly property var coming: feed.nextGames.filter(game => !board.some(line => line.id === game.id))
   // On the big plate: the first of tonight's, or the next one.
-  readonly property var headline: tonight[0] ?? coming[0] ?? null
+  readonly property var headline: tonight[0] ?? (coming.length ? Schedule.line(coming[0]) : null)
   readonly property var later: soonest(coming.slice(tonight.length ? 0 : 1), 10)
   // They make way for a busy night.
   readonly property int busy: tonight.length + feed.leagueGames.length
@@ -70,7 +69,18 @@ Row {
       Column {
         width: parent.width
         spacing: Style.space(4)
-        Repeater { model: root.later; delegate: Coming { width: parent.width } }
+        Repeater {
+          model: root.later
+          delegate: NextRow {
+            required property var modelData
+            width: parent.width
+            game: modelData
+            strings: root.strings
+            feed: root.feed
+            onClicked: root.picked(game.id)
+            onRung: root.rung(game.id)
+          }
+        }
       }
     }
     Label {
@@ -147,47 +157,21 @@ Row {
     }
   }
 
-  // The bell of a game in a row or on the plate, at its end.
-  component EndBell: GameBell {
-    property var game
-    anchors { right: parent.right; rightMargin: Style.space(6); verticalCenter: parent.verticalCenter }
-    strings: root.strings
-    on: Schedule.hasBell(game, root.feed.config)
-    onClicked: root.rung(game.id)
-  }
-  component RightClick: TapHandler {
-    property var game
-    acceptedButtons: Qt.RightButton
-    onTapped: root.rung(game.id)
-  }
-
   // The matchup, and under it how both are doing, where it is and who has it.
   component Headline: Column {
     id: big
     readonly property var game: root.headline
-    // From the board, so with a score.
-    readonly property bool isTonight: !!game.away.abbrev
-    readonly property string away: game.away.abbrev ?? game.away
-    readonly property string home: game.home.abbrev ?? game.home
 
-    Billboard {
-      bug: ScoreBug {
-        still: true
-        unit: big.width / 640
-        strings: root.strings
-        kitFor: root.feed.kit
-        records: root.feed.records
-        now: root.feed.now
-        mode: big.isTonight ? "game" : "next"
-        game: big.isTonight ? big.game : null
-        nextGame: big.isTonight ? null : big.game
-        clockSeconds: big.isTonight ? Schedule.secondsLeft(big.game, clock.date.getTime()) : 0
-      }
-      ClickArea { onClicked: root.picked(big.game.id) }
+    Matchup {
+      line: big.game
+      strings: root.strings
+      feed: root.feed
+      now: clock.date.getTime()
+      onPicked: root.picked(big.game.id)
     }
     Card {
       width: parent.width; height: Style.space(52)
-      Standing { anchors.left: parent.left; abbrev: big.away }
+      Standing { anchors.left: parent.left; abbrev: big.game.away.abbrev }
       Lines {
         anchors.centerIn: parent
         width: parent.width - Style.space(330)
@@ -197,31 +181,16 @@ Row {
       }
       Standing {
         anchors { right: bell.left; rightMargin: Style.space(8) }
-        abbrev: big.home
+        abbrev: big.game.home.abbrev
         side: Text.AlignRight
       }
-      EndBell { id: bell; game: big.game }
-    }
-  }
-
-  // Two lines, the first one louder.
-  component Lines: Column {
-    id: lines
-    property string over: ""
-    property string under: ""
-    property int side: Text.AlignLeft
-    spacing: Style.space(1)
-    Label {
-      width: parent.width; elide: Text.ElideRight; horizontalAlignment: lines.side
-      text: lines.over
-      font.bold: true
-    }
-    Label {
-      visible: text !== ""
-      width: parent.width; elide: Text.ElideRight; horizontalAlignment: lines.side
-      text: lines.under
-      font.pixelSize: Style.font.bodySmall
-      muted: true
+      GameBell {
+        id: bell
+        anchors { right: parent.right; rightMargin: Style.space(6); verticalCenter: parent.verticalCenter }
+        strings: root.strings
+        on: Schedule.hasBell(big.game, root.feed.config)
+        onClicked: root.rung(big.game.id)
+      }
     }
   }
 
@@ -233,54 +202,6 @@ Row {
     width: Style.space(145)
     over: row ? "#" + row.rank + " " + root.strings.t("division." + Teams.find(abbrev).division) : ""
     under: row?.lastTen ? root.strings.t("schedule.lastTen").arg(row.lastTen) : ""
-  }
-
-  component Coming: Tile {
-    id: row
-    required property var modelData
-    height: Style.space(38)
-    onClicked: root.picked(modelData.id)
-    RightClick { game: row.modelData }
-    EndBell { id: bell; game: row.modelData }
-
-    Lines {
-      id: when
-      x: Style.space(12)
-      anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(92)
-      over: root.dayOf(row.modelData)
-      under: Format.startTime(row.modelData, root.strings, root.locale)
-    }
-    Row {
-      id: matchup
-      anchors { left: when.right; verticalCenter: parent.verticalCenter }
-      spacing: Style.space(8)
-      Team { abbrev: row.modelData.away }
-      Label { anchors.verticalCenter: parent.verticalCenter; text: "@"; muted: true }
-      Team { abbrev: row.modelData.home }
-    }
-    Lines {
-      anchors {
-        left: matchup.right; leftMargin: Style.space(8); right: bell.left; rightMargin: Style.space(8)
-        verticalCenter: parent.verticalCenter
-      }
-      side: Text.AlignRight
-      over: row.modelData.arena
-      under: Format.channels(row.modelData.tv, root.locale)
-    }
-  }
-
-  component Team: Row {
-    id: team
-    property string abbrev: ""
-    spacing: Style.space(8)
-    Badge { abbrev: team.abbrev }
-    Lines {
-      anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(60)
-      over: team.abbrev
-      under: root.feed.records[team.abbrev] ?? ""
-    }
   }
 
   component Badge: TeamBadge {

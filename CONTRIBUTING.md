@@ -13,7 +13,7 @@ the maintainer merges. Security problems go [another way](SECURITY.md).
 | `Service.qml` | The long-lived half: ties the feed, the director and the scorebug together, and takes commands |
 | `BarWidget.qml` | The puck in the bar, and the menu's anchor |
 | `Notifier.qml` | Desktop notifications |
-| `Radio.qml` | The teams' radio broadcasts |
+| `Tuner.qml`, `Radio.qml` | Which radio broadcast is on, and what plays it |
 | `Hotkeys.qml` | Puts the hotkeys into Hyprland while it runs |
 | `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches the games and `Almanac.qml` everything else; the `.js` files parse, and check everything on the way in |
 | `lib/` | Settings, times and scores in words, demo games |

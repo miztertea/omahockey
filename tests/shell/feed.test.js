@@ -184,6 +184,32 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual([looks.landing, looks.videos], [2, 3], "and no more once it's there")
   })
 
+  test("without updates in the background, only what's open keeps up", async () => {
+    for (const open of ["onScreen: open", "browsing: open", `listening: open ? "${IDS.dal}" : ""`]) {
+      const league = await openLeague(), counts = [], games = [IDS.car, IDS.dal]
+      const settings = { teams: ["CAR"], autoRefresh: false }
+      const count = () => games.map(id => league.looks[`gamecenter/${id}/play-by-play`] ?? 0)
+        .concat(league.looks["score/" + day] ?? 0).reduce((a, b) => a + b)
+      const shell = run(`
+      property bool open: false
+      Feed {
+        ${feedOptions(league.base, { settings, cache: open.slice(0, 8), beat: 400 })}
+        ${open.replace("open", "root.open")}
+      }
+      Timer { interval: 1000; running: true; onTriggered: { root.say("", 0); root.open = true } }
+      Timer { interval: 3500; running: true; onTriggered: root.open = false }
+      Timer { interval: 4100; running: true; onTriggered: root.say("", 0) }
+      Timer { interval: 5500; running: true; onTriggered: { root.say("", 0); Qt.quit() } }`,
+      { onSaid: () => counts.push(count()) })
+      assert.deepEqual(await shell.exited, [])
+      league.stop()
+      const [before, during, after] = counts
+      assert.equal(before, 0, "nothing by itself")
+      assert.ok(during >= 3, `${open}: ${during} looks`)
+      assert.equal(after, during, "and quiet again")
+    }
+  })
+
   // This one publishes every 2 seconds and says so, and hands out the old copy
   // for a moment after each change.
   test("sees every copy the league publishes, soon, in few requests", async () => {
