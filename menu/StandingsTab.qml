@@ -19,18 +19,22 @@ Column {
     ["goals", 42], ["lastTen", 54], ["streak", 42]
   ]
 
-  spacing: Style.space(12)
+  // As big as there's room for: 1 is for the smallest screens.
+  property real grow: 1
+  function space(n) { return Style.space(n * grow) }
+
+  spacing: space(12)
 
   Row {
     id: conferences
     visible: root.feed.standings.length > 0
-    spacing: Style.space(16)
+    spacing: root.space(16)
     Repeater {
       model: [["Central", "Pacific"], ["Metropolitan", "Atlantic"]]
       delegate: Column {
         required property var modelData
         width: (root.width - conferences.spacing) / 2
-        spacing: Style.space(16)
+        spacing: root.space(16)
         Repeater { model: modelData; delegate: Division { width: parent.width } }
       }
     }
@@ -48,17 +52,18 @@ Column {
   component Division: Card {
     id: division
     required property string modelData
-    height: table.height + Style.space(16)
+    height: table.height + root.space(16)
 
     Column {
       id: table
-      x: Style.space(8); y: x
+      x: root.space(8); y: x
       width: parent.width - 2 * x
       Item {
-        width: parent.width; height: Style.space(28)
+        width: parent.width; height: root.space(28)
         Heading {
           anchors.verticalCenter: parent.verticalCenter
           text: root.strings.t("division." + division.modelData)
+          fontSize: Math.round(Style.font.body * root.grow)
         }
         Stats { dim: true; valueOf: name => root.strings.t("stat." + name) }
       }
@@ -74,29 +79,29 @@ Column {
     required property var modelData
     readonly property bool followed: root.feed.config.teams.includes(modelData.abbrev)
 
-    height: Style.space(28)
+    height: root.space(28)
     radius: Math.min(Style.cornerRadius, Style.space(6))
     color: followed ? Util.alpha(Commons.Color.accent, 0.2) : "transparent"
     Rectangle { visible: row.followed; width: Style.space(3); height: parent.height; color: Commons.Color.accent }
 
-    Label {
+    Words {
       id: rank
       anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(20)
+      width: root.space(20)
       horizontalAlignment: Text.AlignHCenter
       text: Commons.I18n.formatNumber(row.modelData.rank)
       muted: true
     }
     TeamBadge {
       id: badge
-      anchors.left: rank.right; anchors.leftMargin: Style.space(4)
+      anchors.left: rank.right; anchors.leftMargin: root.space(4)
       anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(30); height: Style.space(21)
+      width: root.space(30); height: root.space(21)
       abbrev: row.modelData.abbrev
       kitFor: root.feed.kit
     }
-    Label {
-      anchors.left: badge.right; anchors.leftMargin: Style.space(8)
+    Words {
+      anchors.left: badge.right; anchors.leftMargin: root.space(8)
       anchors.right: numbers.left
       anchors.verticalCenter: parent.verticalCenter
       elide: Text.ElideRight
@@ -106,22 +111,24 @@ Column {
     Stats { id: numbers; valueOf: name => root.written(name, row.modelData[name]) }
   }
 
+  component Words: Label { font.pixelSize: Math.round(Style.font.body * root.grow) }
+
   // A row of the table's numbers, or of the names over them.
   component Stats: Row {
     id: line
     property bool dim: false
     required property var valueOf
-    anchors.right: parent.right; anchors.rightMargin: Style.space(8)
+    anchors.right: parent.right; anchors.rightMargin: root.space(8)
     anchors.verticalCenter: parent.verticalCenter
     Repeater {
       model: root.stats
       delegate: Label {
         required property var modelData
         readonly property bool points: modelData[0] === "points"
-        width: Style.space(modelData[1])
+        width: root.space(modelData[1])
         horizontalAlignment: Text.AlignRight
         text: line.valueOf(modelData[0])
-        font.pixelSize: line.dim ? Style.font.caption : Style.font.body
+        font.pixelSize: Math.round((line.dim ? Style.font.caption : Style.font.body) * root.grow)
         font.bold: points && !line.dim
         muted: line.dim || !points
       }

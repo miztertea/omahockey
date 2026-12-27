@@ -157,7 +157,7 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
     Director { id: director; feed: league }
     property var steps: [
       () => director.select("${IDS.over}"), () => {}, () => director.select("${IDS.next}"),
-      () => director.select("${IDS.car}"), () => director.select("${IDS.bos}")
+      () => director.select("${IDS.car}"), () => director.select("2026029999")
     ]
     Timer { interval: 700; repeat: true; running: true; onTriggered: {
       if (!root.steps.length) return Qt.quit()
@@ -169,7 +169,34 @@ describe("the director", { concurrency: true, timeout: 30000 }, () => {
     league.stop()
     const [, ...then] = said
     assert.deepEqual(then, [[IDS.over, true], [IDS.next, true], [IDS.car, true], [IDS.car, true]],
-      "the one that's over once it's in, and none that isn't ours")
+      "the one that's over once it's in, and none there isn't")
+  })
+
+  test("anybody else's game opens too, and is followed until it's put away", async () => {
+    const league = await openLeague(), said = []
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { beat: 300, settings: { teams: ["CAR"] }, cache: "guest" })} }
+    Director { id: director; feed: league; onNotice: kind => root.say("notice", kind) }
+    property var steps: [
+      () => director.select("${IDS.bos}"), () => {}, () => director.select("${IDS.over}"), () => {},
+      () => director.select("${IDS.van}"), () => director.togglePin(), () => director.hide(), () => {},
+      () => director.trayOpen = false, () => {}
+    ]
+    Timer { interval: 700; repeat: true; running: true; onTriggered: {
+      if (!root.steps.length) return Qt.quit()
+      root.steps.shift()()
+      const { mode, nextGame, game, shown, trayOpen } = director
+      root.say("up", [mode === "next" ? nextGame.id : game ? game.id : "", shown, trayOpen, league.guest])
+    } }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const { bos, over, van } = IDS
+    assert.deepEqual(said[1], [bos, true, false, bos], "it's on, so it's followed")
+    assert.deepEqual(said[3], [over, true, true, over], "the recap")
+    assert.deepEqual(said[4], [van, true, true, van], "the preview")
+    assert.deepEqual(said[7], [van, false, true, van], "pinned, it stays on its game")
+    assert.equal(said[9][3], "", "ours again")
+    assert.equal(said.length, 10, "and nothing to be notified of")
   })
 
   test("asked for after a restart, tonight's finished game comes back", async () => {

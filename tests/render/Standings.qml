@@ -22,5 +22,5 @@ Sheet {
   name: "Standings"
   color: Commons.Color.popups.background
 
-  StandingsTab { width: 1050; strings: sheet.strings; feed: sheet.feed }
+  StandingsTab { grow: Number(sheet.args[0] ?? 1); width: 1050 * grow; strings: sheet.strings; feed: sheet.feed }
 }

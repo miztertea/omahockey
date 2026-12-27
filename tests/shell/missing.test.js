@@ -26,6 +26,8 @@ const clipIn = plugin => `
     id: bug
     property real unit: 1
     property real lettering: 1
+    property real volume: 1
+    property bool muted: false
     property QtObject strings: QtObject { function t(key) { return key } }
     function px(n) { return n }
   }

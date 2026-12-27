@@ -172,34 +172,7 @@ DropPanel {
     }
   }
 
-  component HeaderButton: BugText {
-    id: button
-    property alias icon: button.text
-    property string name: ""            // what it does
-    readonly property color idle: mouse.containsMouse ? "#FFFFFF" : "#9A9A9A"
-    signal clicked()
-    bug: panel.bug
-    width: panel.bug.px(32); height: panel.bug.px(28)
-    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-    size: 25
-    color: idle
-    ClickArea { id: mouse; onClicked: button.clicked() }
-    Rectangle {
-      visible: mouse.containsMouse
-      anchors { top: parent.bottom; right: parent.right }
-      width: hint.implicitWidth + panel.bug.px(16); height: panel.bug.px(26)
-      radius: panel.bug.px(4)
-      color: "#3A3A3A"
-      BugText {
-        id: hint
-        bug: panel.bug
-        anchors.centerIn: parent
-        text: panel.bug.strings.t("button." + button.name)
-        size: 18
-        color: "#FFFFFF"
-      }
-    }
-  }
+  component HeaderButton: IconButton { bug: panel.bug }
 
   readonly property Component previewPage: Preview { bug: panel.bug }
   readonly property Component recapPage: Recap { bug: panel.bug; onOpened: what => panel.open(what) }

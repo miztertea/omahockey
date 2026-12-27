@@ -51,7 +51,16 @@ KeyboardPanel {
 
   // The settings' own pages, down the side.
   readonly property real sideW: inSettings ? Style.space(160) + layout.spacing : 0
-  readonly property int targetW: fittedContentWidth(Style.space(inSettings ? 700 : 1050))
+  // The views never scroll: what's too tall for the screen is drawn smaller, and
+  // the standings take what room there is. At 1 they're 1050 by 640.
+  readonly property real sidesW: 2 * padding + Border.left(borderSpec) + Border.right(borderSpec)
+  readonly property real room: fittedContentHeight(Infinity) - verticalContentInset - aboveView
+  readonly property real tableGrow: Util.clamp(Math.min(fittedContentWidth(Infinity) / Style.space(1050),
+    room / Style.space(640)), 1, 1.4)
+  readonly property real fullW: fittedContentWidth(Style.space(inSettings ? 700
+    : page === "standings" ? 1050 * tableGrow : 1050)) - sidesW - sideW
+  readonly property real shrink: inSettings ? 1 : Math.min(1, room / Math.max(1, current.implicitHeight))
+  readonly property int targetW: Math.round(fullW * shrink + sideW + sidesW)
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
   Behavior on contentWidth { enabled: menu.heightLive; EaseOut {} }
@@ -92,7 +101,7 @@ KeyboardPanel {
         // Room for the switches' hover ring, which would be cut off.
         readonly property real ring: Style.space(8)
         width: parent.width - x + ring; height: parent.height
-        contentHeight: current.item ? current.item.implicitHeight : 0
+        contentHeight: Math.floor(current.implicitHeight * menu.shrink)
         clip: true
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -117,8 +126,10 @@ KeyboardPanel {
         // it from the side of the icon.
         Loader {
           id: current
-          width: layout.width - menu.sideW + menu.targetW - menu.contentWidth
-          x: Math.round((layout.width - menu.sideW - width) * menu.growOrigin.x / menu.contentWidth)
+          width: menu.fullW
+          scale: menu.shrink
+          transformOrigin: Item.TopLeft
+          x: Math.round((layout.width - menu.sideW - width * scale) * menu.growOrigin.x / menu.contentWidth)
           active: menu.visible
           sourceComponent: menu[menu.page + "Page"]
         }
@@ -148,6 +159,7 @@ KeyboardPanel {
   }
 
   readonly property Component standingsPage: StandingsTab {
+    grow: menu.tableGrow
     strings: menu.strings
     feed: menu.feed
     KeepFresh {}

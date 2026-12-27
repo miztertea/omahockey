@@ -19,7 +19,11 @@ Item {
   property bool shown: false
   property bool trayOpen: false       // the panel about the game
   property bool pinned: false         // that stays when the scorebug goes
-  onTrayOpenChanged: if (!trayOpen) pinned = false
+  onTrayOpenChanged: {
+    if (trayOpen) return
+    pinned = false
+    if (!shown) afterHide.restart()
+  }
   property bool listOpen: false       // the other games
   property bool listAlert: false      // somebody scored in one of those
   property bool goalFlash: false      // a followed team just did, for the bar
@@ -30,7 +34,8 @@ Item {
     : Schedule.board(feed.games, config.teams, feed.readings, feed.now)
   // The next one, or another that was picked to look ahead to.
   property string ahead: ""
-  readonly property var nextGame: feed.nextGames.find(g => g.id === ahead) ?? feed.nextGames[0] ?? null
+  readonly property var nextGame: feed.nextGames.concat(feed.leagueGames).find(g => g.id === ahead)
+    ?? feed.nextGames[0] ?? null
   readonly property bool trayAvailable: mode === "next" ? !!nextGame : !!game
   // Under the scorebug, the list goes first.
   readonly property bool listInTheWay: listOpen && !config.panelAt
@@ -99,7 +104,9 @@ Item {
     onTriggered: {
       if (root.demoing) root.game = null
       root.demoing = false
-      root.held = root.ahead = ""
+      // What's pinned stays on its game, and what's being fetched is still to come.
+      if (root.trayOpen || root.awaited) return
+      root.held = root.ahead = root.feed.guest = ""
       root.sync()
     }
   }
@@ -196,14 +203,15 @@ Item {
   // still to come is there for what's in the panel.
   function select(id) {
     if (demoing) return false
-    const on = feed.select(id), later = !on && feed.nextGames.some(g => g.id === id)
-    if (!on && !later && !feed.results.some(g => g.id === id)) return false
+    const found = feed.activeGames.concat(feed.nextGames, feed.results, feed.leagueGames).find(g => g.id === id)
+    if (!found) return false
+    const on = feed.select(id), later = !on && Game.isAhead(found.state)
     poppedUp = false
     held = awaited = ""
     ahead = later ? id : ""
     listOpen = false
     listAlert = false
-    if (on) {
+    if (on && feed.readings[id]) {
       delete dismissed[id]
       sync()
       show("game")
@@ -211,12 +219,13 @@ Item {
       show("next", 10000)
       trayOpen = true
     } else {
-      lookBack(id, true)
+      lookBack(id, !on)
     }
     return true
   }
 
-  // A game that's over, as soon as it's known what happened in it.
+  // A game that's over, or nobody was following, as soon as it's known what
+  // happened in it.
   property string awaited: ""
   property bool showsAll: false       // with the panel
   function lookBack(id, all) {
@@ -227,10 +236,11 @@ Item {
   }
   function lookedBack() {
     if (!awaited || feed.readings[awaited]?.feed !== "game") return
-    held = awaited
+    const on = awaited === feed.currentId
+    held = on ? "" : awaited
     awaited = ""
     sync()
-    show("game", 20000)
+    show("game", on ? 0 : 20000)
     if (showsAll) trayOpen = true
   }
 
@@ -298,7 +308,7 @@ Item {
     const id = held || feed.currentId, latest = id ? feed.readings[id] : null
     if (latest) {
       if (latest !== game) setGame(latest)
-    } else if (game && !id && !Game.isFinal(game.state)) {
+    } else if (game && !id && !awaited && !Game.isFinal(game.state)) {
       // Called off, or no longer a team of ours.
       game = null
       if (shown && mode === "game") hide()
@@ -312,8 +322,10 @@ Item {
       if (!isFavorite(away) && !isFavorite(home)) return
       dropped[id] = true
       if (dismissed[id]) return
-      if (id === feed.currentId && !held) {
+      if (id === feed.currentId && (!held || !shown)) {
         poppedUp = false
+        held = ""
+        sync()
         if (!shown || passing || mode === "next") show("game")
       } else if (shown) {
         listAlert = true

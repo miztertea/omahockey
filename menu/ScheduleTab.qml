@@ -101,11 +101,11 @@ Row {
         spacing: Style.space(6)
         Repeater {
           model: ScriptModel {
-            values: root.feed.leagueGames.map(game => Schedule.line(game, root.feed.others[game.id]))
+            values: root.feed.leagueGames
+              .map(game => Schedule.line(game, root.feed.readings[game.id] ?? root.feed.others[game.id]))
             objectProp: "id"
           }
-          // Only your own teams' games open.
-          delegate: Mini { entry: modelData; enabled: false }
+          delegate: Mini { entry: modelData; onClicked: root.picked(modelData.id) }
         }
       }
     }

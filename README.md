@@ -32,7 +32,7 @@ their 200th, the scorebug says so.
 ![A player's page, a team's, and the projected lineups](docs/pages.png)
 
 **Video and radio, no browser needed.** Every goal, big save and recap the league
-puts up plays right in the panel. Can't watch? Click the headphones for your
+puts up plays right in the panel, or over the whole screen. Can't watch? Click the headphones for your
 team's own radio broadcast, or switch to the other one. Green waves around the puck
 in the bar show that it's on.
 
@@ -138,7 +138,9 @@ have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`
 | Click its headphones | Your team's radio broadcast, during a game. It goes on with the panel closed |
 | Click a player or a team there | All about them |
 | Click a goal | Who scored it, who set it up, and the clip once the league has it up |
-| Click the button on its end | Your teams' other games. Click any of them, or any of your teams' in the schedule: a finished one opens with its recap, one to come with its preview |
+| Move the mouse over a video | Play and pause, skip along it, the volume, and fullscreen, where space, the arrow keys, M and Escape work too |
+| Click the button on its end | Your teams' other games. Click any of them to switch |
+| Click a game in the schedule | Anybody's: a finished one opens with its recap, one to come with its preview, and one that's on is followed until you put it away |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 Everything else is in the menu. What there is to see is on the left, and the
@@ -245,7 +247,8 @@ pick a team.
 - While one of your games is on: that game, and one request for all your
   others, each time the league publishes a new copy. It says when the next one
   is due (every 20 seconds, last we looked), so there's no asking in between.
-  With the schedule open, that goes for the rest of the league's games too.
+  With the schedule open, that goes for the rest of the league's games too, and
+  for somebody else's game while you have it up.
 - The playoff bracket along with the standings. Opening either tab brings both
   up to date, and every 5 minutes while it's open.
 - More about a game while you have it open, once a minute during it and every 5

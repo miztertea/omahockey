@@ -52,6 +52,7 @@ Item {
   property var playoffs: null   // see Playoffs.js
   property var savedLogos: ({}) // the ones on disk, by name
   property string pinned: ""    // the game picked by hand
+  property string guest: ""     // and somebody else's, followed while it's up
   property string watching: ""  // the game that's open, if any
   property alias person: books.person   // and the player and team, see Almanac.qml
   property alias club: books.club
@@ -70,7 +71,8 @@ Item {
   readonly property var leagueGames: Schedule.around(games, config.teams, now)
   readonly property var finals: Schedule.finals(games, config.teams, now)
   // The game for the scorebug: the one picked, while it's on, or the top one.
-  readonly property var current: activeGames.find(g => g.id === pinned) || activeGames[0] || null
+  readonly property var current: games.find(g => g.id === guest && Schedule.isOn(g, now))
+    ?? activeGames.find(g => g.id === pinned) ?? activeGames[0] ?? null
   readonly property string currentId: current?.id ?? ""
 
   // The puck has dropped, overtime is on, or the horn has gone, as it happened.
@@ -86,11 +88,14 @@ Item {
   // by the time the goal is celebrated.
   signal updated()
 
+  // Whether it's on. If not it can still be looked at.
   function select(id) {
-    if (!activeGames.some(g => g.id === id)) return false
-    pinned = id
-    return true
+    guest = leagueGames.some(g => g.id === id) ? id : ""
+    if (activeGames.some(g => g.id === id)) pinned = id
+    return currentId === id
   }
+  // What was read of a guest gets old once it's gone.
+  onGuestChanged: dropOldReadings()
 
   // All about a game that's over, once: it's asked for after a restart, or when
   // only its score was followed.
@@ -161,7 +166,7 @@ Item {
   // One timer against the wall clock, so waking from suspend catches up on the
   // next beat instead of waiting out a long one.
   Timer {
-    interval: root.activeGames.length ? root.beat : root.minute
+    interval: root.current ? root.beat : root.minute
     repeat: true
     running: root.ready && root.config.teams.length > 0
     onTriggered: root.pulse()
@@ -353,8 +358,7 @@ Item {
   function take(list, feed, age) {
     const latest = Object.assign({}, readings)
     const starts = [], overtimes = [], ends = [], goals = [], feats = []
-    const followed = g => config.teams.includes(g.away.abbrev) || config.teams.includes(g.home.abbrev)
-    list.filter(followed).forEach(game => {
+    list.filter(g => isWanted(g.id, g.away.abbrev, g.home.abbrev)).forEach(game => {
       const previous = latest[game.id]
       Object.assign(game, { feed, taken: Date.now() - age * 1000 })
       if (Game.isStale(previous, game)) return
@@ -383,9 +387,14 @@ Item {
     if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)
   }
 
+  function isWanted(id, away, home) {
+    return id === guest || config.teams.includes(away) || config.teams.includes(home)
+  }
+
   function dropOldReadings() {
     const kept = {}
-    schedule.forEach(({ id }) => { if (readings[id]) kept[id] = readings[id] })
+    schedule.filter(({ id, away, home }) => readings[id] && isWanted(id, away, home))
+      .forEach(({ id }) => { kept[id] = readings[id] })
     readings = kept
   }
 
@@ -400,7 +409,7 @@ Item {
 
   Timer {
     // The stars and highlights take a while anyway.
-    interval: root.activeGames.some(g => g.id === root.watching) ? root.minute : 5 * root.minute
+    interval: (root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching) ? 1 : 5) * root.minute
     repeat: true
     running: root.watching !== "" && root.config.autoRefresh
     onTriggered: root.fetchDetails()

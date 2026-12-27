@@ -49,6 +49,8 @@ Item {
   property bool arranging: false        // see ArrangeHandles
   property bool still: false            // a picture of itself: nothing to click
   property bool clickable: false
+  property real volume: 1               // of the panel's videos, from one to the next
+  property bool muted: false
 
   signal clicked()
   signal listClicked()
