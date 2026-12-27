@@ -32,9 +32,9 @@ RowList {
     required property var modelData
     readonly property bool isGoal: modelData.kind === "goal"
     height: list.rowH
-    radius: list.bug.px(6)
+    topRightRadius: list.bug.px(6); bottomRightRadius: topRightRadius
     // Goals stand out from the rest.
-    color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.2 : isGoal ? 0.12 : 0.05)
+    color: Qt.tint(list.bug.dark, Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.2 : isGoal ? 0.12 : 0.05))
 
     ClickArea {
       id: mouse
@@ -43,12 +43,10 @@ RowList {
     }
     Photo {
       id: photo
-      x: list.bug.px(4)
-      anchors.verticalCenter: parent.verticalCenter
-      width: height; height: parent.height - 2 * x
-      radius: list.bug.px(4)
+      width: list.bug.px(56); height: parent.height
       bug: list.bug
       team: row.modelData.team; photo: row.modelData.photo
+      ground: row.color
     }
     Column {
       anchors { left: photo.right; leftMargin: list.bug.px(10); right: end.left; rightMargin: list.bug.px(8) }

@@ -55,18 +55,12 @@ Item {
     width: hero.bug.px(124); height: parent.height
     Logo {
       anchors.centerIn: parent
-      visible: face.status !== Image.Ready
+      visible: !face.ready
       height: hero.bug.px(88); width: parent.width
       source: hero.kit.logo
     }
-    Picture {
-      id: face
-      bug: hero.bug
-      anchors.fill: parent
-      address: hero.photo
-      fillMode: Image.PreserveAspectFit
-      verticalAlignment: Image.AlignBottom
-    }
+    // Big enough for the shoulders to come out over the edge.
+    Headshot { id: face; bug: hero.bug; anchors.fill: parent; photo: hero.photo; zoom: 1.5 }
   }
   Column {
     x: picture.width + hero.bug.px(52)
