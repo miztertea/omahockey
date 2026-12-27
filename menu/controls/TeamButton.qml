@@ -8,6 +8,7 @@ TeamBadge {
   id: button
 
   property bool on: false
+  readonly property alias hovered: mouse.containsMouse
   signal clicked()
 
   opacity: on || mouse.containsMouse ? 1 : 0.45

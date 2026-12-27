@@ -57,7 +57,12 @@ and it's treated like a favorite's: it comes up at puck drop, sends its
 notifications, and is gone when it's over. Switch off the bell of one of your own
 teams' games and that one stays quiet.
 
-![The calendar, with the Canes' games and a few others](docs/calendar.png)
+**The whole season on one page.** The calendar paints each day in the colors of
+who plays, with the opponent and the time, or how it went. See your own games,
+everybody's, a division's, or click any of the 32 logos for that team's season. Every
+other night says how many games there are, and a click lists them.
+
+![The calendar, with the games of the Canes and the Bruins](docs/calendar.png)
 
 **The road to the Cup.** The playoff bracket as it would be if the season ended
 today, with a lock on the teams that have clinched. Come spring it's the real one,
@@ -149,7 +154,7 @@ have them back later, keep a copy of its entry in `~/.config/omarchy/shell.json`
 | Click the button on its end | Your teams' other games. Click any of them to switch |
 | Click a game in the schedule | Anybody's: a finished one opens with its recap, one to come with its preview, and one that's on is followed until you put it away |
 | Right click a game there, or click its bell | Follow that one game, or keep it quiet. The bell on the game's panel does the same |
-| Click the calendar over "Around the league" | Every game to come, by month. The arrow keys, Page Up and Page Down, and Home move around, and Escape goes back |
+| Click a logo in the calendar | That team's games only. Again for your own. The arrow keys move by day and week, Page Up and Page Down by month, and Home is today |
 | Right click the scorebug | Arrange it: drag it to move, drag either end to resize, and click it when done |
 
 Everything else is in the menu. What there is to see is on the left, and the
@@ -158,7 +163,7 @@ as you make it:
 
 <table>
 <tr>
-<td width="50%" valign="top"><b>Schedule</b><br>Your next game up top, what's coming and where to watch it, tonight's scores around the league, and your latest results</td>
+<td width="50%" valign="top"><b>My Schedule</b><br>Your next game up top, what's coming and where to watch it, tonight's scores around the league, and your latest results</td>
 <td width="50%" valign="top"><b>Settings: Scorebug</b><br>The designs with your own teams, how big, where, and when, on your own wallpaper</td>
 </tr>
 <tr>
@@ -256,8 +261,8 @@ logos from `assets.nhle.com`), fetched with `curl`. Nothing is fetched until you
 pick a team or a game, or open the schedule.
 
 - The league schedule every 30 minutes, from two weeks back, and the standings every 6 hours.
-  Past its three weeks ahead, the calendar gets each month as you open it, and a game you
-  follow is looked up by itself if it has moved.
+  The calendar gets the rest of a month when you open it, and a game you follow is looked
+  up by itself if it has moved.
 - While one of your games is on: that game, and one request for all your
   others, each time the league publishes a new copy. It says when the next one
   is due (every 20 seconds, last we looked), so there's no asking in between.

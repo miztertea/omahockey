@@ -41,6 +41,8 @@ const pages = {
     gameWeek: [{ date: lastDay, games: [game(IDS.past, "CAR", "PHI", -160, "OFF", 4, 1)] }]
   }),
   "schedule/2026-12-12": () => ({ previousStartDate: "2026-12-05", gameWeek: [] }),
+  "schedule/2026-12-05": () => ({ previousStartDate: "2026-11-28", gameWeek: [] }),
+  "schedule/2026-11-28": () => ({ previousStartDate: "2026-11-21", gameWeek: [] }),
   ["schedule/" + nextDay]: () => ({
     nextStartDate: "2027-01-09", gameWeek: [{ date: nextDay, games: [game(IDS.next, "CAR", "BOS", 160, "FUT")] }]
   }),

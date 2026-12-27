@@ -216,6 +216,7 @@ Item {
 
   property var pages: []
   property string weekBefore: ""
+  property string weekAfter: ""         // where it ends
   property int weeksBack: 0
   property int failures: 0
 
@@ -231,6 +232,7 @@ Item {
   // for the latest results.
   Ask {
     id: weekFetch
+    property string from: ""            // the day of the page
     onDone: output => {
       const week = Schedule.parseWeek(output)
       root.now = Date.now()
@@ -245,9 +247,14 @@ Item {
       root.pages = root.pages.concat([week.games])
       let next = !root.weeksBack && root.pages.length < 3 ? week.next : ""
       if (!next && root.weeksBack < 2) next = root.weeksBack++ ? week.previous : root.weekBefore
-      if (next) { get(root.api + "schedule/" + next); return }
+      if (next) { from = next; get(root.api + "schedule/" + next); return }
       root.failures = 0
       root.settle(Schedule.join(root.pages))
+      const ends = { since: from, horizon: root.weekAfter, weekEarlier: week.previous }
+      const moved = JSON.stringify(ends) !== JSON.stringify(root.ends)
+      root.ends = ends
+      if (moved) root.forget()
+      root.goFurther()
       root.scheduleDue = root.now + 30 * root.minute
       root.dropOldReadings()
       root.save()
@@ -260,8 +267,6 @@ Item {
     const missing = Object.keys(config.games).filter(id => config.games[id] && !latest.some(g => g.id === id))
     const ahead = missing.map(find).filter(game => game && weekAfter && game.day >= weekAfter)
     schedule = Schedule.join([latest, ahead])
-    if (!further.length) horizon = weekAfter
-    goFurther()
     lostFetch.ids = missing.filter(id => !ahead.some(game => game.id === id))
     lostFetch.next()
   }
@@ -284,30 +289,44 @@ Item {
 
   // ---- The calendar --------------------------------------------------------
 
-  // Weeks beyond the schedule, only as far as somebody looks, and for that
+  // Weeks around the schedule, only as far as somebody looks, and for that
   // evening. They don't go into the cache.
   property var further: []
   property real furtherAt: 0
-  property string weekAfter: ""         // where the schedule ends
-  property string horizon: ""           // and all that's known, or "" for the end of the season
-  property string reaching: ""
+  // What's known: from this day, and until this one or, at "", for the season.
+  property string since: ""
+  property string horizon: ""
+  property string weekEarlier: ""       // the one before that
+  // What the schedule itself has of these.
+  property var ends: ({ since: "", horizon: "", weekEarlier: "" })
+  property var reaching: null           // { from, until }
 
-  function reach(day) {
-    if (further.length && Date.now() - furtherAt > 6 * hour) { further = []; horizon = weekAfter }
-    reaching = day
+  function forget() { further = []; Object.assign(root, ends) }
+  function reach(from, until) {
+    if (further.length && Date.now() - furtherAt > 6 * hour) forget()
+    reaching = { from, until }
     goFurther()
   }
   function goFurther() {
-    if (horizon && horizon <= reaching && !furtherFetch.running) furtherFetch.get(api + "schedule/" + horizon)
+    if (!reaching || furtherFetch.running) return
+    const ahead = horizon && horizon <= reaching.until
+    if (!ahead && !(weekEarlier && since > reaching.from)) return
+    furtherFetch.week = ahead ? horizon : weekEarlier
+    furtherFetch.get(api + "schedule/" + furtherFetch.week)
   }
   Ask {
     id: furtherFetch
+    property string week: ""
     onDone: output => {
-      const week = Schedule.parseWeek(output)
-      if (!week) return                 // again on the next beat
+      const page = Schedule.parseWeek(output)
+      if (!page) return                 // again on the next beat
       if (!root.further.length) root.furtherAt = Date.now()
-      root.further = root.further.concat(week.games)
-      root.horizon = week.next > root.horizon ? week.next : ""
+      root.further = root.further.concat(page.games)
+      if (week === root.horizon) root.horizon = page.next > week ? page.next : ""
+      else if (week === root.weekEarlier) {
+        root.since = week
+        root.weekEarlier = page.previous < week ? page.previous : ""
+      }
       root.goFurther()
     }
   }

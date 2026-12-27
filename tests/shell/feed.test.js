@@ -85,15 +85,19 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     league.stop()
   })
 
-  test("without a team, the schedule is there for whoever looks, and as far as they look", async () => {
+  test("without a team, the schedule is there for whoever looks, and as far as they look, both ways", async () => {
     const league = await openLeague(), said = {}
     const shell = run(`
     Feed { id: feed; ${feedOptions(league.base, { beat: 300, cache: "calendar" })} }
     function look(name) {
-      say(name, [feed.games.length > 0, !!feed.find("${IDS.far}"), feed.horizon, feed.nextGames.map(g => g.id)])
+      say(name, [feed.games.length > 0, !!feed.find("${IDS.far}"), feed.horizon, feed.since,
+        feed.nextGames.map(g => g.id)])
     }
     Timer { interval: 500; running: true; onTriggered: { root.look("alone"); feed.browsing = true } }
-    Timer { interval: 1500; running: true; onTriggered: { root.look("looking"); feed.reach("2027-01-31") } }
+    Timer { interval: 1500; running: true; onTriggered: {
+      root.look("looking")
+      feed.reach("2026-12-01", "2027-01-31")
+    } }
     Timer { interval: 2300; running: true; onTriggered: {
       root.look("further")
       feed.keep(feed.find("${IDS.far}"))
@@ -104,10 +108,10 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     { onSaid: (name, value) => said[name] = value })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(said.alone, [false, false, "", []])
-    assert.deepEqual(said.looking, [true, false, "2027-01-16", []])
-    assert.deepEqual(said.further, [true, true, "", []])
-    assert.deepEqual(said.followed[3], [IDS.far, IDS.moved], "both, the one that moved from the league")
+    assert.deepEqual(said.alone, [false, false, "", "", []])
+    assert.deepEqual(said.looking, [true, false, "2027-01-16", "2026-12-12", []])
+    assert.deepEqual(said.further, [true, true, "", "2026-11-28", []])
+    assert.deepEqual(said.followed[4], [IDS.far, IDS.moved], "both, the one that moved from the league")
   })
 
   test("changes logos when another era is picked, and keeps those too", async () => {

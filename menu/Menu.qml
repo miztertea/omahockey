@@ -23,7 +23,7 @@ KeyboardPanel {
   readonly property var feed: service.feed
   readonly property var director: service.director
 
-  readonly property var views: ["schedule", "standings", "playoffs"]
+  readonly property var views: ["schedule", "calendar", "standings", "playoffs"]
   readonly property var settings: ["teams", "scorebug", "bar", "notifications", "hotkeys", "general"]
   property string page: "schedule"
   property string lastSetting: "teams"
@@ -36,7 +36,7 @@ KeyboardPanel {
   // wanted.
   function goTo(name) {
     const next = name === "settings" ? lastSetting
-      : views.concat("calendar", settings).includes(name) ? name
+      : views.concat(settings).includes(name) ? name
       : feed.following ? "schedule" : "teams"
     if (next === page) return
     page = next
@@ -71,7 +71,7 @@ KeyboardPanel {
     id: layout
     anchors.fill: parent
     spacing: Style.space(20)
-    Keys.onEscapePressed: if (menu.page === "calendar") menu.goTo("schedule"); else menu.dismissed()
+    Keys.onEscapePressed: menu.dismissed()
     Keys.onPressed: event => { if (menu.page === "calendar") event.accepted = current.item.press(event) }
 
     // Everybody's scores, for as long as somebody is looking.
@@ -145,7 +145,7 @@ KeyboardPanel {
     height: Style.space(38)
     property var names: []
     options: menu.named(names)
-    value: menu.inSettings ? "settings" : menu.page === "calendar" ? "schedule" : menu.page
+    value: menu.inSettings ? "settings" : menu.page
     onPicked: name => menu.goTo(name)
   }
   function named(pages) {
@@ -169,7 +169,6 @@ KeyboardPanel {
     shownId: menu.director.shown ? menu.director.game?.id ?? "" : ""
     onPicked: id => menu.show(id)
     onRung: id => menu.service.ring(id)
-    onLeaving: menu.goTo("schedule")
   }
   function show(id) { if (director.select(id)) dismissed() }
 

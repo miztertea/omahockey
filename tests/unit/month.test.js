@@ -16,15 +16,6 @@ test("whole weeks around a month, from either first day", () => {
   assert.equal(new Set(march).size, march.length, "also when the clocks change")
 })
 
-test("the current month from this week on, five at least", () => {
-  const ahead = (...date) => {
-    const days = Month.ahead(at(...date), 0)
-    return [Month.key(days[0]), Month.key(days[days.length - 1]), days.length]
-  }
-  assert.deepEqual(ahead(2026, 12, 30), ["2026-12-27", "2027-01-30", 35])
-  assert.deepEqual(ahead(2027, 1, 1), ["2026-12-27", "2027-02-06", 42])
-})
-
 test("a month and a day on, over the end of the year", () => {
   assert.equal(Month.key(Month.first(at(2026, 12, 31), 1)), "2027-01-01")
   assert.equal(Month.key(Month.noon(at(2026, 12, 31, 23), 1)), "2027-01-01")

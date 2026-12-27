@@ -6,7 +6,7 @@ import "../../lib"
 import "../../scorebug/panel/Paint.js" as Paint
 
 // The top of a page of settings: what it's for, the way a broadcast would put
-// it up, in the top team's colors or the theme's.
+// it up, in the top team's colors, or another's, or the theme's.
 Item {
   id: banner
 
@@ -15,7 +15,7 @@ Item {
   property string title: ""
   property string about: ""
 
-  readonly property string team: feed.config.teams[0] ?? ""
+  property string team: feed.config.teams[0] ?? ""
   readonly property var kit: team ? feed.kit(team)
     : { logo: "", primary: String(Commons.Color.accent), accent: String(Commons.Color.popups.text) }
   readonly property color ink: Teams.textOn(kit.primary)
