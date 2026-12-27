@@ -37,7 +37,7 @@ Column {
       themed: true
       entry: modelData
       strings: root.strings
-      logoFor: root.feed.logo
+      kitFor: root.feed.kit
       now: clock.date.getTime()
       selected: modelData.id === root.shownId
       onClicked: root.picked(modelData.id)
@@ -93,7 +93,7 @@ Column {
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(33); height: Style.space(22)
       abbrev: team.abbrev
-      logoFor: root.feed.logo
+      kitFor: root.feed.kit
     }
     Label {
       anchors.verticalCenter: parent.verticalCenter

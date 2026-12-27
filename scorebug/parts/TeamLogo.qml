@@ -11,7 +11,7 @@ Logo {
 
   height: boxHeight * 0.98
   width: Math.round(height * 1.5)
-  source: team.abbrev ? bug.logoFor(team.abbrev) : ""
+  source: team.kit.logo
   opacity: status === Image.Ready ? 1 : 0
   Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
 }

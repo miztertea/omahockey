@@ -11,7 +11,7 @@ QtObject {
   id: notifier
 
   required property var strings
-  required property var logoFor
+  required property var kitFor
   required property var isFavorite
 
   readonly property var kinds: ["soon", "start", "goal", "against", "overtime", "final"]
@@ -20,7 +20,7 @@ QtObject {
   // won, or "" when it's about both.
   function send(kind, game, side) {
     const { title, body, team } = side ? aboutTeam(kind, game, side) : aboutGame(kind, game)
-    const image = logoFor(team)
+    const image = kitFor(team).logo
     Quickshell.execDetached(["omarchy-notification-send", "--app-name", "OmaHockey",
       Format.withoutMarkup(title), Format.withoutMarkup(body)]
       .concat(image.startsWith("file://") ? ["--image", decodeURIComponent(image.replace("file://", ""))] : [])

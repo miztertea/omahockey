@@ -80,11 +80,13 @@
   "playoffs.filling": "%1 Clinched. Matchups can still change until the season ends.",
 
   "scorebug.design": "Design",
+  "scorebug.logosAbout": "Teams that weren't around yet keep today's.",
   "scorebug.place": "Size and position",
   "scorebug.placeAbout": "You can also right click the scorebug to drag and resize it.",
   "scorebug.anyMonitor": "Where I'm working",
   "scorebug.when": "When to show it",
 
+  "option.logos": "Logos",
   "option.size": "Size",
   "option.edge": "Position",
   "option.monitor": "Monitor",
@@ -125,6 +127,12 @@
   "notifySoon.15": "15 min",
   "notifySoon.30": "30 min",
   "notifySoon.60": "1 hour",
+
+  "logos.today": "Today",
+  "logos.2000s": "2000s",
+  "logos.90s": "'90s",
+  "logos.80s": "'80s",
+  "logos.70s": "'70s",
 
   "size.small": "Small",
   "size.medium": "Medium",

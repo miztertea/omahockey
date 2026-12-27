@@ -69,7 +69,7 @@ DropPanel {
         anchors.verticalCenter: parent.verticalCenter
         width: tray.bug.px(42); height: tray.bug.px(19)
         radius: tray.bug.px(3)
-        color: Teams.colors(row.modelData.team).primary
+        color: tray.bug.kitFor(row.modelData.team).primary
         border.color: Qt.lighter(color, 1.6)
         border.width: Teams.isDark(color) ? 1 : 0
         BugText {

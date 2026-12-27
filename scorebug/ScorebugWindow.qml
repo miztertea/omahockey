@@ -125,7 +125,7 @@ PanelWindow {
     id: scorebug
 
     strings: win.strings
-    logoFor: win.feed.logo
+    kitFor: win.feed.kit
     design: win.config.style
     unit: win.unit
 

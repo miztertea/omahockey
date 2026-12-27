@@ -51,7 +51,7 @@ Sheet {
           low: sheet.low
           clickable: true
           strings: sheet.strings
-          logoFor: sheet.logoFor
+          kitFor: sheet.kitFor
           records: ({ TOR: "12-21-6", CAR: "27-6-3" })
           winText: "CANES WIN"
           mode: cell.situation === "next" ? "next" : "game"

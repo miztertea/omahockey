@@ -1,15 +1,15 @@
 #!/bin/sh
-# Usage: logos.sh <cache-dir> <base-url> <curl-protocols> <ABBR>...
-# Keeps a local copy of each team logo, refreshed after 30 days. An old copy
+# Usage: logos.sh <cache-dir> <base-url> <curl-protocols> <name>...
+# Keeps a local copy of each logo, refreshed after 30 days. An old copy
 # stays until its replacement has arrived whole. Prints every logo on disk.
 dir=$1/logos base=$2 proto=$3
 shift 3
 mkdir -p "$dir" || exit 1
 
 stale=
-for team in "$@"; do
-  case $team in *[!A-Z]* | "") continue ;; esac
-  [ -n "$(find "$dir/$team.svg" -size +0 -mtime -30 2>/dev/null)" ] || stale=$stale,$team
+for name in "$@"; do
+  case $name in *[!A-Z0-9_-]* | "") continue ;; esac
+  [ -n "$(find "$dir/$name.svg" -size +0 -mtime -30 2>/dev/null)" ] || stale=$stale,$name
 done
 if [ -n "$stale" ]; then
   new=$(mktemp -d "$dir/.new.XXXXXX") || exit 1

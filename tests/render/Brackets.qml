@@ -34,7 +34,7 @@ Sheet {
       required property string modelData
       width: 1000
       strings: sheet.strings
-      feed: ({ config: { teams: ["CAR", "BOS"] }, logo: sheet.logoFor })
+      feed: ({ config: { teams: ["CAR", "BOS"] }, kit: sheet.kitFor })
       playoffs: sheet.playoffsIn(modelData)
     }
   }

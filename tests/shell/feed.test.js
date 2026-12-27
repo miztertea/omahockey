@@ -10,7 +10,7 @@ async function watch(base, ms, options) {
   function look(name) {
     say(name, { current: feed.currentId, active: feed.activeGames.map(g => g.id), next: feed.nextGames.map(g => g.id),
       over: feed.games.filter(g => g.state === "FINAL").map(g => g.id), records: feed.records, playoffs: feed.playoffs,
-      logo: feed.logo("CAR"), badLogo: feed.logo("BOS") })
+      logo: feed.kit("CAR").logo, badLogo: feed.kit("BOS").logo })
   }
   Feed {
     id: feed
@@ -54,6 +54,22 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
       [[IDS.next], { CAR: "22-4-3" }, playoffs], "before any request")
     assert.deepEqual([again.goal, again.end.next], [[], [IDS.next]])
     assert.match(again.end.logo, /^file:/)
+  })
+
+  test("changes logos when another era is picked, and keeps those too", async () => {
+    const league = await openLeague(), logos = []
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { settings: { teams: ["CAR"] }, cache: "eras" })}
+      onSavedLogosChanged: root.say("logo", kit("CAR").logo)
+    }
+    Timer { interval: 1500; running: true; onTriggered: feed.settings = { teams: ["CAR"], logos: "80s" } }
+    Timer { interval: 3500; running: true; onTriggered: Qt.quit() }`,
+    { onSaid: (name, value) => logos.push(value.split("/").pop()) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(logos, ["CAR_dark.svg", "CAR.svg", "HFD_19791980-19911992.svg"], "the league's, then our own")
   })
 
   // This one publishes every 2 seconds and says so, and hands out the old copy

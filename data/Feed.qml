@@ -9,6 +9,7 @@ import "Reply.js" as Reply
 import "Schedule.js" as Schedule
 import "Standings.js" as Standings
 import "Teams.js" as Teams
+import "Throwbacks.js" as Throwbacks
 import "../lib/Settings.js" as Settings
 
 // Everything OmaHockey knows about the league.
@@ -40,7 +41,7 @@ Item {
   property var readings: ({})   // by game id, the latest from either live feed
   property var standings: []    // every team, see Standings.js
   property var playoffs: null   // see Playoffs.js
-  property var logos: ({})      // the ones on disk, by team
+  property var savedLogos: ({}) // the ones on disk, by name
   property string pinned: ""    // the game picked by hand
   property real now: Date.now()
 
@@ -69,10 +70,12 @@ Item {
     return true
   }
 
-  function logo(abbrev) {
-    if (!Teams.find(abbrev)) return ""
-    if (!logos[abbrev]) return logoBase + abbrev + "_dark.svg"
-    return Util.fileUrl(cacheDir + "/logos/" + abbrev + ".svg")
+  // What a team wears, in the era that's picked: { logo, primary, accent }.
+  function kit(abbrev) {
+    const { file, primary, accent } = Throwbacks.kit(abbrev, config.logos)
+    const logo = !file ? "" : savedLogos[file] ? Util.fileUrl(cacheDir + "/logos/" + file + ".svg")
+      : logoBase + file + "_dark.svg"
+    return { logo, primary, accent }
   }
 
   function refresh() {
@@ -114,6 +117,8 @@ Item {
     if (!scoresTimer.running) fetchScores()
   }
 
+  readonly property string era: config.logos
+  onEraChanged: { logosDue = 0; if (ready) Qt.callLater(pulse) }
   readonly property string teamsKey: config.teams.join()
   onTeamsKeyChanged: if (ready) Qt.callLater(pulse)
   // A newly shown game doesn't wait for the next beat.
@@ -320,19 +325,22 @@ Item {
 
   // ---- Logos and cache -----------------------------------------------------
 
+  readonly property var logoNames: Teams.TEAMS.map(({ abbrev }) => Throwbacks.kit(abbrev, era).file)
+
   function fetchLogos() {
+    if (logosFetch.running) return
     logosDue = Date.now() + 10 * minute
     const script = Qt.resolvedUrl("logos.sh").toString().replace("file://", "")
-    logosFetch.run(["sh", script, cacheDir, logoBase, protocols].concat(Teams.TEAMS.map(t => t.abbrev)))
+    logosFetch.run(["sh", script, cacheDir, logoBase, protocols].concat(logoNames))
   }
 
   Fetch {
     id: logosFetch
     onDone: output => {
       const saved = {}
-      output.split("\n").filter(Teams.find).forEach(abbrev => { saved[abbrev] = true })
-      root.logos = saved
-      if (Object.keys(saved).length === Teams.TEAMS.length) root.logosDue = Date.now() + 24 * root.hour
+      output.split("\n").filter(Boolean).forEach(name => { saved[name] = true })
+      root.savedLogos = saved
+      if (root.logoNames.every(name => saved[name])) root.logosDue = Date.now() + 24 * root.hour
     }
   }
 

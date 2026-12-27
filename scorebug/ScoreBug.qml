@@ -12,7 +12,7 @@ Item {
   id: root
 
   required property var strings
-  required property var logoFor         // a team's logo, by its abbreviation
+  required property var kitFor          // a team's logo and colors, see Feed.kit
   property string design: "barnburner"  // see Settings.DESIGNS
   property real unit: 1                 // at 1 the full strip is 52 pixels tall
   function px(n) { return Math.round(n * unit) }

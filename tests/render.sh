@@ -2,7 +2,7 @@
 # sh tests/render.sh <Sheet> <out.png> [argument...]
 # Draws one of the sheets in tests/render offscreen, and fails if anything in it
 # logs an error. Needs an installed Omarchy; logos come from the plugin's cache.
-#   sh tests/render.sh Designs designs.png [--low] [situation...]
+#   sh tests/render.sh Designs designs.png [--low] [--80s] [situation...]
 #   sh tests/render.sh Brackets brackets.png
 set -e
 here=$(cd "$(dirname "$0")" && pwd)

@@ -27,7 +27,7 @@ Item {
     onNotice: (kind, game, side) => notifier.send(kind, game, side)
   }
 
-  Notifier { id: notifier; strings: catalog; logoFor: league.logo; isFavorite: conductor.isFavorite }
+  Notifier { id: notifier; strings: catalog; kitFor: league.kit; isFavorite: conductor.isFavorite }
 
   ScorebugWindow {
     id: scorebugWindow

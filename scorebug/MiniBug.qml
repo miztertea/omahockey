@@ -14,7 +14,7 @@ Item {
 
   required property var entry           // see Schedule.board
   required property var strings
-  required property var logoFor         // a team's logo, by its abbreviation
+  required property var kitFor          // a team's logo and colors, see Feed.kit
   property real unit: 1
   property real now: Date.now()
   property bool selected: false
@@ -97,6 +97,7 @@ Item {
     required property var team
     required property var other
     property bool atEnd: false
+    readonly property var kit: mini.kitFor(team.abbrev)
     LayoutMirroring.enabled: false
     LayoutMirroring.childrenInherit: true
     width: name.width + score.width
@@ -106,13 +107,13 @@ Item {
       id: name
       x: side.atEnd ? score.width : 0
       width: mini.px(92); height: parent.height
-      color: Teams.colors(side.team.abbrev).primary
+      color: side.kit.primary
       topLeftRadius: side.atEnd ? 0 : strip.radius; bottomLeftRadius: topLeftRadius
       topRightRadius: side.atEnd ? strip.radius : 0; bottomRightRadius: topRightRadius
       Logo {
         x: side.atEnd ? parent.width - width : 0
         width: Math.round(height * 1.4); height: parent.height
-        source: mini.logoFor(side.team.abbrev)
+        source: side.kit.logo
       }
       Lettering {
         x: side.atEnd ? mini.px(8) : parent.width - width - mini.px(8)

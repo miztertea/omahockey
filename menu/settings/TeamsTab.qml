@@ -60,7 +60,7 @@ SettingsPage {
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(32); height: Style.space(23)
       abbrev: row.modelData
-      logoFor: root.feed.logo
+      kitFor: root.feed.kit
     }
     Label {
       anchors.left: badge.right; anchors.leftMargin: Style.space(10)
@@ -110,7 +110,7 @@ SettingsPage {
           required property var modelData
           readonly property bool on: root.config.teams.includes(abbrev)
           abbrev: modelData.abbrev
-          logoFor: root.feed.logo
+          kitFor: root.feed.kit
           width: (division.width - 7 * badges.spacing) / 8; height: Math.round(width * 0.72)
           opacity: on || mouse.containsMouse ? 1 : 0.45
           border.color: Commons.Color.accent

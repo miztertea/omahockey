@@ -101,7 +101,7 @@ SettingsPage {
       // They have a margin of their own.
       anchors { fill: parent; margins: -icon.size * 0.2 }
       visible: icon.name === "logo"
-      source: visible ? root.feed.logo(root.config.teams[0] ?? "CAR") : ""
+      source: visible ? root.feed.kit(root.config.teams[0] ?? "CAR").logo : ""
     }
   }
 

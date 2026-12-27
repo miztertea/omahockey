@@ -161,7 +161,7 @@ BarWidget {
         anchors.centerIn: parent
         width: Style.space(24); height: width
         visible: root.icon === "logo"
-        source: visible ? root.feed.logo(root.teams[0]) : ""
+        source: visible ? root.feed.kit(root.teams[0]).logo : ""
       }
     }
     Part { text: root.shownLine }

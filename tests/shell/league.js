@@ -66,7 +66,7 @@ async function listen(answer) {
 async function openLeague() {
   const looks = {}
   const server = await listen(({ url }, response) => {
-    const logo = /^\/logo\/([A-Z]{3})_dark\.svg$/.exec(url), page = url.replace("/v1/", "")
+    const logo = /^\/logo\/([A-Z]{3})[0-9_-]*_dark\.svg$/.exec(url), page = url.replace("/v1/", "")
     looks[page] = (looks[page] || 0) + 1
     if (logo && logo[1] === "BOS") return response.end("<html>sorry</html>")
     if (logo) return response.end("<svg xmlns='http://www.w3.org/2000/svg'/>")

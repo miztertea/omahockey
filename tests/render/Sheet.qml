@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import "../../data/Throwbacks.js" as Throwbacks
 
 // What tests/render.sh draws: a grid of things, saved as one picture.
 Rectangle {
@@ -14,9 +15,15 @@ Rectangle {
   property int margin: 20
 
   readonly property var args: Quickshell.env("ARGS").split(" ").filter(Boolean)
+  readonly property string era: Throwbacks.ERAS.find(name => args.includes("--" + name)) ?? "today"
   readonly property var strings: Translations { directory: Qt.resolvedUrl("../../i18n") }
-  function logoFor(abbrev) {
-    return "file://" + Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey/logos/" + abbrev + ".svg"
+  // Today's logos from the plugin's cache, and older ones from the league.
+  function kitFor(abbrev, era = sheet.era) {
+    const { file, primary, accent } = Throwbacks.kit(abbrev, era)
+    const logo = !file ? "" : file === abbrev
+      ? "file://" + Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey/logos/" + file + ".svg"
+      : "https://assets.nhle.com/logos/nhl/svg/" + file + "_dark.svg"
+    return { logo, primary, accent }
   }
   // Everything is in place: time to start what moves.
   signal ready()

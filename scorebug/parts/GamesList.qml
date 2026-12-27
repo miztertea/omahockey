@@ -17,7 +17,7 @@ DropPanel {
     unit: panel.bug.unit
     entry: modelData
     strings: panel.bug.strings
-    logoFor: panel.bug.logoFor
+    kitFor: panel.bug.kitFor
     now: panel.bug.now
     selected: panel.bug.shownId === modelData.id
     onClicked: panel.bug.picked(modelData.id)

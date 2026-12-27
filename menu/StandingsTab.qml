@@ -83,7 +83,7 @@ Column {
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(30); height: Style.space(21)
       abbrev: row.modelData.abbrev
-      logoFor: root.feed.logo
+      kitFor: root.feed.kit
     }
     Label {
       anchors.left: badge.right; anchors.leftMargin: Style.space(8)

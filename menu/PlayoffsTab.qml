@@ -91,7 +91,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.px(96); height: root.px(64)
         abbrev: root.bracket.champion
-        logoFor: root.feed.logo
+        kitFor: root.feed.kit
       }
       Lettering {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -178,7 +178,7 @@ Column {
       anchors.verticalCenter: parent.verticalCenter
       width: root.px(36); height: root.px(25)
       abbrev: side.team.abbrev
-      logoFor: root.feed.logo
+      kitFor: root.feed.kit
       // Nobody yet.
       Binding on color { when: badge.abbrev === ""; value: Util.alpha(root.ink, 0.08) }
     }

@@ -16,8 +16,9 @@ QtObject {
   readonly property int shots: reading?.shots ?? 0
   readonly property var attempts: bug.game?.shootout?.[side] ?? []
 
-  readonly property color primary: Teams.colors(abbrev).primary
-  readonly property color accent: Teams.colors(abbrev).accent
+  readonly property var kit: bug.kitFor(abbrev)
+  readonly property color primary: kit.primary
+  readonly property color accent: kit.accent
   readonly property color shade: Qt.darker(primary, 1.45)       // behind the logo
   readonly property color textColor: Teams.textOn(primary)
 

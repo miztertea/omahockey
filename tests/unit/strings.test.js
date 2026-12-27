@@ -1,7 +1,7 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const fs = require("node:fs"), path = require("node:path")
 const { catalog, load, root } = require("../load")
-const Settings = load("lib/Settings.js")
+const Settings = load("lib/Settings.js"), { ERAS } = load("data/Throwbacks.js")
 
 const folders = ["", "data", "lib", "menu", "menu/controls", "menu/settings",
   "scorebug", "scorebug/designs", "scorebug/parts"]
@@ -19,7 +19,7 @@ test("every setting with a few answers has a name for each", () => {
   const groups = {
     design: Object.keys(DESIGNS), size: [...Object.keys(SIZES), "custom"], edge: EDGES, show: SHOW, showAbout: SHOW,
     finalHold: FINAL_HOLDS, fullscreen: FULLSCREEN, notifySoon: MINUTES_BEFORE, section: BAR_SECTIONS,
-    sideSection: BAR_SECTIONS
+    sideSection: BAR_SECTIONS, logos: ERAS
   }
   for (const [group, values] of Object.entries(groups)) {
     for (const value of values) assert.ok(`${group}.${value}` in catalog, `${group}.${value}`)

@@ -21,6 +21,11 @@ Down. Drag it anywhere along the top or bottom of the screen, at any size.
 
 ![The six designs, on a power play](docs/designs.png)
 
+**Throwbacks.** Put the league back in its '70s, '80s, '90s or 2000s logos and
+colors, from the NHL's own collection. The Canes are the Whalers again.
+
+![The same game in '80s logos, with Carolina as the Hartford Whalers](docs/throwbacks.png)
+
 **All of your teams.** Follow as many as you like, in order. When several play at
 once, the top one gets the scorebug, and the rest are a click away as mini
 scorebugs.
@@ -140,6 +145,7 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `barLiveTeams` | `both` | During a game: `both` teams, just the `opponent`, or `off` |
 | `barScore`, `barClock`, `barMore` | `true` | During a game: the score, the clock, and how many others are on |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
+| `logos` | `today` | Whose logos and colors: `today`, or from the `2000s`, `90s`, `80s` or `70s` |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `edge` | `top` | `top` or `bottom` of the screen |
@@ -174,7 +180,7 @@ pick a team.
   is due (every 20 seconds, last we looked), so there's no asking in between.
 - The playoff bracket along with the standings. Opening either tab brings both
   up to date, and every 5 minutes while it's open.
-- Logos once a month.
+- Logos once a month, and older ones when you pick them.
 
 The schedule, standings, bracket and logos are cached in
 `~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login.
@@ -202,6 +208,7 @@ sh tests/render.sh Designs out.png   # every design in every situation, in one p
 sh tests/render.sh Brackets out.png  # the playoffs, from projected to won
 sh tests/render.sh Standings out.png # the league table
 sh tests/render.sh Pages out.png     # the schedule and the settings
+sh tests/render.sh Throwbacks out.png # every team in every era
 sh tests/install.sh                  # put this checkout in the running shell
 ```
 
