@@ -38,6 +38,7 @@ Sheet {
   }
   TeamsTab {
     width: 490
+    dressing: "CAR"
     strings: sheet.strings; feed: sheet.feed
   }
   NotificationsTab {

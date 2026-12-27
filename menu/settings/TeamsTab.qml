@@ -3,6 +3,8 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "../../data/Teams.js" as Teams
+import "../../data/Throwbacks.js" as Throwbacks
+import "../../lib"
 import "../../lib/Settings.js" as Settings
 import "../controls"
 
@@ -40,11 +42,71 @@ SettingsPage {
     }
   }
 
-  component TeamRow: Item {
+  // The team whose other logos are out.
+  property string dressing: ""
+
+  component TeamRow: Column {
     id: row
     required property string modelData
     required property int index
-    readonly property bool favorite: root.config.favorites.includes(modelData)
+    TeamLine { width: parent.width; abbrev: row.modelData; index: row.index }
+    Wardrobe { width: parent.width; abbrev: row.modelData }
+  }
+
+  // Every logo it has worn, to pick one for this team alone.
+  component Wardrobe: Item {
+    id: wardrobe
+    required property string abbrev
+    readonly property bool open: root.dressing === abbrev
+    height: open ? logos.height + Style.space(12) : 0
+    visible: height > 0
+    clip: true
+    Behavior on height { EaseOut { ms: 180 } }
+
+    Row {
+      id: logos
+      x: Style.space(20); y: Style.space(4)
+      spacing: Style.space(6)
+      Repeater {
+        model: wardrobe.visible ? Throwbacks.choices(wardrobe.abbrev) : []
+        delegate: Column {
+          id: choice
+          required property string modelData
+          spacing: Style.space(2)
+          TeamBadge {
+            abbrev: wardrobe.abbrev
+            kitFor: abbrev => root.feed.kit(abbrev, choice.modelData)
+            width: Style.space(64); height: Style.space(46)
+            readonly property bool on: root.feed.kit(abbrev).logo === kit.logo
+              && root.feed.kit(abbrev).primary === kit.primary
+            border.color: Commons.Color.accent
+            border.width: on ? Math.max(2, Style.space(2)) : 0
+            opacity: on || pick.containsMouse ? 1 : 0.6
+            Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
+            MouseArea {
+              id: pick
+              anchors.fill: parent
+              hoverEnabled: true
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.changed(Settings.wear(root.config, wardrobe.abbrev, choice.modelData))
+            }
+          }
+          Label {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.strings.t("logos." + choice.modelData)
+            font.pixelSize: Style.font.caption
+            opacity: 0.7
+          }
+        }
+      }
+    }
+  }
+
+  component TeamLine: Item {
+    id: row
+    required property string abbrev
+    required property int index
+    readonly property bool favorite: root.config.favorites.includes(abbrev)
     height: Style.space(32)
 
     Label {
@@ -59,15 +121,24 @@ SettingsPage {
       anchors.left: place.right
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(32); height: Style.space(23)
-      abbrev: row.modelData
+      abbrev: row.abbrev
       kitFor: root.feed.kit
+      border.color: Commons.Color.accent
+      border.width: wardrobeButton.containsMouse ? 1 : 0
+      MouseArea {
+        id: wardrobeButton
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.dressing = root.dressing === row.abbrev ? "" : row.abbrev
+      }
     }
     Label {
       anchors.left: badge.right; anchors.leftMargin: Style.space(10)
       anchors.right: buttons.left
       anchors.verticalCenter: parent.verticalCenter
       elide: Text.ElideRight
-      text: Teams.find(row.modelData).name
+      text: Teams.find(row.abbrev).name
     }
     Row {
       id: buttons
@@ -76,16 +147,16 @@ SettingsPage {
       RowButton {
         iconText: "\u{F005D}"                               // arrow up
         enabled: row.index > 0
-        onClicked: root.changed(Settings.moveUp(root.config, row.modelData))
+        onClicked: root.changed(Settings.moveUp(root.config, row.abbrev))
       }
       RowButton {
         iconText: row.favorite ? "\u{F009A}" : "\u{F0A91}"  // bell, and one crossed out
         foreground: row.favorite ? Commons.Color.accent : Commons.Color.popups.text
-        onClicked: root.changed(Settings.toggleFavorite(root.config, row.modelData))
+        onClicked: root.changed(Settings.toggleFavorite(root.config, row.abbrev))
       }
       RowButton {
         iconText: "\u{F0156}"                               // close
-        onClicked: root.changed(Settings.toggleTeam(root.config, row.modelData))
+        onClicked: root.changed(Settings.toggleTeam(root.config, row.abbrev))
       }
     }
   }

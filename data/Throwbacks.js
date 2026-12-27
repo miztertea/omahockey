@@ -82,6 +82,12 @@ const KITS = [
   ["WSH", "2000s", "WSH_19981999-20062007", "#236192", "#8F654D"]
 ].map(([abbrev, eras, file, primary, accent]) => ({ abbrev, eras: eras.split(" "), file, primary, accent }))
 
+// The eras a team looks different in, today first.
+function choices(abbrev) {
+  const look = era => { const { file, primary } = kit(abbrev, era); return file + primary }
+  return ERAS.filter((era, i) => ERAS.findIndex(earlier => look(earlier) === look(era)) === i)
+}
+
 // A team's colors in one of the ERAS, and the name of its logo: "" for a team
 // we've never heard of.
 function kit(abbrev, era) {

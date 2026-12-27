@@ -65,3 +65,12 @@ test("changing teams", () => {
   assert.deepEqual(moveUp(config(["BOS", "CAR"], ["BOS"]), "CAR"), config(["CAR", "BOS"], ["BOS"]))
   assert.deepEqual(moveUp(config(["BOS", "CAR"], []), "BOS"), config(["BOS", "CAR"], []), "already at the top")
 })
+
+test("a team can go its own way", () => {
+  const { wear } = Settings, own = ownLogos => read({ ownLogos }, "ownLogos")[0]
+  assert.deepEqual([own(null), own("CAR"), own({ CAR: "80s", BOS: "<b>", XYZ: "80s" })], [{}, {}, { CAR: "80s" }])
+  const config = { logos: "80s", ownLogos: { BOS: "70s" } }
+  assert.deepEqual(wear(config, "CAR", "today"), { ownLogos: { BOS: "70s", CAR: "today" } })
+  assert.deepEqual(wear(config, "BOS", "80s"), { ownLogos: {} }, "back with the rest")
+  assert.deepEqual(config.ownLogos, { BOS: "70s" })
+})

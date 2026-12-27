@@ -70,9 +70,10 @@ Item {
     return true
   }
 
-  // What a team wears, in the era that's picked: { logo, primary, accent }.
-  function kit(abbrev) {
-    const { file, primary, accent } = Throwbacks.kit(abbrev, config.logos)
+  // What a team wears, in its own era or everybody's: { logo, primary, accent }.
+  function eraOf(abbrev) { return config.ownLogos[abbrev] ?? config.logos }
+  function kit(abbrev, era = eraOf(abbrev)) {
+    const { file, primary, accent } = Throwbacks.kit(abbrev, era)
     const logo = !file ? "" : savedLogos[file] ? Util.fileUrl(cacheDir + "/logos/" + file + ".svg")
       : logoBase + file + "_dark.svg"
     return { logo, primary, accent }
@@ -117,8 +118,8 @@ Item {
     if (!scoresTimer.running) fetchScores()
   }
 
-  readonly property string era: config.logos
-  onEraChanged: { logosDue = 0; if (ready) Qt.callLater(pulse) }
+  readonly property string logosKey: logoNames.join()
+  onLogosKeyChanged: { logosDue = 0; if (ready) Qt.callLater(pulse) }
   readonly property string teamsKey: config.teams.join()
   onTeamsKeyChanged: if (ready) Qt.callLater(pulse)
   // A newly shown game doesn't wait for the next beat.
@@ -325,7 +326,7 @@ Item {
 
   // ---- Logos and cache -----------------------------------------------------
 
-  readonly property var logoNames: Teams.TEAMS.map(({ abbrev }) => Throwbacks.kit(abbrev, era).file)
+  readonly property var logoNames: Teams.TEAMS.map(({ abbrev }) => Throwbacks.kit(abbrev, eraOf(abbrev)).file)
 
   function fetchLogos() {
     if (logosFetch.running) return

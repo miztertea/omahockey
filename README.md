@@ -146,6 +146,7 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `barScore`, `barClock`, `barMore` | `true` | During a game: the score, the clock, and how many others are on |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `logos` | `today` | Whose logos and colors: `today`, or from the `2000s`, `90s`, `80s` or `70s` |
+| `ownLogos` | none | Teams that go their own way, such as `{ "CAR": "80s" }`. In the menu, click a team's logo under Teams |
 | `size` | `medium` | `small`, `medium`, `large` or `custom` |
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `edge` | `top` | `top` or `bottom` of the screen |

@@ -32,3 +32,9 @@ test("what a team wears", () => {
   assert.equal(kit("XYZ", "90s").file, "")
   assert.ok(kit("XYZ", "90s").primary)
 })
+
+test("a team's choices are the ones that look different", () => {
+  assert.deepEqual(["CAR", "BUF", "PIT", "VGK"].map(Throwbacks.choices), [
+    ["today", "2000s", "90s", "80s"], ["today", "2000s", "90s"], ["today", "2000s", "90s", "80s", "70s"], ["today"]
+  ])
+})
