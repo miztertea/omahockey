@@ -1,7 +1,7 @@
 #!/bin/sh
 # Usage: pictures.sh <cache-dir> <curl-protocols> [<name> <address>]...
 # Keeps a local copy of each picture, refreshed after a week if it's still asked
-# for and thrown out after 30 days if it isn't. Never more than 500. Prints
+# for, and marks when that was for storage.sh, which throws them out. Prints
 # those on disk of the ones asked for.
 dir=$1/pictures proto=$2
 shift 2
@@ -27,10 +27,8 @@ for file in "$new"/*; do
     " 89 50 4e" | " ff d8 ff") mv -f "$file" "$dir/" ;;
   esac
 done
-find "$dir" -maxdepth 1 -type f -mtime +30 -delete
-ls -t "$dir" | tail -n +501 | while read -r name; do rm -f "$dir/$name"; done
 
 for name in $names; do
-  [ -s "$dir/$name" ] && echo "$name"
+  [ -s "$dir/$name" ] && touch -a "$dir/$name" && echo "$name"
 done
 exit 0

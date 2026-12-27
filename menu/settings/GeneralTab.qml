@@ -2,6 +2,8 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../../lib"
+import "../../lib/Settings.js" as Settings
 import "../controls"
 
 // Fetching in the background, and what's kept on disk.
@@ -9,11 +11,22 @@ SettingsPage {
   id: root
 
   readonly property var storage: feed.storage
+  readonly property var used: storage.used ?? { pictures: 0, logos: 0, league: 0, free: 0 }
+  readonly property real total: used.pictures + used.logos + used.league
+  // The kinds of files, from the most to the least vivid.
+  readonly property var kinds: [
+    { key: "pictures", color: Commons.Color.accent },
+    { key: "logos", color: Util.alpha(Commons.Color.accent, 0.6) },
+    { key: "league", color: Util.alpha(Commons.Color.popups.text, 0.6) }
+  ]
   signal leaving()                      // for the file manager
 
-  // Measured now, and again as things come in.
-  readonly property var kept: [feed.album.saved, feed.savedLogos]
-  onKeptChanged: storage.measure()
+  function sized(bytes) {
+    const unit = bytes >= 1e9 ? "gb" : bytes >= 1e6 ? "mb" : "kb", n = bytes / { gb: 1e9, mb: 1e6, kb: 1e3 }[unit]
+    return strings.t("bytes." + unit).arg(Commons.I18n.formatNumber(n, unit === "mb" && n < 100 ? 1 : 0))
+  }
+
+  Component.onCompleted: storage.tidy()
   Connections {
     target: root.storage
     function onCleared() { justCleared.restart() }
@@ -35,27 +48,96 @@ SettingsPage {
   Section {
     title: root.strings.t("general.cache")
     about: root.strings.t("general.cacheAbout")
-    Item {
-      width: parent.width; height: buttons.height
-      Label {
-        anchors.verticalCenter: parent.verticalCenter
-        visible: root.storage.bytes >= 0
-        text: root.strings.t("general.cacheSize").arg(Commons.I18n.formatNumber(root.storage.bytes / 1e6, 1))
-      }
-      Row {
-        id: buttons
-        anchors.right: parent.right
-        spacing: Style.space(8)
-        CacheButton {
-          text: root.strings.t("general.cacheView")
-          onClicked: { Util.execArgv(["xdg-open", root.storage.cacheDir]); root.leaving() }
+
+    Column {
+      width: parent.width
+      spacing: Style.space(8)
+      opacity: root.storage.used ? 1 : 0
+
+      Item {
+        width: parent.width; height: amount.height
+        Label {
+          id: amount
+          text: root.sized(root.total)
+          font.pixelSize: Style.font.title
+          font.bold: true
         }
-        CacheButton {
-          text: root.strings.t(justCleared.running ? "general.cacheCleared" : "general.cacheClear")
-          onClicked: root.storage.clear()
+        Label {
+          anchors.left: amount.right; anchors.leftMargin: Style.space(8)
+          anchors.baseline: amount.baseline
+          text: root.strings.t("general.cacheOf").arg(root.strings.t("cacheLimit." + root.config.cacheLimit))
+          opacity: 0.7
+        }
+        Label {
+          anchors.right: parent.right
+          anchors.baseline: amount.baseline
+          text: root.strings.t("general.diskFree").arg(root.sized(root.used.free))
+          opacity: 0.7
+        }
+      }
+      Meter { width: parent.width }
+      Row {
+        spacing: Style.space(18)
+        Repeater { model: root.kinds; delegate: Kind {} }
+      }
+    }
+
+    Choice { page: root; key: "cacheLimit"; values: Settings.CACHE_LIMITS }
+    Choice { page: root; key: "cacheDays"; values: Settings.CACHE_DAYS }
+    About { text: root.strings.t("general.cacheRules") }
+
+    Row {
+      anchors.right: parent.right
+      spacing: Style.space(8)
+      CacheButton {
+        text: root.strings.t("general.cacheView")
+        onClicked: { Util.execArgv(["xdg-open", root.storage.cacheDir]); root.leaving() }
+      }
+      CacheButton {
+        text: root.strings.t(justCleared.running ? "general.cacheCleared" : "general.cacheClear")
+        onClicked: root.storage.clear()
+      }
+    }
+  }
+
+  // How full it is, by kind.
+  component Meter: Rectangle {
+    id: meter
+    height: Style.space(10)
+    radius: Style.cornerRadius
+    color: Util.alpha(Commons.Color.popups.text, 0.1)
+    clip: true
+    Row {
+      Repeater {
+        model: root.kinds
+        delegate: Rectangle {
+          required property var modelData
+          readonly property real part: root.used[modelData.key] / Math.max(root.config.cacheLimit * 1e6, root.total)
+          width: part > 0 ? Math.max(Style.space(2), Math.round(meter.width * part)) : 0
+          height: meter.height
+          color: modelData.color
+          Behavior on width { EaseOut {} }
         }
       }
     }
+  }
+
+  component Kind: Row {
+    id: kind
+    required property var modelData
+    spacing: Style.space(6)
+    Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
+      width: Style.space(8); height: width
+      radius: Math.min(Style.cornerRadius, width / 2)
+      color: kind.modelData.color
+    }
+    Label {
+      text: root.strings.t("cacheKind." + kind.modelData.key)
+      font.pixelSize: Style.font.caption
+      opacity: 0.7
+    }
+    Label { text: root.sized(root.used[kind.modelData.key]); font.pixelSize: Style.font.caption }
   }
 
   component CacheButton: Button {

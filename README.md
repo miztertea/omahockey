@@ -165,6 +165,8 @@ in `~/.config/omarchy/shell.json`, so the widget has to be on the bar.
 | `notifyOvertime` | `true` | Overtime |
 | `notifyFinal` | `true` | Final score |
 | `autoRefresh` | `true` | Update in the background |
+| `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
+| `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
 | `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, your top team's `logo`, or `none` |
 | `barNextTeams` | `opponent`, or `both` with several teams | Between games: `both` teams, just the `opponent`, or `off` |
 | `barNextWhen` | `time` | Between games: the `time`, a `countdown`, or `off` |
@@ -228,8 +230,8 @@ pick a team.
 The schedule, standings, bracket, logos and pictures are cached in
 `~/.cache/omarchy/miztertea.omahockey/`, so the bar isn't empty at login and a
 page you've seen opens at once. A picture is fetched once, and again after a week
-if it's still in use. Those that aren't are gone after 30 days, and there are
-never more than 500. Settings, General shows how much that is, and clears it.
+if it's still in use. Settings, General shows how much space it all takes, sets
+how much it may and for how long, opens the folder, and clears it.
 
 ## Development
 

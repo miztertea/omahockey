@@ -113,11 +113,17 @@ Item {
     ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
   }
 
-  Album { id: pictures; cacheDir: root.cacheDir; protocols: root.protocols }
+  Album {
+    id: pictures
+    cacheDir: root.cacheDir; protocols: root.protocols
+    onSavedChanged: disk.tidy()
+  }
 
   Storage {
     id: disk
     cacheDir: root.cacheDir
+    limit: root.config.cacheLimit; days: root.config.cacheDays
+    onDropped: names => pictures.drop(names)
     onCleared: {
       root.savedLogos = {}
       pictures.forget()
@@ -411,6 +417,8 @@ Item {
   // ---- Logos and cache -----------------------------------------------------
 
   readonly property var logoNames: Teams.TEAMS.map(({ abbrev }) => Throwbacks.kit(abbrev, eraOf(abbrev)).file)
+
+  onSavedLogosChanged: disk.tidy()
 
   function fetchLogos() {
     if (logosFetch.running) return

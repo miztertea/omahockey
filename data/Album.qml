@@ -26,6 +26,14 @@ Item {
     asked = {}
     saved = {}
   }
+  function drop(names) {
+    const left = Object.assign({}, saved)
+    Object.keys(saved).filter(address => names.includes(nameOf(address))).forEach(address => {
+      delete asked[address]
+      delete left[address]
+    })
+    saved = left
+  }
 
   // "mugs_nhl_20262027_CAR_8478427.png"
   function nameOf(address) { return address.replace(/^\w+:\/\/[^\/]+\//, "").replace(/[^\w.-]/g, "_") }

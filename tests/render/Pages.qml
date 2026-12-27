@@ -12,13 +12,13 @@ Sheet {
 
   readonly property real evening: Date.parse("2026-12-26T19:00:00")
   readonly property QtObject storage: QtObject {
-    property int bytes: 4210000
+    property var used: ({ pictures: 21400000, logos: 4300000, league: 29000, free: 412e9 })
     property string cacheDir: ""
     signal cleared()
-    function measure() {}
+    function tidy() {}
   }
   readonly property var feed: ({
-    storage, album: { saved: {} }, savedLogos: {},
+    storage,
     config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era }),
     kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
     nextGames: [

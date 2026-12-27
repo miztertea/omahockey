@@ -188,12 +188,26 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     assert.deepEqual(await look(), ["a_1.png", "b_2.png"])
     assert.deepEqual(asked, ["/c"], "the rest from disk")
 
-    // A month later nobody has asked for the second.
-    const old = new Date(Date.now() - 31 * 24 * 3600000), file = path.join(scratch, "album/pictures/b_2.png")
-    fs.utimesSync(file, old, old)
-    execFileSync("sh", [path.join(__dirname, "../../data/pictures.sh"), scratch + "/album", "=http"])
-    assert.deepEqual(fs.readdirSync(path.dirname(file)), ["a_1.png"])
     server.stop()
+  })
+
+  test("keeps the disk within bounds: too old goes, then the longest unseen", () => {
+    const dir = path.join(scratch, "bounds"), left = () => fs.readdirSync(dir + "/pictures").sort()
+    fs.mkdirSync(dir + "/pictures", { recursive: true })
+    const add = (name, days) => {
+      const seen = new Date(Date.now() - days * 24 * 3600000)
+      fs.writeFileSync(`${dir}/pictures/${name}`, "x".repeat(1000))
+      fs.utimesSync(`${dir}/pictures/${name}`, seen, new Date())
+    }
+    ["a", "b", "c", "d"].forEach((name, i) => add(name, 1 + 10 * i))
+    add("not ours", 99)
+    fs.writeFileSync(dir + "/league.json", "x".repeat(500))
+    const tidy = (max, days) => execFileSync("sh",
+      [path.join(__dirname, "../../data/storage.sh"), dir, "tidy", max, days], { encoding: "utf8" }).split("\n")
+    assert.ok(!tidy(1e6, 0).some(line => line.startsWith("gone")), "for ever")
+    assert.deepEqual(tidy(1e6, 30).slice(0, 4), ["gone d", "pictures 4000", "logos 0", "league 500"])
+    assert.deepEqual(tidy(2500, 30).slice(0, 2), ["gone c", "pictures 3000"], "with room for two")
+    assert.deepEqual(left(), ["a", "b", "not ours"])
   })
 
   test("clears what's on disk, but nothing of anybody else's, and fetches it anew", async () => {
@@ -205,10 +219,10 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     Feed {
       id: feed
       ${feedOptions(league.base, { settings: { teams: ["CAR"] }, cache: "clearing" })}
-      storage.onBytesChanged: root.say("bytes", storage.bytes)
+      storage.onUsedChanged: root.say("used", storage.used.pictures)
       storage.onCleared: root.say("logos", Object.keys(savedLogos).length)
     }
-    Timer { interval: 1500; running: true; onTriggered: { feed.storage.measure(); feed.storage.clear() } }
+    Timer { interval: 1500; running: true; onTriggered: feed.storage.clear() }
     Timer { interval: 4000; running: true; onTriggered: {
       root.say("logos", Object.keys(feed.savedLogos).length)
       Qt.quit()
@@ -216,8 +230,9 @@ describe("the feed", { concurrency: true, timeout: 30000 }, () => {
     { onSaid: (name, value) => said.push([name, value]) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    const [before, after, none, again] = said.map(([, value]) => value)
-    assert.ok(before > 5000000 && after === 0, `${before}, then ${after}`)
+    const seen = name => said.filter(([key]) => key === name).map(([, value]) => value)
+    assert.deepEqual([...new Set(seen("used"))], [5000000, 0])
+    const [none, again] = seen("logos")
     assert.ok(none === 0 && again > 30, `${none} logos, then ${again}`)
     assert.deepEqual(fs.readdirSync(dir).sort(), ["league.json", "logos", "notes.txt"])
   })
