@@ -104,6 +104,19 @@ omarchy restart shell
 The new version starts with the shell, so don't skip the second line. Your teams
 and settings stay as they are.
 
+### Move to another computer
+
+Your teams and settings are in `~/.config/omarchy/shell.json`, along with the rest of
+your bar. Copy that file over, or keep it with your dotfiles, then on the new computer:
+
+```bash
+omarchy plugin add https://github.com/miztertea/omahockey.git --enable --yes
+omarchy restart shell
+```
+
+It finds its settings and its place on the bar there. Copying all of
+`~/.config/omarchy` brings the plugin itself too.
+
 ### Remove
 
 ```bash
