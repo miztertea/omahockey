@@ -29,6 +29,12 @@ test("text is readable on a team's color", () => {
   assert.ok(!Teams.isDark("#CE1126"))
 })
 
+test("a team's stripe stands out from its color, in white if it has only the one", () => {
+  const trims = ["CAR", "PIT", "NYI"].map(abbrev => Teams.trim(Teams.find(abbrev)))
+  assert.deepEqual(trims, ["#FFFFFF", "#FCB514", "#F47D30"])
+  assert.ok(Teams.TEAMS.every(team => Teams.trim(team) !== team.primary))
+})
+
 test("no two teams share a color where they have to be told apart", () => {
   const { TEAMS, apart } = Teams, ice = ({ primary, accent }) => [primary, accent, "#2B2B2B"]
   const navy = apart(ice(Teams.find("CBJ")), Teams.find("WSH").primary)

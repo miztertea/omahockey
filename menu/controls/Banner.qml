@@ -26,10 +26,10 @@ Item {
 
   Canvas {
     readonly property color primary: banner.kit.primary
-    readonly property color accent: banner.kit.accent
+    readonly property color trim: Teams.trim(banner.kit)
     anchors.fill: parent
     onPrimaryChanged: requestPaint()
-    onAccentChanged: requestPaint()
+    onTrimChanged: requestPaint()
     onPaint: {
       const c = getContext("2d"), unit = Style.space(100) / 100, lean = 9 * unit, { stage } = banner
       c.reset()
@@ -39,7 +39,7 @@ Item {
       })
       Paint.beams(c, height, lean, [0.52, 0.63, 0.76].map(share => width * share), unit)
       Paint.slab(c, height, lean, { from: 0, to: stage, straightFrom: true, fill: "rgba(0, 0, 0, 0.3)" })
-      Paint.slab(c, height, lean, { from: stage, to: stage + 4 * unit, fill: accent })
+      Paint.slab(c, height, lean, { from: stage, to: stage + 4 * unit, fill: trim })
     }
   }
   Logo {

@@ -129,7 +129,7 @@ SettingsPage {
       source: row.kit.logo
       opacity: 0.14
     }
-    Rectangle { width: Style.space(4); height: parent.height; color: row.kit.accent }
+    Rectangle { width: Style.space(4); height: parent.height; color: Teams.trim(row.kit) }
     Label {
       id: place
       x: Style.space(12)

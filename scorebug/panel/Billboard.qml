@@ -1,4 +1,5 @@
 import QtQuick
+import "../../data/Teams.js" as Teams
 import "../../lib"
 import "../../lib/Format.js" as Format
 import "../parts"
@@ -27,8 +28,8 @@ Item {
     id: paint
     readonly property color awayColor: board.bug.away.primary
     readonly property color homeColor: board.bug.home.primary
-    readonly property color awayEdge: board.bug.away.accent
-    readonly property color homeEdge: board.bug.home.accent
+    readonly property color awayEdge: Teams.trim(board.bug.away)
+    readonly property color homeEdge: Teams.trim(board.bug.home)
     anchors.fill: parent
     onAwayColorChanged: requestPaint()
     onHomeColorChanged: requestPaint()

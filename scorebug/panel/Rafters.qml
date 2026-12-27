@@ -1,4 +1,5 @@
 import QtQuick
+import "../../data/Teams.js" as Teams
 import "../parts"
 
 // A team's retired numbers, on banners like the ones over its ice.
@@ -18,11 +19,11 @@ Flow {
       id: banner
       required property var modelData
       readonly property color primary: rafters.team.primary
-      readonly property color accent: rafters.team.accent === primary ? "#FFFFFF" : rafters.team.accent
+      readonly property color trim: Teams.trim(rafters.team)
       width: Math.floor((rafters.width - (rafters.perRow - 1) * rafters.spacing) / rafters.perRow)
       height: rafters.bug.px(104)
       onPrimaryChanged: requestPaint()
-      onAccentChanged: requestPaint()
+      onTrimChanged: requestPaint()
       // Cloth with a point at the bottom, and a border sewn on.
       onPaint: {
         const c = getContext("2d"), edge = rafters.bug.px(3), point = rafters.bug.px(12)
@@ -36,7 +37,7 @@ Flow {
         const light = c.createLinearGradient(0, 0, 0, height)
         light.addColorStop(0, Qt.lighter(primary, 1.15)); light.addColorStop(1, Qt.darker(primary, 1.4))
         c.reset()
-        cloth(0, accent)
+        cloth(0, trim)
         cloth(edge, light)
       }
       Column {

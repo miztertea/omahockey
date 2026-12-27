@@ -4,8 +4,9 @@ import "../../data/Milestones.js" as Milestones
 import "../../lib/Format.js" as Format
 import "../parts"
 
-// Before the game: the matchup, the goalies, who's hot or close to a milestone,
-// how both teams have been going, and where to watch.
+// Before the game, a part at a time: the goalies, who to watch and who's close to
+// a milestone, how the teams compare and have done against each other, and where
+// to see it.
 Column {
   id: page
 
@@ -17,15 +18,12 @@ Column {
   spacing: bug.px(8)
 
   readonly property string channels: Format.channels(details?.tv ?? [], bug.locale)
-  readonly property string series: {
-    if (!details) return ""
-    const games = details.series, away = bug.away.abbrev, home = bug.home.abbrev
-    if (!games.length) return strings.t("series.first")
-    const wins = [Details.won(games, away), Details.won(games, home)]
-    if (wins[0] === wins[1]) return strings.t("series.tied").arg(wins[0]).arg(wins[1])
-    const leader = wins[0] > wins[1] ? away : home
-    return strings.t("series.leads").arg(leader).arg(Math.max(...wins)).arg(Math.min(...wins))
+  // This season's games against each other, as wins for each.
+  readonly property var series: {
+    const wins = [bug.away, bug.home].map(({ abbrev }) => Details.won(details?.series ?? [], abbrev))
+    return { away: wins[0], home: wins[1], part: Details.part(...wins) }
   }
+  readonly property var meetings: Object.assign({ series }, bug.almanac?.preview?.meetings)
 
   function goalie(line) {
     return line && {
@@ -33,76 +31,121 @@ Column {
       under: strings.t("preview.goalie").arg(Format.saves(line.saved)).arg(line.average.toFixed(2))
     }
   }
-  function hot(key, { player, photo, who, value }) {
-    return { player, photo, who, over: strings.t("preview." + key).arg(value), under: strings.t("preview.lastFive") }
+  // The team's best of late. One player who leads in both is there once.
+  function hot(side) {
+    const found = []
+    const rows = details?.hot ?? []
+    rows.forEach(row => {
+      const best = row[side], known = found.find(({ player }) => player === best.player)
+      if (known) known.keys.push(row.key)
+      else found.push(Object.assign({ keys: [row.key] }, best))
+    })
+    const value = key => rows.find(row => row.key === key)[side].value
+    return found.map(({ player, photo, who, keys }) => ({
+      player, photo, who,
+      over: keys.map(key => strings.t("preview." + key).arg(value(key))).join(" · "),
+      under: strings.t("preview.most." + (keys.length > 1 ? "both" : keys[0]))
+    }))
   }
 
   function nearing(side) {
     return Milestones.near(bug.almanac?.milestones ?? [], details?.id ?? "", bug[side].abbrev).map(m => ({
-      player: m.player, photo: m.photo, who: m.who,
-      over: strings.t("preview.milestone"), under: Format.milestone(m, strings)
+      player: m.player, photo: m.photo, who: m.who, over: Format.milestone(m, strings)
     }))
   }
-  readonly property var milestones: ({ away: nearing("away"), home: nearing("home") })
-  readonly property var meetings: bug.almanac?.preview?.meetings
 
   Billboard { bug: page.bug }
 
+  component Title: Heading { bug: page.bug }
   component Pair: PlatePair { bug: page.bug; width: page.width }
+  // A title, and under it the players of both teams it's about.
+  component Players: Column {
+    id: players
+    property string title: ""
+    property string note: ""
+    required property var away
+    required property var home
+    width: page.width
+    spacing: page.bug.px(6)
+    visible: away.length + home.length > 0
+    Title { text: players.title; note: players.note }
+    Repeater {
+      model: Math.max(players.away.length, players.home.length)
+      delegate: CardPair {
+        required property int index
+        bug: page.bug
+        away: players.away[index] ?? null; home: players.home[index] ?? null
+      }
+    }
+  }
 
-  CardPair { bug: page.bug; away: page.goalie(page.goalies.away[0]); home: page.goalie(page.goalies.home[0]) }
+  Players {
+    title: page.strings.t("lineups.goalies")
+    note: page.strings.t("preview.thisSeason")
+    away: page.goalies.away.slice(0, 1).map(page.goalie); home: page.goalies.home.slice(0, 1).map(page.goalie)
+  }
   Pair {
     readonly property var backups: [page.goalies.away[1], page.goalies.home[1]]
       .map(goalie => goalie ? [goalie.who, goalie.record].join("  ") : "")
     label: page.strings.t("preview.backups")
     away: backups[0]; home: backups[1]
   }
-  Repeater {
-    model: page.details?.hot ?? []
-    delegate: CardPair {
-      required property var modelData
-      bug: page.bug
-      away: page.hot(modelData.key, modelData.away); home: page.hot(modelData.key, modelData.home)
-    }
+  Players {
+    title: page.strings.t("preview.watch")
+    note: page.strings.t("preview.lastFive")
+    away: page.hot("away"); home: page.hot("home")
+  }
+  Players {
+    title: page.strings.t("preview.milestones")
+    away: page.nearing("away"); home: page.nearing("home")
   }
 
-  Repeater {
-    model: Math.max(page.milestones.away.length, page.milestones.home.length)
-    delegate: CardPair {
-      required property int index
-      bug: page.bug
-      away: page.milestones.away[index] ?? null; home: page.milestones.home[index] ?? null
-    }
-  }
-
-  Item {
-    width: parent.width; height: page.bug.px(26)
-    visible: (page.details?.form.away.length ?? 0) > 0
-    FormStrip { bug: page.bug; results: page.details?.form.away ?? [] }
-    BugText {
-      bug: page.bug
-      anchors.centerIn: parent
-      text: page.strings.t("preview.lastTen")
-      size: 18
-      bold: false
-      maxWidth: page.bug.px(110)
-      color: "#9A9A9A"
-    }
-    FormStrip { bug: page.bug; anchors.right: parent.right; results: page.details?.form.home ?? []; mirrored: true }
-  }
-
-  Pair {
-    label: page.strings.t("preview.out")
-    away: page.details?.out.away.join(", ") ?? ""; home: page.details?.out.home.join(", ") ?? ""
-  }
   Column {
     width: parent.width
+    spacing: page.bug.px(6)
+    visible: outs.visible
+    Title { text: page.strings.t("preview.out") }
+    Pair {
+      id: outs
+      away: page.details?.out.away.join(", ") ?? ""; home: page.details?.out.home.join(", ") ?? ""
+    }
+  }
+
+  Column {
+    width: parent.width
+    visible: !!page.details
+    Title { text: page.strings.t("preview.compare"); note: page.strings.t("preview.ranks") }
+    Item {
+      width: parent.width; height: page.bug.px(32)
+      visible: (page.details?.form.away.length ?? 0) > 0
+      FormStrip { bug: page.bug; anchors.verticalCenter: parent.verticalCenter; results: page.details?.form.away ?? [] }
+      BugText {
+        bug: page.bug
+        anchors.centerIn: parent
+        text: page.strings.t("preview.lastTen")
+        size: 18
+        bold: false
+        maxWidth: page.bug.px(110)
+        color: "#9A9A9A"
+      }
+      FormStrip {
+        bug: page.bug
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        results: page.details?.form.home ?? []; mirrored: true
+      }
+    }
     Repeater {
       model: page.details?.season ?? []
       delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }
     }
+  }
+
+  Column {
+    width: parent.width
+    visible: !!page.details
+    Title { text: page.strings.t("preview.meetings"); note: page.strings.t("preview.wins") }
     Repeater {
-      model: ["season", "playoffs"].filter(type => page.meetings?.[type])
+      model: ["series", "season", "playoffs"].filter(type => page.meetings[type])
       delegate: Versus {
         required property string modelData
         readonly property var wins: page.meetings[modelData]
@@ -113,9 +156,13 @@ Column {
       }
     }
   }
-  Pair {
-    away: page.series
-    home: page.channels ? page.strings.t("preview.tv").arg(page.channels) : ""
+
+  Column {
+    width: parent.width
+    spacing: page.bug.px(6)
+    visible: page.channels !== ""
+    Title { text: page.strings.t("preview.tv") }
+    Plate { bug: page.bug; width: parent.width; text: page.channels }
   }
   Notice { bug: page.bug; visible: !page.details }
 }

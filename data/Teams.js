@@ -72,6 +72,10 @@ function apart(colors, other) {
   return colors.find(color => distance(color) > 0.33) ?? colors[colors.length - 1]
 }
 
+// For a stripe along the team's own color: a second color, or white for the many
+// with only the one.
+function trim({ primary, accent }) { return apart([accent, "#FFFFFF"], primary) }
+
 // Relative luminance, as WCAG has it: 0 for black, 1 for white.
 function luminance(color) {
   const hex = /^#([0-9a-f]{6})$/i.exec(String(color))

@@ -18,7 +18,7 @@ Item {
     width: height; height: headshot.height * 0.78 * headshot.zoom
     source: "glow.svg"
     sourceSize: Qt.size(128, 128)
-    opacity: 0.45
+    opacity: 0.3
   }
   Picture {
     id: picture
