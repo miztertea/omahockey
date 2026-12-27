@@ -146,7 +146,7 @@ BarWidget {
   // What there is to tell about: a game on the board, if one is on or just over.
   readonly property var playing: (director?.board ?? []).filter(g => Game.isLive(g.state) || g.state === "PRE")
   readonly property var tonight: {
-    if (!director) return null
+    if (!director || !feed) return null
     const id = director.demoing && director.game ? director.game.id : feed.currentId
     // Last night's score gives way to a game later today.
     return playing.find(g => g.id === id) ?? playing[0]
@@ -156,7 +156,7 @@ BarWidget {
   readonly property var next: feed?.nextGames[0] ?? null
 
   function describe(settings) {
-    if (!director) return ""
+    if (!director || !feed) return ""
     if (!following && !director.demoing) return catalog.t("pickTeams")
     const config = Object.assign({}, settings, { teams })
     if (tonight) {

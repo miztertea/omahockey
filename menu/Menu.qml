@@ -60,7 +60,9 @@ KeyboardPanel {
   // The bracket is as wide as it's of use for its height.
   readonly property real bracketW: Util.clamp((room / 0.62 + sidesW) / Style.space(1), 1050, 1560)
   readonly property real shrink: inSettings ? 1 : Math.min(1, room / Math.max(1, current.implicitHeight))
-  readonly property int targetW: Math.round(fullW * shrink + sideW + sidesW)
+  // But never too narrow for the tabs.
+  readonly property real tabsW: viewButtons.width + settingsButton.width + layout.spacing
+  readonly property int targetW: Math.round(Math.max(fullW * shrink + sideW, tabsW) + sidesW)
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
   Behavior on contentWidth { enabled: menu.heightLive; EaseOut {} }
@@ -99,7 +101,7 @@ KeyboardPanel {
       id: header
       width: parent.width; height: viewButtons.height
       TabButtons { id: viewButtons; names: menu.views }
-      TabButtons { anchors.right: parent.right; names: ["settings"] }
+      TabButtons { id: settingsButton; anchors.right: parent.right; names: ["settings"] }
     }
     Item {
       id: body

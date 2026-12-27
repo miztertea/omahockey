@@ -330,7 +330,7 @@ Item {
     visible: !replay.visible && text !== ""
     horizontalAlignment: Text.AlignHCenter
     text: !root.open || root.league.state === "set" ? ""
-      : root.strings.t("playoffs." + root.league.state).arg("\u{F033E}")
+      : root.strings.t("playoffs." + root.league.state).replace("%1", "\u{F033E}")
   }
 
   // ---- One series --------------------------------------------------------------------------
