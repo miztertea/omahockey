@@ -9,6 +9,7 @@ import "Milestones.js" as Milestones
 import "Playoffs.js" as Playoffs
 import "Reply.js" as Reply
 import "Schedule.js" as Schedule
+import "Season.js" as Season
 import "Standings.js" as Standings
 import "Teams.js" as Teams
 import "Throwbacks.js" as Throwbacks
@@ -68,6 +69,7 @@ Item {
   property alias club: books.club
   property var details: null    // about that one, see Details.js
   property var videos: null     // { game } of it, or { away, home } before, see Videos.js
+  readonly property alias season: book  // all of it, for the calendar
   readonly property alias almanac: books
   readonly property alias album: pictures
   readonly property alias storage: disk
@@ -106,7 +108,7 @@ Item {
     return currentId === id
   }
   // Any that's known, also from the calendar's far end.
-  function find(id) { return games.find(g => g.id === id) ?? further.find(g => g.id === id) ?? null }
+  function find(id) { return games.find(g => g.id === id) ?? book.games.find(g => g.id === id) ?? null }
   // What was read of a guest gets old once it's gone.
   onGuestChanged: dropOldReadings()
   // Once whoever changed it is done: the radio's page goes by the readings.
@@ -155,7 +157,7 @@ Item {
   function refresh() {
     if (!needed) return
     now = Date.now()
-    fetchSchedule()
+    book.fetchNow()
     fetchStandings()
     liveGames.forEach(game => game.fetch())
     fetchScores()
@@ -192,7 +194,6 @@ Item {
   // ---- When ----------------------------------------------------------------
 
   property bool ready: false
-  property real scheduleDue: 0
   property real standingsDue: 0
   property real logosDue: 0
 
@@ -210,9 +211,8 @@ Item {
 
   function pulse() {
     now = Date.now()
-    if (browsing) goFurther()
     if (!updating || !needed) return
-    if (now >= scheduleDue) fetchSchedule()
+    book.step(!activeGames.length)
     if (now >= standingsDue) fetchStandings()
     if (now >= logosDue) fetchLogos()
     // The live feeds time themselves, once there's been a first look.
@@ -230,7 +230,7 @@ Item {
   Component.onCompleted: {
     const saved = Cache.read(cacheFile.text(), Date.now())
     if (saved) {
-      schedule = saved.games
+      schedule = book.saved = saved.games
       standings = saved.standings
       playoffs = saved.playoffs
     }
@@ -244,60 +244,28 @@ Item {
 
   // ---- Schedule ------------------------------------------------------------
 
-  property var pages: []
-  property string weekBefore: ""
-  property string weekAfter: ""         // where it ends
-  property int weeksBack: 0
-  property int failures: 0
-
-  function fetchSchedule() {
-    if (weekFetch.running) return
-    pages = []
-    weeksBack = 0
-    weekFetch.get(api + "schedule/now")
-  }
-
-  // Follows the weeks until there's enough ahead to list. A summer or a long
-  // break is skipped by the league's own "next" date. Two weeks back come last,
-  // for the latest results.
-  Ask {
-    id: weekFetch
-    property string from: ""            // the day of the page
-    onDone: output => {
-      const week = Schedule.parseWeek(output)
-      root.now = Date.now()
-      if (!week) {
-        // A minute, two, four, up to half an hour; early, to catch that beat.
-        root.scheduleDue = root.now + Math.min(30, Math.pow(2, root.failures)) * root.minute - 5000
-        root.failures = Math.min(root.failures + 1, 8)
-        return
-      }
-      if (!root.pages.length) root.weekBefore = week.previous
-      if (!root.weeksBack) root.weekAfter = week.next
-      root.pages = root.pages.concat([week.games])
-      let next = !root.weeksBack && root.pages.length < 3 ? week.next : ""
-      if (!next && root.weeksBack < 2) next = root.weeksBack++ ? week.previous : root.weekBefore
-      if (next) { from = next; get(root.api + "schedule/" + next); return }
-      root.failures = 0
-      root.settle(Schedule.join(root.pages))
-      const ends = { since: from, horizon: root.weekAfter, weekEarlier: week.previous }
-      const moved = JSON.stringify(ends) !== JSON.stringify(root.ends)
-      root.ends = ends
-      if (moved) root.forget()
-      if (root.browsing) root.goFurther()
-      root.scheduleDue = root.now + 30 * root.minute
+  Fixtures {
+    id: book
+    api: root.api; cacheDir: root.cacheDir; protocols: root.protocols
+    onReady: root.pulse()
+    onArrived: { root.now = Date.now(); root.settle() }
+    onSettled: {
+      root.findLost()
       root.dropOldReadings()
       root.save()
     }
   }
 
-  // The new schedule, and the games followed for themselves that it doesn't
-  // reach. One that should have been in it has moved: the league knows where to.
-  function settle(latest) {
-    const missing = Object.keys(config.games).filter(id => config.games[id] && !latest.some(g => g.id === id))
-    const ahead = missing.map(find).filter(game => game && weekAfter && game.day >= weekAfter)
-    schedule = Schedule.join([latest, ahead])
-    lostFetch.ids = missing.filter(id => !ahead.some(game => game.id === id))
+  // For the lists: what's near, and the games followed for themselves.
+  function settle() {
+    const [from, until] = Season.near(book.known, book.today)
+    const beyond = schedule.filter(({ id, day }) => config.games[id] && !book.knows(day))
+    schedule = Schedule.join([beyond, book.games.filter(({ id, day }) =>
+      config.games[id] || day >= from && day < until)])
+  }
+  // One that isn't on its day any more has moved: the league knows where to.
+  function findLost() {
+    lostFetch.ids = Object.keys(config.games).filter(id => config.games[id] && !schedule.some(g => g.id === id))
     lostFetch.next()
   }
   // Somebody follows it now: it's to stay known.
@@ -314,50 +282,6 @@ Item {
       const game = Schedule.parseGame(output)
       if (game) root.keep(game)
       next()
-    }
-  }
-
-  // ---- The calendar --------------------------------------------------------
-
-  // Weeks around the schedule, only as far as somebody looks, and for that
-  // evening. They don't go into the cache.
-  property var further: []
-  property real furtherAt: 0
-  // What's known: from this day, and until this one or, at "", for the season.
-  property string since: ""
-  property string horizon: ""
-  property string weekEarlier: ""       // the one before that
-  // What the schedule itself has of these.
-  property var ends: ({ since: "", horizon: "", weekEarlier: "" })
-  property var reaching: null           // { from, until }
-
-  function forget() { further = []; Object.assign(root, ends) }
-  function reach(from, until) {
-    if (further.length && Date.now() - furtherAt > 6 * hour) forget()
-    reaching = { from, until }
-    goFurther()
-  }
-  function goFurther() {
-    if (!reaching || furtherFetch.running) return
-    const ahead = horizon && horizon <= reaching.until
-    if (!ahead && !(weekEarlier && since > reaching.from)) return
-    furtherFetch.week = ahead ? horizon : weekEarlier
-    furtherFetch.get(api + "schedule/" + furtherFetch.week)
-  }
-  Ask {
-    id: furtherFetch
-    property string week: ""
-    onDone: output => {
-      const page = Schedule.parseWeek(output)
-      if (!page) return                 // again on the next beat
-      if (!root.further.length) root.furtherAt = Date.now()
-      root.further = root.further.concat(page.games)
-      if (week === root.horizon) root.horizon = page.next > week ? page.next : ""
-      else if (week === root.weekEarlier) {
-        root.since = week
-        root.weekEarlier = page.previous < week ? page.previous : ""
-      }
-      if (root.browsing) root.goFurther()
     }
   }
 
@@ -628,11 +552,15 @@ Item {
     property string landing: ""
     onDone: output => {
       const latest = Details.parse(landing, output)
-      if (latest && latest.id === root.watching) { root.details = latest; root.fetchVideos() }
+      if (latest && latest.id === root.watching) { root.details = latest; root.freshenVideos() }
       // Another game was opened meanwhile.
       else if (latest) root.fetchDetails()
     }
   }
+
+  // The league takes minutes to cut one.
+  property real videosDue: 0
+  function freshenVideos() { if (!videos || Date.now() >= videosDue) fetchVideos() }
 
   // Before the game there are none of it yet, but of both teams' last ones.
   function fetchVideos() {
@@ -657,7 +585,7 @@ Item {
       if (!latest || game !== root.watching) return
       found = Object.assign({}, found, { [wanted]: latest })
       if (wanted) next()
-      else root.videos = found
+      else { root.videos = found; root.videosDue = Date.now() + 5 * root.minute - 5000 }
     }
   }
 

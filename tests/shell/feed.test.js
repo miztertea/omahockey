@@ -91,13 +91,13 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     const shell = run(`
     Feed { id: feed; ${feedOptions(league.base, { beat: 300, cache: "calendar" })} }
     function look(name) {
-      say(name, [feed.games.length > 0, !!feed.find("${IDS.far}"), feed.horizon, feed.since,
+      say(name, [feed.games.length > 0, !!feed.find("${IDS.far}"), feed.season.end, feed.season.knows("2026-12-01"),
         feed.nextGames.map(g => g.id)])
     }
     Timer { interval: 500; running: true; onTriggered: { root.look("alone"); feed.browsing = true } }
     Timer { interval: 1500; running: true; onTriggered: {
       root.look("looking")
-      feed.reach("2026-12-01", "2027-01-31")
+      feed.season.reach("2026-12-01", "2027-01-31")
     } }
     Timer { interval: 2300; running: true; onTriggered: {
       root.look("further")
@@ -109,10 +109,32 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     { onSaid: (name, value) => said[name] = value })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(said.alone, [false, false, "", "", []])
-    assert.deepEqual(said.looking, [true, false, "2027-01-16", "2026-12-12", []])
-    assert.deepEqual(said.further, [true, true, "", "2026-11-28", []])
+    assert.deepEqual(said.alone, [false, false, "", false, []])
+    assert.deepEqual(said.looking, [true, false, "", false, []])
+    assert.deepEqual(said.further, [true, true, "2027-01-30", true, []])
     assert.deepEqual(said.followed[4], [IDS.far, IDS.moved], "both, the one that moved from the league")
+  })
+
+  test("asks for a week again only when it can have changed, also after a restart", async () => {
+    const league = await openLeague(), cache = "season", known = []
+    const open = ms => run(`
+    Feed { id: feed; browsing: true; ${feedOptions(league.base, { cache })} }
+    Timer { interval: 300; running: true; onTriggered: feed.season.reach("2026-12-05", "2027-01-30") }
+    Timer { interval: ${ms}; running: true; onTriggered: {
+      root.say("", [feed.season.games.length, feed.season.knows("2027-01-29")])
+      Qt.quit()
+    } }`, { onSaid: (name, value) => known.push(value) }).exited
+    const weeks = () => Object.keys(league.looks).filter(page => page.startsWith("schedule/"))
+      .reduce((all, page) => all + league.looks[page], 0)
+    // Long enough for the file to be written.
+    assert.deepEqual(await open(7000), [])
+    const first = weeks()
+    assert.deepEqual(await open(1500), [])
+    league.stop()
+    assert.equal(first, 8, "from a week in November to the last in January")
+    assert.equal(weeks() - first, 1, "only the current one")
+    assert.deepEqual(known[0], known[1])
+    assert.ok(known[0][1])
   })
 
   test("changes logos when another era is picked, and keeps those too", async () => {

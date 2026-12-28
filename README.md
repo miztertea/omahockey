@@ -265,10 +265,10 @@ sent anywhere, and nothing is fetched until you pick a team or open the menu.
 | What | From | When |
 |---|---|---|
 | Scores | `api-web.nhle.com` | During your games, each time the league publishes: about every 20 seconds |
-| Schedule | `api-web.nhle.com` | Every 30 minutes |
+| Schedule | `api-web.nhle.com` | This week's every 30 minutes, the next two twice a day, and the rest of the season every 3 days. A day that's over, once |
 | Standings and bracket | `api-web.nhle.com` | Every 6 hours, and every 5 minutes while you look at them |
 | Milestones | `api.nhle.com` | Every 3 hours, but not during your games |
-| A game, a player, a team | `api-web.nhle.com`, `records.nhl.com`, `forge-dapi.d3.nhle.com` | While you look at it |
+| A game, a player, a team | `api-web.nhle.com`, `records.nhl.com`, `forge-dapi.d3.nhle.com` | While you look at it: a live game every minute, its videos every 5, a player or a team every hour |
 | Logos and photos | `assets.nhle.com`, `media.d3.nhle.com` | Once, then from your disk. Checked again after a week or a month |
 | Clips | The league's video host, Brightcove | When you play one |
 | Radio | The team's own stream | While you listen |

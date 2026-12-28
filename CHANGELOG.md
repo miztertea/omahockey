@@ -21,6 +21,10 @@ What's new in each version. Until 1.0, anything may still change.
 - Is your broadcast further behind? Set the **Delay** to match, up to 2 minutes. Or take
   the news as soon as it's there, at 0
 
+**Faster, and easier on the league**
+- The calendar opens with the whole season at once, also after a restart
+- The plugin asks for the schedule about a quarter as often
+
 **Fixed**
 - Unplugging or switching off a display could crash Omarchy's shell
 - The radio went off at the final horn. Now you get the postgame too

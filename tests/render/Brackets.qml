@@ -40,6 +40,7 @@ Sheet {
       strings: sheet.strings
       feed: ({
         config: { teams: ["CAR", "BOS"] }, kit: sheet.kitFor, album: sheet.album, protocols: "=https",
+        api: "", almanac: { recordsApi: "" },
         playoffs: sheet.playoffsIn(modelData), wantLogos: () => {},
         oldKit: ({ logo, primary, accent }) => ({
           logo: "https://assets.nhle.com/logos/" + logo.replace("/", "/svg/") + "_dark.svg", primary, accent

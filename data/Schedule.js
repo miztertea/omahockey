@@ -16,7 +16,7 @@ const MAX_GAMES = 400
 
 // ---- Parsing ---------------------------------------------------------------
 
-// schedule/<day>: a week of the whole league, and the days the pages around it start.
+// schedule/<day>: a week of the whole league, and the day the next page starts.
 function parseWeek(text) {
   const data = Clean.parseJson(text)
   if (!data || !Array.isArray(data.gameWeek)) return null
@@ -27,7 +27,7 @@ function parseWeek(text) {
     })
   })
   return {
-    games: games.filter(Boolean), next: Clean.day(data.nextStartDate), previous: Clean.day(data.previousStartDate)
+    games: games.filter(Boolean), from: Clean.day(data.gameWeek[0]?.date), next: Clean.day(data.nextStartDate)
   }
 }
 
