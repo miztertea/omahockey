@@ -361,12 +361,12 @@ Item {
       rank: Traffic.Live
       property string game: ""
       onDone: output => {
-        const reply = Reply.parse(output)
+        const reply = Reply.parse(output, Date.now())
         const isNews = timer.heard(reply)
         // Another game was put up meanwhile.
         if (game !== live.game) timer.interval = 1
         const reading = isNews ? Game.parsePlayByPlay(reply.body) : null
-        if (reading) root.receive([reading], "game", reply.age)
+        if (reading) root.receive([reading], "game", reply.at)
       }
     }
   }
@@ -395,9 +395,9 @@ Item {
     rank: Traffic.Live
     property int turn: 0
     onDone: output => {
-      const reply = Reply.parse(output)
+      const reply = Reply.parse(output, Date.now())
       const scores = scoresTimer.heard(reply) ? Game.parseScores(reply.body) : null
-      if (scores) root.receive(scores, "scores", reply.age)
+      if (scores) root.receive(scores, "scores", reply.at)
     }
   }
 
@@ -415,9 +415,9 @@ Item {
   // what they show never changes in between, and when the league publishes.
   function tick() { return Math.floor(Date.now() / 1000) * 1000 }
 
-  function receive(list, feed, age) {
-    const at = tick()
-    list.forEach(game => { game.feed = feed; game.taken = at - age * 1000 + delay })
+  // at is when they were published.
+  function receive(list, feed, at) {
+    list.forEach(game => { game.feed = feed; game.taken = at + delay })
     // Not with nothing to show meanwhile, or no play-by-play.
     const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
     const first = list.filter(isMissing), rest = list.filter(game => !first.includes(game))
