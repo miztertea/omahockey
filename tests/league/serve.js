@@ -116,6 +116,15 @@ async function meetEverybody() {
   people.forEach(person => called.set(person.id, plain(last(person.last))))
 }
 
+const stills = new Map()
+function still(second) {
+  if (!stills.has(second)) {
+    stills.set(second, execFileSync("ffmpeg", ["-v", "error", "-ss", second, "-i", path.join(SAVED, "goal.mp4"),
+      "-frames:v", 1, "-q:v", 2, "-f", "mjpeg", "-"]))
+  }
+  return stills.get(second)
+}
+
 const teamIn = address => find(/[/_]([A-Z]{3})(?=[/_])/.exec(address)?.[1])
 function picture(address) {
   if (address.endsWith(".svg")) {
@@ -129,9 +138,7 @@ function picture(address) {
     if (fs.existsSync(photo)) return ["image/png", fs.readFileSync(photo)]
     return ["image/png", portrait(player, teamIn(address) ?? find("OMA"))]
   }
-  const at = hash(address) % 11 / 2
-  return ["image/jpeg", execFileSync("ffmpeg", ["-v", "error", "-ss", at, "-i", path.join(SAVED, "goal.mp4"),
-    "-frames:v", 1, "-q:v", 2, "-f", "mjpeg", "-"])]
+  return ["image/jpeg", still(hash(address) % 53 / 10)]
 }
 
 async function start(folder, minute) {

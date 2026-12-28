@@ -2,7 +2,7 @@
 // players, arenas, channels, headlines and, see numbers.js, numbers.
 const { TEAMS, find, standIn } = require("./teams")
 const names = require("./names")
-const { learnRecords, move, moveSpring } = require("./numbers")
+const { learnRecords, move, moveSpring, sweater } = require("./numbers")
 
 const CHANNELS = ["ICE 1", "ICE 2", "PUCKTV", "RINKSIDE", "BLUELINE+", "HOMEICE", "FROST", "NETCAM"]
 const HALLS = ["Arena", "Center", "Garden", "Coliseum", "Fieldhouse", "Forum", "Ice House", "Pavilion"]
@@ -67,7 +67,8 @@ const byKey = {
   venueLocation: (value, { home }) => TEAMS.find(({ real }) => real === home)?.place ?? value,
   headCoach: names.full, fullName: names.full, playerFullName: names.full,
   birthCity: value => pick(TOWNS, value), birthCountry: () => "USA",
-  captainHistory: listed, coachingHistory: listed, generalManagerHistory: listed, retiredNumbersSummary: listed,
+  captainHistory: listed, coachingHistory: listed, generalManagerHistory: listed,
+  retiredNumbersSummary: html => listed(html).replace(/(?<=<li>)\d+/g, number => sweater(Number(number))),
   trophy: prose
 }
 for (const key of ["commonName", "placeName", "placeNameWithPreposition", "teamCommonName", "teamFullName", "teamName",

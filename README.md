@@ -21,7 +21,9 @@ A live, broadcast-style NHL scorebug for <a href="https://omarchy.org">Omarchy</
 <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-<p align="center"><img src="preview.gif" alt="Carolina scores on the power play against Pittsburgh, the panel opens on the goals, and the Canes win" width="960"></p>
+<p align="center"><img src="preview.gif" alt="The Omaha Owls score on the power play against the Reno Rockets, the panel opens on the goals, and the Owls win" width="960"></p>
+
+<p align="center"><sub>The teams, players and numbers in these pictures are made up. On your screen they're the NHL's.</sub></p>
 
 It comes up at puck drop, celebrates when your team scores, and leaves when the game
 is over. No account, no ads, no tracking, and no browser.
@@ -74,14 +76,14 @@ you follow. Broadcasts start about half an hour before the game.
 
 ### Relive any playoffs since 1918
 
-<p align="center"><img src="docs/playoffs.webp" alt="Picking 2006, dragging through its playoffs until the Canes win the Cup, then 1980 and the Islanders" width="900"></p>
+<p align="center"><img src="docs/playoffs.webp" alt="Picking 2006, dragging through its playoffs until the Owls win the Cup, then 1980 and another champion" width="900"></p>
 
 Pick a champion along the top, and press play or drag along the bottom. Click a series
 for its games and who scored. This season's bracket shows where things stand today.
 
 ### See the whole season
 
-<p align="center"><img src="docs/calendar.webp" alt="The calendar changing from the Canes' and Bruins' games to the Blackhawks', the Golden Knights' and the Canes'" width="900"></p>
+<p align="center"><img src="docs/calendar.webp" alt="The calendar changing from two teams' games to one's, another's and a third's, and on to February" width="900"></p>
 
 Click a logo for that team's season. Click a bell to follow any one game, whoever plays.
 
@@ -109,9 +111,8 @@ Six designs, any size, along the top or bottom of the screen:
 
 ![Barn Burner, Top Shelf, Face-Off, Fresh Sheet, Five-Hole and Bar Down, on a power play](docs/designs.webp)
 
-And in the '80s, when the Canes were the Whalers:
-
-![The same game in '80s logos, with Carolina as the Hartford Whalers](docs/throwbacks.webp)
+Pick a decade under **Settings → Teams**, and everybody wears what they wore then. In the '80s,
+the Canes are the Whalers.
 
 <table>
 <tr>
@@ -340,5 +341,17 @@ says how it's put together, how to test it without a live game, and how to add a
 
 ## License
 
-[MIT](LICENSE). An unofficial fan project, not affiliated with or endorsed by the NHL or
-its teams. Team names, logos and photos belong to their owners.
+The code is [MIT](LICENSE).
+
+OmaHockey is an unofficial fan project, not affiliated with, sponsored or endorsed by the
+National Hockey League or its teams. The scores, statistics, logos, photos and videos it shows
+are theirs. They come to your computer straight from the league, for your own, non-commercial
+use, under the NHL's [Terms of Service](https://www.nhl.com/info/terms-of-service) and
+[Privacy Policy](https://www.nhl.com/info/privacy-policy).
+
+NHL, the NHL Shield and the word mark and image of the Stanley Cup are registered trademarks of
+the National Hockey League. NHL and NHL team marks are the property of the NHL and its teams.
+
+There's none of the league's logos, photos or footage in the pictures here. The teams are made
+up, the players and the goal are AI-generated, and the emblems are
+[Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0).

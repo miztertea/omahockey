@@ -53,6 +53,16 @@ node tests/replay.js recordings/<file> --stats             # how the league publ
 The recorder waits for the first game and stops 10 minutes after the last one
 ends. Recordings stay out of the repo: the data is the NHL's.
 
+For the same reason, the pictures in the README are of a made-up league. This turns a recording
+into one, with other teams, names, faces and numbers, and makes a copy of the plugin that asks
+it instead of the NHL:
+
+```bash
+node tests/league/serve.js <folder> 178                    # from its 178th minute; the copy is in <folder>/plugin
+```
+
+`tests/league/serve.js` says what else it needs.
+
 ## Adding a scorebug design
 
 A design is one file in `scorebug/designs/`, built on `parts/Design.qml` from the

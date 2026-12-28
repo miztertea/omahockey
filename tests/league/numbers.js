@@ -160,4 +160,4 @@ function moveSpring([year, titles, series, mvp, scorer, clincher]) {
   return [year, titles, series.map(one => [...one.slice(0, -1), games(one[0], one.at(-1))]), mvp, best, again]
 }
 
-module.exports = { learnRecords, move, moveSpring }
+module.exports = { learnRecords, move, moveSpring, sweater }
