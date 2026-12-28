@@ -4,9 +4,9 @@ import "../../data/Details.js" as Details
 import "../../lib"
 import "../parts"
 
-// All about the game on the strip: what to expect before it, the goals, shots
-// and numbers during it, and the stars and highlights after. And about both teams
-// and everybody on them, any time.
+// All about the game on the strip, on pages that stay where they are: what to
+// expect of it, or how it's going or went, the shots and numbers once it's on, and
+// both teams and everybody on them, any time.
 DropPanel {
   id: panel
 
@@ -23,10 +23,11 @@ DropPanel {
   signal closed()
 
   readonly property var details: bug.details
-  readonly property var pages: bug.nextMode || bug.pregame
-    ? ["preview"].concat(bug.almanac?.preview?.lineups ? ["lineups"] : [], ["teams", "videos"])
-    : (bug.ended ? ["recap"] : []).concat(["goals", "shots", "stats", "teams"])
-      .concat(bug.ended && bug.videos?.game?.length === 0 ? [] : ["videos"])
+  readonly property bool ahead: bug.nextMode || bug.pregame
+  readonly property var icons: ({ game: "\u{F0879}", shots: "\u{F04FE}", stats: "\u{F0128}", teams: "\u{F0849}",
+    videos: "\u{F127A}" })
+  readonly property var pages: ahead ? ["game", "teams", "videos"]
+    : ["game", "shots", "stats", "teams"].concat(bug.ended && bug.videos?.game?.length === 0 ? [] : ["videos"])
   property string picked: ""
   readonly property string page: pages.includes(picked) ? picked : pages[0]
   property int period: 0                // on the shot map, or 0 for all
@@ -62,12 +63,22 @@ DropPanel {
   width: Math.max(bug.stripItem.width, bug.px(bug.widest))
   bodyH: body.height
 
+  // What's about one team is all in its colors.
+  Backdrop {
+    readonly property string team: panel.opened
+      ? panel.opened.goal?.team ?? (panel.opened.player ? panel.bug.almanac?.player?.team ?? "" : "") : panel.club
+    readonly property var one: team ? panel.bug.kitFor(team) : null
+    anchors { fill: parent; margins: 1 }
+    bug: panel.bug
+    away: one ?? panel.bug.away.kit; home: one ?? panel.bug.home.kit
+  }
+
   // The top of it is what to move it by, tabs and all: over them, a press that
   // goes nowhere is still theirs.
   Rectangle {
     width: parent.width; height: body.y + header.height
     topLeftRadius: panel.radius; topRightRadius: panel.radius
-    color: Qt.rgba(1, 1, 1, grip.hovered ? 0.1 : 0.05)
+    color: Qt.rgba(1, 1, 1, grip.hovered ? 0.08 : 0)
   }
 
   Column {
@@ -78,24 +89,26 @@ DropPanel {
 
     Item {
       id: header
-      width: parent.width; height: panel.bug.px(30)
+      width: parent.width; height: panel.bug.px(34)
       z: 1                              // for what the buttons say
       Mover { id: grip; anchors.fill: parent; card: panel; margin: panel.pad }
-      Tabs {
+      Segments {
         visible: !panel.opened
         bug: panel.bug
-        names: panel.pages
+        options: panel.pages.map(value =>
+          ({ value, label: panel.bug.strings.t("panel." + value), icon: panel.icons[value] }))
         value: panel.page
         onPicked: name => panel.picked = name
       }
       Pill {
         visible: panel.opened !== null
+        anchors.verticalCenter: parent.verticalCenter
         bug: panel.bug
         text: "‹  " + panel.bug.strings.t(panel.trail.length > 1 ? "panel.back" : "panel." + panel.page)
         onClicked: panel.goBack()
       }
       Row {
-        anchors.right: parent.right
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
         HeaderButton {
           visible: panel.radio !== ""
             || !panel.bug.nextMode && !!(panel.bug.game?.radio?.away || panel.bug.game?.radio?.home)
@@ -142,7 +155,7 @@ DropPanel {
         text: panel.radioTrouble ? panel.bug.strings.t("radio." + panel.radioTrouble) : ""
         size: 19
         bold: false
-        color: "#9A9A9A"
+        color: "#B0B0B0"
       }
       Pill {
         bug: panel.bug
@@ -183,13 +196,9 @@ DropPanel {
 
   component HeaderButton: IconButton { bug: panel.bug }
 
-  readonly property Component previewPage: Preview { bug: panel.bug }
-  readonly property Component recapPage: Recap { bug: panel.bug; onOpened: what => panel.open(what) }
-  readonly property Component goalsPage: EventList {
-    bug: panel.bug
-    room: content.room
-    onOpened: goal => panel.open({ goal })
-  }
+  readonly property Component gamePage: ahead ? preview : summary
+  Component { id: preview; Preview { bug: panel.bug } }
+  Component { id: summary; Summary { bug: panel.bug; onOpened: what => panel.open(what) } }
   readonly property Component shotsPage: ShotMap {
     bug: panel.bug
     room: content.room
@@ -204,14 +213,10 @@ DropPanel {
     onPicked: side => panel.side = side
     onOpened: what => panel.open(what)
   }
-  readonly property Component lineupsPage: Lineups {
-    bug: panel.bug
-    side: panel.sideShown
-    onPicked: side => panel.side = side
-  }
   readonly property Component teamsPage: TeamPage {
     bug: panel.bug
     side: panel.sideShown
+    lineup: panel.ahead ? bug.almanac?.preview?.lineups?.[side] ?? null : null
     onPicked: side => panel.side = side
     onOpened: what => panel.open(what)
   }

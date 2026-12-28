@@ -76,7 +76,7 @@ Column {
   // What the marks are, to click on and off, and the periods.
   Item {
     id: filters
-    width: parent.width; height: page.bug.px(30)
+    width: parent.width; height: page.bug.px(34)
     Row {
       spacing: page.bug.px(16)
       Repeater {
@@ -109,21 +109,14 @@ Column {
         }
       }
     }
-    Row {
+    Segments {
       anchors.right: parent.right
-      spacing: page.bug.px(4)
       visible: page.periods.length > 1
-      Repeater {
-        model: page.visible ? [0].concat(page.periods) : []
-        delegate: Pill {
-          required property int modelData
-          bug: page.bug
-          on: page.only === modelData
-          text: modelData === 0 ? page.strings.t("panel.wholeGame")
-            : page.periodName(modelData)
-          onClicked: page.periodPicked(modelData)
-        }
-      }
+      bug: page.bug
+      options: [0].concat(page.periods).map(value =>
+        ({ value, label: value ? page.periodName(value) : page.strings.t("panel.wholeGame") }))
+      value: page.only
+      onPicked: period => page.periodPicked(period)
     }
   }
 }

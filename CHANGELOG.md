@@ -12,6 +12,13 @@ What's new in each version. Until 1.0, anything may still change.
 - A lost signal comes back by itself, if it can
 - The play-by-play is there at once when you come back to it
 
+**New: the panel under the scorebug, redone**
+- It wears both teams' colors, and has the menu's cards and tabs
+- One page for the game: goals and shots by period, every goal with the score it made it, and
+  the penalties in a list of their own. It's the preview before the game, and has the three
+  stars after it
+- The tabs stay where they are. Projected lineups are on each team's page
+
 **New: the menu goes where you want it**
 - Drag it by its top bar, and pin it to keep it up next to your apps
 

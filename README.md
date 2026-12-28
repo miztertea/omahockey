@@ -37,7 +37,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 | | |
 |---|---|
 | **Live scorebug** | Score, clock, period, shots, power plays, pulled goalies and shootouts, in six designs |
-| **Game panel** | Goals, penalties, a shot map, stats, lineups, player and team pages, recaps |
+| **Game panel** | The score by period, goals, penalties, a shot map, stats, lineups, player and team pages, recaps |
 | **Radio** | Any game's broadcast, from either team's booth, with the play-by-play as it comes in |
 | **Video** | The league's clips, without a browser |
 | **Calendar** | The whole season, for your teams, a division or any one team |
@@ -55,7 +55,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 | Before the game | During it | After it |
 |---|---|---|
-| Goalies and projected lineups | Every goal and penalty | The three stars |
+| Goalies and projected lineups | The score by period, every goal, and the penalties | The three stars |
 | Who's hot, who's hurt, who's near a milestone | Shots and hits on the rink, by period | The recap and highlights |
 | Last ten, head to head, where to watch | Team stats, and who leads the way | Every goal, with its clip |
 

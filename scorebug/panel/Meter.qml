@@ -26,7 +26,7 @@ Rectangle {
   }
 
   height: bug.px(62)
-  radius: bug.px(6)
+  radius: bug.px(3)
   color: Qt.rgba(1, 1, 1, 0.06)
 
   BugText {
@@ -46,7 +46,7 @@ Rectangle {
     text: meter.note
     size: 17
     bold: false
-    color: "#9A9A9A"
+    color: "#B0B0B0"
   }
   BugText {
     id: amountText

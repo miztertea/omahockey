@@ -39,7 +39,7 @@ Item {
       const from = (w - board.middle) / 2, to = (w + board.middle) / 2
       const slab = shape => Paint.slab(c, h, lean, shape)
       c.reset()
-      c.beginPath(); c.roundedRect(0, 0, w, h, board.bug.px(6), board.bug.px(6)); c.clip()
+      c.beginPath(); c.roundedRect(0, 0, w, h, board.bug.px(3), board.bug.px(3)); c.clip()
       slab({ from: 0, to: from, straightFrom: true, fill: Paint.shaded(c, h, 0, from, awayColor) })
       slab({ from: to, to: w, straightTo: true, fill: Paint.shaded(c, h, w, to, homeColor) })
       const beams = [0.35, 0.57, 0.79].map(share => from * share)

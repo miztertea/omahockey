@@ -33,7 +33,7 @@ Item {
     onPaint: {
       const c = getContext("2d"), px = hero.bug.px, lean = px(13), stage = picture.width + px(22)
       c.reset()
-      c.beginPath(); c.roundedRect(0, 0, width, height, px(6), px(6)); c.clip()
+      c.beginPath(); c.roundedRect(0, 0, width, height, px(3), px(3)); c.clip()
       Paint.slab(c, height, lean, {
         from: 0, to: width, straightFrom: true, straightTo: true, fill: Paint.shaded(c, height, width, 0, primary)
       })
@@ -77,6 +77,6 @@ Item {
     Line { text: hero.title; size: 36; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10 }
     Line { text: hero.under; size: 19; bold: false; opacity: 0.9 }
   }
-  Rectangle { anchors.fill: parent; radius: hero.bug.px(6); color: "#FFFFFF"; opacity: mouse.containsMouse ? 0.08 : 0 }
+  Rectangle { anchors.fill: parent; radius: hero.bug.px(3); color: "#FFFFFF"; opacity: mouse.containsMouse ? 0.08 : 0 }
   ClickArea { id: mouse; visible: hero.clickable; onClicked: hero.clicked() }
 }

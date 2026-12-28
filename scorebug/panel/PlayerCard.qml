@@ -16,8 +16,6 @@ Rectangle {
   readonly property real pad: bug.px(8)
 
   height: bug.px(76)
-  topLeftRadius: mirrored ? bug.px(6) : 0; bottomLeftRadius: topLeftRadius
-  topRightRadius: mirrored ? 0 : bug.px(6); bottomRightRadius: topRightRadius
   color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.16 : 0.06)
 
   ClickArea { id: mouse; enabled: !!card.line?.player; onClicked: card.bug.playerAsked(card.line.player) }
@@ -36,7 +34,7 @@ Rectangle {
     anchors.verticalCenter: parent.verticalCenter
     Line { text: card.line?.over ?? ""; size: 18; color: card.bug.gold }
     Line { text: card.line?.who ?? ""; size: 21; color: "#FFFFFF" }
-    Line { text: card.line?.under ?? ""; size: 18; bold: false; color: "#9A9A9A" }
+    Line { text: card.line?.under ?? ""; size: 18; bold: false; color: "#B0B0B0" }
   }
   component Line: BugText {
     bug: card.bug

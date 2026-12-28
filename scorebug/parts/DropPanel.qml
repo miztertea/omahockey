@@ -20,7 +20,7 @@ Rectangle {
   opacity: shown ? 1 : 0
   x: dockX; y: dockY
   height: bodyH + 2 * pad
-  radius: bug.px(8)
+  radius: bug.px(3)
   color: bug.dark
   Behavior on opacity { NumberAnimation { duration: Style.duration(panel.shown ? 180 : 120) } }
 

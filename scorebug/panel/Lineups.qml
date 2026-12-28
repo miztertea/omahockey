@@ -6,10 +6,8 @@ Column {
 
   required property var bug
   required property string side
-  signal picked(string side)
-
+  required property var team            // see Lineups.js
   readonly property var strings: bug.strings
-  readonly property var team: bug.almanac?.preview?.lineups?.[side]
 
   function cards(players) {
     return players.map(({ player, first, who, number, photo }) => ({
@@ -19,16 +17,14 @@ Column {
 
   spacing: bug.px(8)
 
-  TeamPick { bug: page.bug; side: page.side; onPicked: side => page.picked(side) }
   Repeater {
-    model: page.team ? ["forwards", "defense", "goalies"] : []
-    delegate: Column {
+    model: ["forwards", "defense", "goalies"]
+    delegate: Section {
       id: group
       required property string modelData
       readonly property var lines: modelData === "goalies" ? [page.team.goalies] : page.team[modelData]
-      width: page.width
-      spacing: page.bug.px(6)
-      Heading { bug: page.bug; text: page.strings.t("lineups." + group.modelData) }
+      bug: page.bug
+      title: page.strings.t("lineups." + group.modelData)
       Repeater {
         model: group.lines
         delegate: Cards {
@@ -49,7 +45,7 @@ Column {
       width: page.width
       visible: text !== ""
       label: page.strings.t("lineups." + modelData)
-      text: page.team?.[modelData] ?? ""
+      text: page.team[modelData] ?? ""
       lines: 4
     }
   }

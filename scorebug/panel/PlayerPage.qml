@@ -62,7 +62,7 @@ Column {
         Cells {
           values: page.player.columns.map(column => page.strings.t("column." + column))
           size: 17
-          tint: "#9A9A9A"
+          tint: "#B0B0B0"
         }
         Repeater {
           model: page.player.lines
@@ -71,7 +71,7 @@ Column {
             required property var modelData
             required property int index
             width: parent.width; height: page.bug.px(index ? 32 : 42)
-            radius: page.bug.px(6)
+            radius: page.bug.px(3)
             color: Qt.rgba(1, 1, 1, index ? 0.06 : 0.12)
             Cells {
               label: page.strings.t("player." + line.modelData.key)
@@ -82,26 +82,30 @@ Column {
           }
         }
       }
-      Heading { bug: page.bug; visible: page.player.recent.length > 0; text: page.strings.t("player.recent") }
-      Row {
-        id: recent
-        width: parent.width
-        spacing: page.bug.px(8)
-        Repeater {
-          model: page.player.recent
-          delegate: Recent { width: (recent.width - 4 * recent.spacing) / 5 }
+      Section {
+        bug: page.bug
+        visible: page.player.recent.length > 0
+        title: page.strings.t("player.recent")
+        Row {
+          id: recent
+          width: parent.width
+          spacing: page.bug.px(8)
+          Repeater {
+            model: page.player.recent
+            delegate: Recent { width: (recent.width - 4 * recent.spacing) / 5 }
+          }
         }
       }
-      Heading {
+      Section {
         bug: page.bug
         visible: page.player.tracked.length > 0
-        text: page.strings.t(page.player.isGoalie ? "tracked.goalies" : "tracked.skaters")
-      }
-      Meters {
-        bug: page.bug
-        stats: page.player.tracked
-        noteFor: ({ part }) => page.strings.t("tracked.ahead").arg(Math.round(part * 100))
-        partFor: ({ part }) => part
+        title: page.strings.t(page.player.isGoalie ? "tracked.goalies" : "tracked.skaters")
+        Meters {
+          bug: page.bug
+          stats: page.player.tracked
+          noteFor: ({ part }) => page.strings.t("tracked.ahead").arg(Math.round(part * 100))
+          partFor: ({ part }) => part
+        }
       }
       Note {
         label: page.strings.t("player.next")
@@ -169,7 +173,7 @@ Column {
       page.strings.tn("stats.shots", modelData.shots).arg(modelData.shots)
     ]
     height: page.bug.px(76)
-    radius: page.bug.px(6)
+    radius: page.bug.px(3)
     color: Qt.rgba(1, 1, 1, 0.06)
     Column {
       anchors.centerIn: parent
@@ -179,7 +183,7 @@ Column {
         color: page.bug.gold
       }
       Line { text: game.lines[0]; size: 21; color: "#FFFFFF" }
-      Line { text: game.lines[1]; size: 17; bold: false; color: "#9A9A9A" }
+      Line { text: game.lines[1]; size: 17; bold: false; color: "#B0B0B0" }
     }
   }
 }

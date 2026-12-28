@@ -1,8 +1,8 @@
 import QtQuick
 import "../../lib/Format.js" as Format
 
-// The two teams' numbers: the score, who's leading the way, the goalies, and
-// everything else side by side.
+// The two teams' numbers: who's leading the way, the goalies, and everything
+// else side by side.
 Column {
   id: page
 
@@ -31,21 +31,33 @@ Column {
 
   spacing: bug.px(8)
 
-  Billboard { bug: page.bug }
-  CardPair { bug: page.bug; away: page.skater(page.best?.away); home: page.skater(page.best?.home) }
-  CardPair {
+  Section {
     bug: page.bug
-    away: page.goalie(page.goalies.away[page.goalies.away.length - 1])
-    home: page.goalie(page.goalies.home[page.goalies.home.length - 1])
+    visible: best.visible
+    title: page.strings.t("team.leaders")
+    CardPair { id: best; bug: page.bug; away: page.skater(page.best?.away); home: page.skater(page.best?.home) }
   }
-  PlatePair {
+  Section {
     bug: page.bug
-    width: parent.width
-    label: page.strings.t("stats.starter")
-    away: page.starter(page.goalies.away); home: page.starter(page.goalies.home)
+    visible: goalies.visible
+    title: page.strings.t("lineups.goalies")
+    CardPair {
+      id: goalies
+      bug: page.bug
+      away: page.goalie(page.goalies.away[page.goalies.away.length - 1])
+      home: page.goalie(page.goalies.home[page.goalies.home.length - 1])
+    }
+    PlatePair {
+      bug: page.bug
+      width: parent.width
+      label: page.strings.t("stats.starter")
+      away: page.starter(page.goalies.away); home: page.starter(page.goalies.home)
+    }
   }
-  Column {
-    width: parent.width
+  Section {
+    bug: page.bug
+    visible: page.stats.length > 0
+    title: page.strings.t("preview.compare")
     Repeater {
       model: page.stats
       delegate: StatRow { required property var modelData; bug: page.bug; stat: modelData }

@@ -12,7 +12,7 @@ Rectangle {
   signal clicked()
 
   width: label.implicitWidth + bug.px(24); height: bug.px(30)
-  radius: height / 2
+  radius: bug.px(3)
   color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.22 : on ? 0.12 : 0)
   border.color: Qt.rgba(1, 1, 1, 0.2)
   border.width: on ? 0 : 1
@@ -22,7 +22,7 @@ Rectangle {
     bug: pill.bug
     anchors.centerIn: parent
     size: 19
-    color: pill.on ? "#FFFFFF" : "#9A9A9A"
+    color: pill.on ? "#FFFFFF" : "#B0B0B0"
   }
   ClickArea { id: mouse; onClicked: pill.clicked() }
 }
