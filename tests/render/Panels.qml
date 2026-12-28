@@ -13,7 +13,10 @@ Sheet {
 
   name: "Panels"
   color: "#5A6B78"
-  readonly property var album: Album { cacheDir: Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey" }
+  Traffic { id: line; protocols: "=https"; beat: 10000 }
+  readonly property var album: Album {
+    cacheDir: Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey"; traffic: line
+  }
   columns: 2; columnSpacing: 24; rowSpacing: 24
 
   Repeater {
@@ -24,7 +27,7 @@ Sheet {
       required property string modelData
       width: panel.width; height: panel.y + panel.height
 
-      Almanac { id: books; person: panel.person; club: panel.club }
+      Almanac { traffic: line; id: books; person: panel.person; club: panel.club }
       ScoreBug {
         id: bug
         width: parent.width

@@ -19,8 +19,8 @@ import "../lib/Paths.js" as Paths
 
 // Everything OmaHockey knows about the league.
 //
-// All of it comes from the NHL: the schedule every 30 minutes, the standings
-// and bracket every 6 hours and after a followed game, and logos once a month.
+// All of it comes from the NHL, as often as the settings say, and a few requests
+// at a time: see Traffic.qml. The standings are also read after a followed game.
 // While a followed game is on, its play-by-play as each new copy is published;
 // when several are, one request for the scores covers the rest. The one on the
 // radio has its play-by-play read too. More about a
@@ -73,6 +73,7 @@ Item {
   readonly property alias almanac: books
   readonly property alias album: pictures
   readonly property alias storage: disk
+  readonly property alias traffic: line
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
@@ -131,7 +132,7 @@ Item {
       if (reading) {
         // It's over: what was still to come up is older.
         root.waiting = root.waiting.filter(({ id }) => id !== reading.id)
-        root.put([Object.assign(reading, { feed: "game", taken: Date.now() })])
+        root.put([Object.assign(reading, { feed: "game", taken: tick() })])
       }
       if (wanted !== game) root.look(wanted)
       else if (!reading) root.lookFailed()
@@ -165,7 +166,7 @@ Item {
 
   Almanac {
     id: books
-    api: root.api; protocols: root.protocols
+    api: root.api; traffic: line; minutes: root.config.everyPages
     counting: root.ready && root.config.autoRefresh && root.config.teams.length > 0
     playing: root.activeGames.length > 0
     ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
@@ -173,7 +174,7 @@ Item {
 
   Album {
     id: pictures
-    cacheDir: root.cacheDir; protocols: root.protocols
+    cacheDir: root.cacheDir; traffic: line
     onSavedChanged: disk.tidy()
   }
 
@@ -213,7 +214,7 @@ Item {
     now = Date.now()
     if (!updating || !needed) return
     book.step(!activeGames.length)
-    if (now >= standingsDue) fetchStandings()
+    if (now >= standingsDue) fetchStandings(standings.length ? Traffic.Quiet : Traffic.Open)
     if (now >= logosDue) fetchLogos()
     // The live feeds time themselves, once there's been a first look.
     liveGames.filter(game => !game.timed).forEach(game => game.fetch())
@@ -240,13 +241,14 @@ Item {
 
   // ---- How -----------------------------------------------------------------
 
-  component Ask: Fetch { protocols: root.protocols }
+  Traffic { id: line; protocols: root.protocols; beat: root.beat }
+  component Ask: Fetch { traffic: line }
 
   // ---- Schedule ------------------------------------------------------------
 
   Fixtures {
     id: book
-    api: root.api; cacheDir: root.cacheDir; protocols: root.protocols
+    api: root.api; cacheDir: root.cacheDir; traffic: line; minutes: root.config.everySchedule
     onReady: root.pulse()
     onArrived: { root.now = Date.now(); root.settle() }
     onSettled: {
@@ -276,6 +278,7 @@ Item {
   }
   Ask {
     id: lostFetch
+    rank: Traffic.Quiet
     property var ids: []
     function next() { if (!running && ids.length) get(root.api + "gamecenter/" + ids.shift() + "/landing") }
     onDone: output => {
@@ -289,9 +292,10 @@ Item {
 
   property real standingsAt: 0
 
-  function fetchStandings() {
-    if (standingsFetch.running) return
+  function fetchStandings(rank = Traffic.Open) {
+    if (standingsFetch.sent) return
     standingsDue = Date.now() + 10 * minute
+    standingsFetch.rank = bracketFetch.rank = rank
     standingsFetch.get(api + "standings/now")
   }
 
@@ -305,7 +309,7 @@ Item {
       if (!latest) return
       root.standings = latest.teams
       root.standingsAt = Date.now()
-      root.standingsDue = root.standingsAt + 6 * root.hour
+      root.standingsDue = root.standingsAt + root.config.everyStandings * root.minute
       root.save()
       // Kept until the bracket is here too, so the two always match.
       if (!latest.year || bracketFetch.running) return
@@ -321,7 +325,7 @@ Item {
       const { year, clinched, over } = season
       const series = Playoffs.parse(output)
       if (!series) {
-        // Again in an hour, not six, or when somebody looks. Meanwhile a new
+        // Again in an hour at most, or when somebody looks. Meanwhile a new
         // season doesn't show the last one's.
         root.standingsDue = Math.min(root.standingsDue, Date.now() + root.hour)
         root.standingsAt = 0
@@ -349,19 +353,20 @@ Item {
     function fetch() {
       if (!game || ask.running || Game.isFinal(root.readings[game]?.state)) return
       ask.game = game
-      ask.get(root.api + "gamecenter/" + game + "/play-by-play", ["-w", Reply.HEADERS])
+      ask.get(root.api + "gamecenter/" + game + "/play-by-play", Reply.HEADERS)
     }
     PublishTimer { id: timer; beat: root.beat; onDue: if (root.updating) live.fetch() }
     Ask {
       id: ask
+      rank: Traffic.Live
       property string game: ""
       onDone: output => {
-        const reply = Reply.parse(output)
+        const reply = Reply.parse(output, Date.now())
         const isNews = timer.heard(reply)
         // Another game was put up meanwhile.
         if (game !== live.game) timer.interval = 1
         const reading = isNews ? Game.parsePlayByPlay(reply.body) : null
-        if (reading) root.receive([reading], "game", reply.age)
+        if (reading) root.receive([reading], "game", reply.at)
       }
     }
   }
@@ -382,16 +387,17 @@ Item {
     const days = [...new Set(activeGames.concat(looked).filter(g => !isRead(g)).map(g => g.day))]
     if (!days.length) return
     scoresFetch.turn++
-    scoresFetch.get(api + "score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
+    scoresFetch.get(api + "score/" + days[scoresFetch.turn % days.length], Reply.HEADERS)
   }
 
   Ask {
     id: scoresFetch
+    rank: Traffic.Live
     property int turn: 0
     onDone: output => {
-      const reply = Reply.parse(output)
+      const reply = Reply.parse(output, Date.now())
       const scores = scoresTimer.heard(reply) ? Game.parseScores(reply.body) : null
-      if (scores) root.receive(scores, "scores", reply.age)
+      if (scores) root.receive(scores, "scores", reply.at)
     }
   }
 
@@ -405,15 +411,19 @@ Item {
   readonly property int delay: config.delay * 1000
   property var waiting: []
 
-  function receive(list, feed, age) {
-    const at = Date.now()
-    list.forEach(game => { game.feed = feed; game.taken = at - age * 1000 + delay })
+  // All of it by the whole second. That's when the clocks on the screen tick, so
+  // what they show never changes in between, and when the league publishes.
+  function tick() { return Math.floor(Date.now() / 1000) * 1000 }
+
+  // at is when they were published.
+  function receive(list, feed, at) {
+    list.forEach(game => { game.feed = feed; game.taken = at + delay })
     // Not with nothing to show meanwhile, or no play-by-play.
     const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
-    const first = list.filter(game => !delay || isMissing(game)), rest = list.filter(game => !first.includes(game))
+    const first = list.filter(isMissing), rest = list.filter(game => !first.includes(game))
     waiting = waiting.concat(rest)
     if (first.length) put(first)
-    if (rest.length) {
+    if (delay && rest.length) {
       readings = aimed(readings)
       others = aimed(others)
       updated()
@@ -423,7 +433,7 @@ Item {
 
   // Readings by id, with their clocks headed for the next ones.
   function aimed(shown) {
-    const at = Date.now(), result = {}
+    const at = tick(), result = {}
     Object.keys(shown).forEach(id => {
       const next = waiting.find(game => game.id === id && game.feed === shown[id].feed)
       result[id] = next ? Game.headFor(shown[id], next, at) : shown[id]
@@ -433,7 +443,7 @@ Item {
 
   // On the screen, their clocks going on from the last ones.
   function put(list) {
-    const at = Date.now(), fresh = {}
+    const at = tick(), fresh = {}
     list.forEach(game => {
       Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
       fresh[game.id] = game
@@ -448,7 +458,8 @@ Item {
     id: release
     function set() {
       if (!root.waiting.length) return
-      interval = Math.max(1, Math.min(...root.waiting.map(game => game.taken)) - Date.now())
+      const due = Math.min(...root.waiting.map(game => game.taken))
+      interval = Math.max(1, Math.max(due, root.tick() + 1000) - Date.now())
       restart()
     }
     onTriggered: {
@@ -522,7 +533,8 @@ Item {
 
   Timer {
     // The stars and highlights take a while anyway.
-    interval: (root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching) ? 1 : 5) * root.minute
+    readonly property bool isOn: root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching)
+    interval: (isOn ? root.config.everyStats : 5) * root.minute
     repeat: true
     running: root.watching !== ""
     onTriggered: root.fetchDetails()
@@ -585,7 +597,7 @@ Item {
       if (!latest || game !== root.watching) return
       found = Object.assign({}, found, { [wanted]: latest })
       if (wanted) next()
-      else { root.videos = found; root.videosDue = Date.now() + 5 * root.minute - 5000 }
+      else { root.videos = found; root.videosDue = Date.now() + root.config.everyVideos * root.minute - 5000 }
     }
   }
 
@@ -599,7 +611,7 @@ Item {
   function fetchLogos() {
     if (logosFetch.running) return
     logosDue = Date.now() + 10 * minute
-    logosFetch.run(["sh", logosScript, cacheDir, logoBase, protocols].concat(logoNames))
+    logosFetch.enqueue(["sh", logosScript, cacheDir, logoBase, protocols].concat(logoNames), 0)
   }
 
   function readLogos(output) {
@@ -611,6 +623,7 @@ Item {
 
   Ask {
     id: logosFetch
+    rank: Traffic.Picture
     onDone: output => {
       const saved = root.readLogos(output)
       if (root.logoNames.every(name => saved[name])) root.logosDue = Date.now() + 24 * root.hour
@@ -627,6 +640,7 @@ Item {
   }
   Ask {
     id: oldLogosFetch
+    rank: Traffic.Picture
     property var asked: ({})
     property var waiting: []
     property var asking: []
@@ -636,7 +650,8 @@ Item {
       asking = waiting.filter(isIts)
       waiting = waiting.filter(logo => !isIts(logo))
       const names = asking.map(logo => logo.replace(league, ""))
-      run(["sh", root.logosScript, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols].concat(names))
+      enqueue(["sh", root.logosScript, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols]
+        .concat(names), 0)
     }
     onDone: output => {
       const saved = root.readLogos(output)

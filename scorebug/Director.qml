@@ -326,8 +326,7 @@ Item {
   }
 
   function setGame(next) {
-    gameClock.set(next)
-    game = next
+    gameClock.game = game = next
   }
 
   function sync() {

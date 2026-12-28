@@ -24,7 +24,8 @@ RowList {
     visible: list.count === 0
     height: list.rowH
     verticalAlignment: Text.AlignVCenter
-    text: list.bug.strings.t("noEvents")
+    // The scores are in first, and don't say who.
+    text: list.bug.strings.t(list.bug.game.feed === "scores" ? "panel.loading" : "noEvents")
   }
 
   component EventRow: Rectangle {

@@ -18,15 +18,23 @@ What's new in each version. Until 1.0, anything may still change.
 **New: a steady clock, in step with your broadcast**
 - Everything runs 25 seconds behind the game, so the clock knows where it's headed and
   doesn't jump back at a whistle
+- Every clock on the screen ticks at the same moment, on the second
 - Is your broadcast further behind? Set the **Delay** to match, up to 2 minutes. Or take
   the news as soon as it's there, at 0
 
 **Faster, and easier on the league**
 - The calendar opens with the whole season at once, also after a restart
 - The plugin asks for the schedule about a quarter as often
+- Requests wait their turn: live games first, then what you have open, then the rest. Never
+  more than 60 a minute, live scores aside, and none for a while if the league says so
+- Pictures and logos wait their turn too, at 2 MB a second at most. Once you have them, only
+  the ones that changed are downloaded again
+- Choose how often to look for stats, videos, the schedule, standings, players and teams, under
+  **Settings → General**
 
 **Fixed**
 - Unplugging or switching off a display could crash Omarchy's shell
+- The panel said there were no goals yet, for a moment, before it knew
 - The radio went off at the final horn. Now you get the postgame too
 - The scorebug could say "Pregame" for a minute after the horn
 - With **Update in the background** off, what you have open now stays up to date

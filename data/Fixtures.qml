@@ -10,7 +10,8 @@ Item {
 
   required property string api
   required property string cacheDir
-  required property string protocols
+  required property Traffic traffic
+  required property int minutes         // this week is good for
 
   property var known: Season.NOTHING
   readonly property var games: known.games
@@ -32,10 +33,11 @@ Item {
   property real nextDue: 0
   property int failures: 0
 
-  function fetchNow() { ask("") }
-  function ask(day) {
-    if (!isRead || fetch.running) return
+  function fetchNow() { ask("", Traffic.Open) }
+  function ask(day, rank) {
+    if (!isRead || fetch.sent) return
     fetch.day = day
+    fetch.rank = rank
     fetch.get(api + "schedule/" + (day || "now"))
   }
 
@@ -44,12 +46,13 @@ Item {
   function step(isIdle) {
     const now = Date.now()
     if (now < nextDue) return
-    if (now >= nowDue) { fetchNow(); return }
+    // There's no hurry for what we have a copy of.
+    if (now >= nowDue) { ask("", games.length ? Traffic.Quiet : Traffic.Open); return }
     if (!today) return
-    const day = Season.dueNear(known, today, now)
-      || (span ? Season.due(known, today, span[0], span[1], now) : "")
-      || (isIdle ? Season.dueAnywhere(known, today, now) : "")
-    if (day) ask(day)
+    const day = Season.dueNear(known, today, now) || (span ? Season.due(known, today, span[0], span[1], now) : "")
+    if (day) { ask(day, known.ages[day] ? Traffic.Quiet : Traffic.Open); return }
+    const rest = isIdle ? Season.dueAnywhere(known, today, now) : ""
+    if (rest) ask(rest, Traffic.Quiet)
   }
   function reach(from, until) {
     span = [from, until]
@@ -59,7 +62,7 @@ Item {
   Fetch {
     id: fetch
     property string day: ""             // "" for now
-    protocols: root.protocols
+    traffic: root.traffic
     onDone: output => {
       const page = Schedule.parseWeek(output), now = Date.now()
       if (!page) {
@@ -71,7 +74,7 @@ Item {
       root.failures = 0
       if (!day) {
         root.today = page.from || new Date(now).toISOString().slice(0, 10)
-        root.nowDue = now + 30 * 60000
+        root.nowDue = now + root.minutes * 60000
       }
       root.known = Season.withPage(root.known, day || root.today, page, root.today, now)
       root.arrived()

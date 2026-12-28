@@ -11,7 +11,7 @@ Item {
 
   required property string api
   required property string recordsApi
-  property alias protocols: since.protocols
+  property alias traffic: since.traffic
   required property int current         // this season's year
   required property bool begun          // and whether its playoffs have
 
@@ -41,6 +41,8 @@ Item {
     readonly property string season: `${Number(topic) - 1}${topic}`
     topic: missed.find(year => !found[year]) ?? missed[missed.length - 1] ?? ""
     readonly property string schedule: history.api + "schedule/playoff-series/" + season + "/"
+    // What's over stays as it is.
+    minutes: Number(topic) === history.current ? 30 : 1e6
     pages: [
       history.api + "playoff-bracket/" + topic,
       history.recordsApi + "award-details?cayenneExp=trophyId=7%20and%20seasonId=" + season,

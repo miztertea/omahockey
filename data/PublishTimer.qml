@@ -1,12 +1,17 @@
 import QtQuick
 
-// When to look at a live feed again: as its next copy is due. Asking sooner
-// gets the same one, and asking later is late with a goal.
+// When to look at a live feed again: just after its next copy is due. Asking
+// sooner gets the same one, for nothing. Later, it isn't here by the time the
+// delay is over: with 25 seconds and a copy every 20, there are 5 to spare.
 //
-// The time left comes in whole seconds, and may count from when we asked. So
-// this leans early, and asks once more if that was too soon: leaning late, each
-// look would be a little later than the last, all game long. The lean is partly
-// random, so that everybody's don't arrive at the same instant.
+// A stamped copy says exactly when. In a recorded evening the next was always
+// there 0.75 seconds later, so that's 1 to 1.75, partly random so that
+// everybody's don't arrive at the same instant. Every reply sets the next look
+// anew, so it can't drift.
+//
+// Without a stamp the time left may count from when we asked: leaning late, each
+// look would be a little later than the last, all game long. So then it leans
+// early. Too soon after all, it asks once more.
 Timer {
   // The pace of things in ms: 10 seconds, but for the tests.
   required property int beat
@@ -29,7 +34,10 @@ Timer {
     if (retried) interval = 1000 + beat * 0.05
     else if (reply.left < 0) interval = fallback
     // Never in a hurry, whatever the league says.
-    else interval = Math.max(beat * 0.5, reply.left * 1000 + beat * (0.03 + 0.05 * Math.random()))
+    else {
+      const lean = reply.isStamped ? 0.1 + 0.075 * Math.random() : 0.03 + 0.05 * Math.random()
+      interval = Math.max(beat * 0.5, reply.left * 1000 + beat * lean)
+    }
     restart()
     return !repeat
   }

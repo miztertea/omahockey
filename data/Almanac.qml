@@ -16,7 +16,8 @@ Item {
   property string statsApi: "https://api.nhle.com/stats/rest/en/"
   property string recordsApi: "https://records.nhl.com/site/api/"
   property string storyApi: "https://forge-dapi.d3.nhle.com/v2/content/en-us/stories"
-  property string protocols: "=https"
+  property Traffic traffic: null
+  property int minutes: 60              // a player or a team is good for
 
   property bool counting: false         // keep the milestones up to date
   property bool playing: false          // a followed game is on
@@ -36,7 +37,8 @@ Item {
     readonly property var latest: found.all ?? null
     topic: root.counting && (!root.playing || !latest) ? "all" : ""
     minutes: 180
-    protocols: root.protocols
+    rank: Traffic.Quiet
+    traffic: root.traffic
     pages: ["skaters", "goalies"].map(who => root.statsApi + "milestones/" + who)
     read: Milestones.parse
   }
@@ -45,7 +47,8 @@ Item {
     id: matchup
     readonly property var teams: root.ahead?.teams ?? { away: {}, home: {} }
     topic: root.ahead?.id ?? ""
-    protocols: root.protocols
+    minutes: 30
+    traffic: root.traffic
     pages: !topic ? [] : [
       root.storyApi + "/" + Lineups.storyFor(topic),
       root.api + "roster/" + teams.away.abbrev + "/current", root.api + "roster/" + teams.home.abbrev + "/current",
@@ -61,8 +64,8 @@ Item {
   Lookup {
     id: someone
     topic: root.person
-    minutes: 60
-    protocols: root.protocols
+    minutes: root.minutes
+    traffic: root.traffic
     pages: [
       root.api + "player/" + topic + "/landing",
       root.api + "edge/skater-detail/" + topic + "/now", root.api + "edge/goalie-detail/" + topic + "/now"
@@ -74,8 +77,8 @@ Item {
     id: side
     readonly property int number: Teams.find(topic)?.id ?? 0
     topic: root.club
-    minutes: 60
-    protocols: root.protocols
+    minutes: root.minutes
+    traffic: root.traffic
     pages: [
       root.api + "roster/" + topic + "/current", root.api + "club-stats/" + topic + "/now",
       root.api + "edge/team-detail/" + number + "/now",

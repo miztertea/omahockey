@@ -150,14 +150,8 @@ BarWidget {
   }
 
   // Counts down with the scorebug, between readings of the game's clock.
-  property real now: Date.now()
-  Timer {
-    interval: 1000
-    repeat: true
-    triggeredOnStart: true
-    running: (root.director?.board ?? []).some(game => game.running)
-    onTriggered: root.now = Date.now()
-  }
+  readonly property real now: ticks.date.getTime()
+  SystemClock { id: ticks; enabled: (root.director?.board ?? []).some(game => game.running) }
 
   // What there is to tell about: a game on the board, if one is on or just over.
   readonly property var playing: (director?.board ?? []).filter(g => Game.isLive(g.state) || g.state === "PRE")

@@ -35,9 +35,11 @@ function load(file) {
 }
 
 // The league as it was, from a time in the recording, faster or not. Copies
-// come out when they were first seen, and age from there.
+// come out when they were first seen, and age from there. At the speed it was,
+// their stamps are right as well: see Reply.js.
 async function serve(recording, { from, speed }) {
-  let zero = Date.now()
+  // The same moment of a second as it was, for the stamps to be on one.
+  const zero = Date.now() - ((Date.now() - from) % 1000 + 1000) % 1000
   const now = () => from + (Date.now() - zero) * speed
 
   function answer(request, response) {
@@ -57,7 +59,8 @@ async function serve(recording, { from, speed }) {
     if (look.error) return request.socket.destroy()
 
     const headers = {}, aged = Math.floor((age(look) + Math.max(0, t - look.at) / 1000) / speed)
-    if (look.h.etag) headers.etag = look.h.etag
+    if (look.h.etag) headers.etag = speed !== 1 ? look.h.etag : look.h.etag.replace(/^W\/"([0-9a-f]{8})\b/,
+      (all, stamp) => `W/"${(parseInt(stamp, 16) + (zero - from) / 1000).toString(16)}`)
     if (maxAge(look) >= 0) headers["cache-control"] = "max-age=" + Math.round(maxAge(look) / speed)
     if (aged) headers.age = aged
     // Start times move along, for what goes by the time of day.

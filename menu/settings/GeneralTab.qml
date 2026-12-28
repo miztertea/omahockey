@@ -64,6 +64,29 @@ SettingsPage {
   }
 
   Section {
+    title: root.strings.t("general.every")
+    about: root.strings.t("general.everyAbout")
+    Repeater {
+      model: Object.keys(Settings.EVERY)
+      delegate: Choice {
+        required property string modelData
+        page: root; key: modelData; values: Settings.EVERY[modelData]
+        nameOf: minutes => root.strings.t(minutes < 60 ? "unit.minutes" : "unit.hours")
+          .arg(Commons.I18n.formatNumber(minutes < 60 ? minutes : minutes / 60))
+      }
+    }
+    About {
+      property real now: Date.now()
+      readonly property int lately: root.feed.traffic.sent.filter(at => at > now - 60000).length
+      Timer { interval: 1000; repeat: true; running: true; onTriggered: parent.now = Date.now() }
+      readonly property real bytes: root.feed.traffic.loads.filter(({ at }) => at > now - 3600000)
+        .reduce((sum, load) => sum + load.bytes, 0)
+      text: root.strings.t("general.traffic").arg(Commons.I18n.formatNumber(lately))
+        .arg(Commons.I18n.formatNumber(root.feed.traffic.most)).arg(root.sized(bytes))
+    }
+  }
+
+  Section {
     title: root.strings.t("general.cache")
     about: root.strings.t("general.cacheAbout")
 

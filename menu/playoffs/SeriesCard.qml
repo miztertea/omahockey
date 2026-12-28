@@ -36,7 +36,7 @@ Item {
 
   Lookup {
     id: goals
-    protocols: card.feed.protocols
+    traffic: card.feed.traffic
     topic: card.visible && card.game ? card.game.id : ""
     pages: [`${card.feed.api}gamecenter/${topic}/landing`]
     read: Springs.readGoals

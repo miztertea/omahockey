@@ -34,7 +34,7 @@ Item {
 
   History {
     id: history
-    api: root.feed.api; recordsApi: root.feed.almanac.recordsApi; protocols: root.feed.protocols
+    api: root.feed.api; recordsApi: root.feed.almanac.recordsApi; traffic: root.feed.traffic
     current: root.feed.playoffs?.year ?? newest
     begun: root.league.state === "set"
   }
