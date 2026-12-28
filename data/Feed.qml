@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import "Cache.js" as Cache
+import "Usage.js" as Usage
 import "Details.js" as Details
 import "Game.js" as Game
 import "Milestones.js" as Milestones
@@ -236,6 +237,7 @@ Item {
   onUpdatingChanged: if (ready) Qt.callLater(pulse)
 
   Component.onCompleted: {
+    line.log = Usage.read(usageFile.text(), Date.now())
     const saved = Cache.read(cacheFile.text(), Date.now())
     if (saved) {
       schedule = book.saved = saved.games
@@ -248,7 +250,19 @@ Item {
 
   // ---- How -----------------------------------------------------------------
 
-  Traffic { id: line; protocols: root.protocols; beat: root.beat }
+  Traffic {
+    id: line
+    protocols: root.protocols; beat: root.beat
+    onLogChanged: if (!usageTimer.running) usageTimer.start()
+  }
+  // Written down once a minute at most.
+  Timer { id: usageTimer; interval: 6 * root.beat; onTriggered: usageFile.setText(Usage.write(line.log)) }
+  FileView {
+    id: usageFile
+    path: root.cacheDir + "/usage.json"
+    blockLoading: true
+    printErrors: false
+  }
   component Ask: Fetch { traffic: line }
 
   // ---- Schedule ------------------------------------------------------------

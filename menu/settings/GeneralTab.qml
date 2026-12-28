@@ -49,10 +49,10 @@ SettingsPage {
       spacing: Style.space(12)
       Slide {
         page: root; key: "delay"
-        maximum: Settings.MAX_DELAY; step: 1
+        maximum: Settings.MAX_DELAY
         value: root.config.delay; suggested: root.defaults.delay
-        nameOf: value => root.time(Math.round(value))
-        onReleased: value => root.changed({ delay: Math.round(value) })
+        nameOf: root.time
+        onReleased: delay => root.changed({ delay })
       }
       Repeater {
         model: Object.keys(Settings.EVERY)
@@ -117,7 +117,7 @@ SettingsPage {
     readonly property var traffic: root.feed.traffic
     readonly property var used: Usage.sum(traffic.log, now - hours * 3600000)
     // Not since before it was counting.
-    readonly property real minutes: Math.max(1, Math.min(hours * 60, (now - traffic.since) / 60000))
+    readonly property real minutes: Math.max(1, Math.min(hours * 60, (now - (traffic.log[0]?.at ?? now)) / 60000))
     width: parent.width
     spacing: Style.space(12)
 

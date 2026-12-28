@@ -553,6 +553,21 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(started[6] - started[5] > 300, "the quiet ones apart")
   })
 
+  test("what was downloaded is still known after a restart", async () => {
+    const league = await openLeague(), dir = path.join(scratch, "usage"), file = path.join(dir, "usage.json")
+    const old = { at: Date.now() - 3 * 3600000, kind: "videos", requests: 2, bytes: 500 }
+    fs.mkdirSync(dir)
+    fs.writeFileSync(file, JSON.stringify({ log: [old] }))
+    const shell = run(`
+    Feed { ${feedOptions(league.base, { beat: 200, settings: { teams: ["CAR"] }, cache: "usage" })} }
+    Timer { interval: 3000; running: true; onTriggered: Qt.quit() }`)
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const { log } = JSON.parse(fs.readFileSync(file, "utf8"))
+    assert.deepEqual(log[0], old)
+    assert.ok(log.some(({ kind, bytes }) => kind === "schedule" && bytes > 0), "and the new with it")
+  })
+
   test("the league says it's too much: nobody asks for a while", async () => {
     const asked = [], said = []
     const server = await listen(({ url }, response) => {

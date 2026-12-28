@@ -34,3 +34,14 @@ test("how much came, by the hour and the day", () => {
   assert.deepEqual([hour.requests, hour.bytes, hour.kinds.live, hour.kinds.standings], [4, 108, 101, 7])
   assert.deepEqual([day.requests, day.bytes, day.kinds.videos], [5, 118, 0])
 })
+
+test("it's still there after a restart, if it makes sense", () => {
+  const now = 1000 * HOUR, log = Usage.add([], `bytes 5 ${api}score/now\n`, now)
+  assert.deepEqual(Usage.read(Usage.write(log), now), log)
+  assert.deepEqual(Usage.read(Usage.write(log), now + 25 * HOUR), [], "too old")
+  for (const junk of ["", "null", "[]", '{"log":5}', '{"log":[null,{"kind":"<b>","at":1}]}']) {
+    assert.deepEqual(Usage.read(junk, now), [], junk)
+  }
+  const [odd] = Usage.read(JSON.stringify({ log: [{ at: now, kind: "live", requests: "<b>", bytes: -5 }] }), now)
+  assert.deepEqual([odd.requests, odd.bytes], [0, 0])
+})

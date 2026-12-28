@@ -63,29 +63,27 @@ SettingsPage {
   Section {
     title: root.strings.t("scorebug.place")
     Slide {
-      function snapped(scale) { return Math.round(scale * 20) / 20 }
       page: root; key: "size"
       minimum: 0.5; maximum: Math.max(root.maxScale, value); step: 0.05
       value: Settings.sizeFactor(root.config); suggested: Settings.sizeFactor(root.defaults)
-      nameOf: scale => root.strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(snapped(scale) * 100)))
-      onMoved: scale => { root.trying = snapped(scale); root.sizing(root.trying) }
+      nameOf: scale => root.strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(scale * 100)))
+      onMoved: scale => { root.trying = scale; root.sizing(root.trying) }
       // Saved first, so it doesn't jump back in between.
-      onReleased: scale => { root.changed({ size: "custom", scale: snapped(scale) }); root.trying = 0; root.settled() }
+      onReleased: scale => { root.changed({ size: "custom", scale }); root.trying = 0; root.settled() }
     }
     Slide {
-      function snapped(x) { return Math.round(x * 20) / 20 }
       page: root; key: "x"
       minimum: -1; maximum: 1; step: 0.05
       centered: true
       value: root.config.x; suggested: root.defaults.x
       nameOf: x => {
-        const share = Math.round(snapped(x) * 100)
+        const share = Math.round(x * 100)
         if (!share) return root.strings.t("offset.center")
         return root.strings.t(share < 0 ? "offset.left" : "offset.right")
           .arg(Commons.I18n.formatNumber(Math.abs(share)))
       }
-      onMoved: x => { root.tryingX = snapped(x); root.placing(root.tryingX) }
-      onReleased: x => { root.changed({ x: snapped(x) }); root.tryingX = null; root.settled() }
+      onMoved: x => { root.tryingX = x; root.placing(root.tryingX) }
+      onReleased: x => { root.changed({ x: x }); root.tryingX = null; root.settled() }
     }
     Choice { page: root; key: "edge"; values: Settings.EDGES }
     Choice {

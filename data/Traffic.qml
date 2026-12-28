@@ -18,7 +18,6 @@ Timer {
   property var line: []                 // Fetches, in the order they came
   property var sent: []                 // when each page of the last minute was asked for
   property var log: []                  // of the last day, see Usage.js
-  readonly property real since: Date.now()
   property Fetch pictures: null         // under way, one batch at a time
   property real pausedUntil: 0
   property int refusals: 0

@@ -36,7 +36,7 @@ What's new in each version. Until 1.0, anything may still change.
 - Labels in place of explanations
 - **Reset**, under the list of pages, puts the one you're on back the way it came, or all of them.
   Hold it for three seconds
-- A slider turns yellow at the value we suggest, which has a mark on it
+- The value we suggest is in the middle of every slider, where it turns yellow
 - Teams: a bar for all of a division, or the league, and a jersey on each of your teams for a logo set of its own
 
 ## 0.21.0

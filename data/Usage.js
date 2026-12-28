@@ -1,4 +1,5 @@
 .pragma library
+.import "Clean.js" as Clean
 
 // What the league was asked for, and how much came. Kept by the five minutes, for
 // a day, as [{ at, kind, requests, bytes }, ...].
@@ -32,6 +33,16 @@ function add(log, said, now) {
   })
   return kept
 }
+
+// As it was saved, which is checked like anything from outside.
+const MOST = 1000000000
+function read(text, now) {
+  return Clean.list(Clean.parseJson(text)?.log, KINDS.length * (DAY / SLOT + 1))
+    .filter(entry => KINDS.includes(entry?.kind) && entry.at > now - DAY && entry.at <= now)
+    .map(({ at, kind, requests, bytes }) =>
+      ({ at, kind, requests: Clean.integer(requests, MOST), bytes: Clean.integer(bytes, MOST) }))
+}
+function write(log) { return JSON.stringify({ log }) }
 
 // Since then, all of it and by kind: { requests, bytes, kinds: { live: bytes } }.
 function sum(log, since) {

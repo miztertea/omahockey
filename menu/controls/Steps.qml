@@ -10,8 +10,6 @@ Slide {
 
   nameOf: index => labelOf(values[Math.round(index)])
   maximum: values.length - 1
-  integer: true
-  step: 1
   notches: values.length
   value: values.indexOf(page.config[key])
   suggested: values.indexOf(page.defaults[key])

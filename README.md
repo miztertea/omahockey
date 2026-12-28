@@ -215,7 +215,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `show` | `game` | When the scorebug comes up by itself for a favorite: the full `game`, only for `moments` you pick, or never (`asked`) |
 | `upGoals`, `upMilestone`, `upOvertime`, `upWin`, `upLoss` | `true` | The moments: a favorite's goal, a milestone, overtime, a win or a loss |
 | `upStart`, `upPeriod`, `upPowerPlay`, `upAgainst` | `false` | And the puck drop, the second and third period, a favorite's power play or the other team's goal |
-| `upFor` | `12` | Seconds it stays for a moment: `6`, `12`, `20`, `30` or `60` |
+| `upFor` | `12` | Seconds it stays for a moment: `6`, `8`, `10`, `12`, `20`, `30` or `60` |
 | `finalHold` | `90` | Seconds it stays after a game: `30`, `60`, `90`, `180` or `300` |
 | `fullscreen` | `over` | Show `over` fullscreen apps, or stay `behind` them |
 | `notifications` | `false` | Send desktop notifications for favorites. Needs `autoRefresh` |
@@ -234,13 +234,13 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `noteTop`, `noteBottom` | `["matchup", "clock"]`, `["player", "message"]` | Its two lines, from `message`, `player`, `score`, `clock` and `matchup` |
 | `autoRefresh` | `true` | Background refresh. Off, only what you have open is kept up to date |
 | `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
-| `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
-| `everyStats` | `1` | Minutes between looks at a live game you have open: `1`, `2` or `5` |
-| `everyVideos` | `5` | The same for its videos: `5`, `10` or `30` |
+| `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100`, `250` or `500` |
+| `everyStats` | `1` | Minutes between looks at a live game you have open: `0.5`, `1` or `2` |
+| `everyVideos` | `5` | The same for its videos: `2`, `5` or `10` |
 | `everySchedule` | `30` | The same for this week's schedule: `15`, `30` or `60` |
-| `everyStandings` | `360` | The same for the standings and the bracket: `60`, `180` or `360` |
+| `everyStandings` | `360` | The same for the standings and the bracket: `180`, `360` or `720` |
 | `everyPages` | `60` | The same for a player or a team you have open: `30`, `60` or `180` |
-| `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
+| `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `14`, `30`, `90`, or `0` for ever |
 | `barNext` | puck, opponent, day and time | The line in the bar between games, a list of bricks: see below |
 | `barLive` | puck, teams, score, clock | The same during a game |
 | `barFinal` | `30` | Minutes a final score stays, in the bar and when you open the scorebug, before your next game takes its place: `15`, `30`, `60` or `120`, or `0` for none |

@@ -73,6 +73,16 @@ test("how often to look is one of what's offered", () => {
   }
 })
 
+test("the default is in the middle of each slider", () => {
+  const { EVERY, UP_FOR, FINAL_HOLDS, BAR_FINAL, MINUTES_BEFORE, CACHE_LIMITS, CACHE_DAYS } = Settings
+  const sliders = { ...EVERY, upFor: UP_FOR, finalHold: FINAL_HOLDS, barFinal: BAR_FINAL,
+    notifySoon: MINUTES_BEFORE, cacheLimit: CACHE_LIMITS, cacheDays: CACHE_DAYS }
+  const first = Settings.read({})
+  for (const [key, values] of Object.entries(sliders)) assert.equal(values[(values.length - 1) / 2], first[key], key)
+  assert.deepEqual(read({ everyStats: 5, everyVideos: 30, everyStandings: 60 }, "everyStats", "everyVideos",
+    "everyStandings"), [2, 10, 360], "those that were offered before")
+})
+
 test("notifications are off until asked for", () => {
   const all = ["notifications", "notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyOvertime",
     "notifyFinal"]
