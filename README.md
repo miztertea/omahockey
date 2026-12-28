@@ -307,7 +307,8 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 
 Under **Settings → Notifications → Webhooks**, add as many as you like. Each has its own events
 and layout, so Discord can get all of it and Home Assistant only the goals. They work with the
-desktop notifications off too, and **Send test** shows what the service answered.
+desktop notifications off too, but need **Background Refresh** just the same. **Send test** shows
+what the service answered.
 
 | Service | What it needs |
 |---|---|

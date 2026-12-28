@@ -26,13 +26,14 @@ the maintainer merges. Security problems go [another way](SECURITY.md).
 
 ## Testing
 
-`sh tests/all.sh` runs all that need no screen, as GitHub does for every change. They need
+`sh tests/all.sh` runs all that need no screen, as GitHub does for every change. GitHub also
+draws each of the pictures below, with `OFFLINE=1`, and an error in one fails too. They need
 Node 22 and Omarchy. Or one at a time:
 
 ```bash
 node --test tests/unit/*.test.js       # parsing, schedule, bracket, settings
-node --test tests/shell/*.test.js      # the real feed and director against a pretend NHL
-sh tests/lint.sh                       # qmllint, with Omarchy's own modules
+node --test tests/shell/*.test.js      # the real feed, director, menu and webhooks, against pretend servers
+sh tests/lint.sh                       # qmllint, with Omarchy's own modules, and no line over 120
 sh tests/render.sh Designs out.png     # every design in every situation, in one picture
 sh tests/render.sh Panels out.png      # every page of the panel under it
 sh tests/render.sh Brackets out.png    # the playoffs, from projected to won

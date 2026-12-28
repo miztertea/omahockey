@@ -4,9 +4,9 @@
 // The goals and penalties in a game, from its play-by-play:
 //   { period, periodType, maxRegulation, time, kind, team, player, who, number, photo, what, mins, major }
 // kind is "goal" or "penalty", player the league's number for whoever it was,
-// who their last name, and what the rulebook's name for it. A goal also has
-// { first, total, assists }: the rest of the scorer's name, their goals this
-// season, and who set it up, as { player, who, photo }.
+// who their last name, or "" for the bench. what is the rulebook's name for a penalty,
+// and for a goal its goalKind. A goal also has { first, total, assists }: the rest of
+// the scorer's name, their goals this season, and who set it up, as { player, who, photo }.
 
 const MAX_EVENTS = 150
 

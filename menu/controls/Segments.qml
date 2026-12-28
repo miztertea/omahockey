@@ -8,7 +8,7 @@ import "../../lib"
 Item {
   id: segments
 
-  property var options: []              // [{ value, label, icon }, ...]; not all have one
+  property var options: []              // [{ value, label, icon, key }, ...]; the last two if there are any
   property string value: ""
   property color accent: Commons.Color.accent
   property bool stretch: false          // as wide as it's given
