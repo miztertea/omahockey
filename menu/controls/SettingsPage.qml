@@ -32,6 +32,5 @@ Column {
     feed: page.feed
     icon: Settings.PAGE_ICONS[page.name]
     title: page.strings.t("tab." + page.name)
-    about: page.strings.t("pageAbout." + page.name)
   }
 }

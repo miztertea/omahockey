@@ -12,6 +12,7 @@ What's new in each version. Until 1.0, anything may still change.
 **Better: the settings line up**
 - Switches for what's on or off, and sliders with notches for times and sizes, all in one column
 - The scorebug's size is one slider
+- Teams: a button for all of a division, and a jersey on each of your teams for a logo set of its own
 
 ## 0.21.0
 

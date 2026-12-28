@@ -80,6 +80,7 @@ Item {
       font { pixelSize: Style.font.display; bold: true }
     }
     Label {
+      visible: text !== ""
       width: parent.width
       horizontalAlignment: words.side
       elide: Text.ElideRight

@@ -1,6 +1,5 @@
 import QtQuick
 import qs.Commons
-import "../../lib"
 import "../../data/Teams.js" as Teams
 
 // All 32 teams, by division, to click.
@@ -10,7 +9,7 @@ Column {
   required property SettingsPage page
   property var picked: []               // the ones that are on
   signal clicked(string abbrev)
-  property bool whole: false            // a division can be clicked too
+  property bool whole: false            // a division can be picked too
   signal wholeClicked(var abbrevs)
 
   width: parent.width
@@ -24,13 +23,21 @@ Column {
       width: grid.width
       spacing: Style.space(4)
 
-      Label {
-        text: grid.page.strings.t("division." + division.modelData)
-        font { pixelSize: Style.font.caption; underline: title.containsMouse }
-        muted: !title.containsMouse
-        ClickArea {
+      Item {
+        width: parent.width; height: grid.whole ? all.height : title.height
+        Label {
           id: title
-          enabled: grid.whole
+          anchors.verticalCenter: parent.verticalCenter
+          text: grid.page.strings.t("division." + division.modelData)
+          font.pixelSize: Style.font.caption
+          muted: true
+        }
+        AllButton {
+          id: all
+          visible: grid.whole
+          anchors.right: parent.right
+          strings: grid.page.strings
+          on: division.teams.every(({ abbrev }) => grid.picked.includes(abbrev))
           onClicked: grid.wholeClicked(division.teams.map(team => team.abbrev))
         }
       }

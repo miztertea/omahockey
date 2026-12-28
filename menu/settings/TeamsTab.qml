@@ -19,7 +19,6 @@ SettingsPage {
   Section {
     visible: root.config.teams.length > 0
     title: root.strings.t("teams.mine")
-    about: root.strings.t("teams.mineAbout")
     corner: Bell {
       visible: root.config.teams.length > 1
       on: root.config.favorites.length === root.config.teams.length
@@ -39,8 +38,7 @@ SettingsPage {
   }
 
   Section {
-    title: root.strings.t("teams.all")
-    about: root.strings.t("teams.allAbout")
+    title: root.strings.t("teams.select")
     TeamGrid {
       page: root
       picked: root.config.teams
@@ -48,20 +46,22 @@ SettingsPage {
       whole: true
       onWholeClicked: abbrevs => root.changed(Settings.toggleTeams(root.config, abbrevs))
     }
-    corner: TextButton {
-      text: root.strings.t("teams.everybody")
+    corner: AllButton {
+      height: Style.space(32)
+      strings: root.strings
+      on: root.config.teams.length === Teams.TEAMS.length
       onClicked: root.changed(Settings.toggleTeams(root.config, Teams.TEAMS.map(team => team.abbrev)))
     }
   }
 
   Section {
     title: root.strings.t("teams.logos")
-    about: root.strings.t("teams.logosAbout")
     Choice { page: root; key: "logos"; values: Throwbacks.ERAS }
   }
 
   // The team whose other logos are out.
   property string dressing: ""
+  function dress(abbrev) { dressing = dressing === abbrev ? "" : abbrev }
 
   component TeamRow: Column {
     id: row
@@ -162,8 +162,9 @@ SettingsPage {
       Logo { anchors { fill: parent; margins: Style.space(3) } source: row.kit.logo }
       ClickArea {
         id: wardrobeButton
-        onClicked: root.dressing = root.dressing === row.abbrev ? "" : row.abbrev
+        onClicked: root.dress(row.abbrev)
       }
+      PanelToolTip { visible: wardrobeButton.containsMouse; text: root.strings.t("teams.dress") }
     }
     Label {
       anchors.left: badge.right; anchors.leftMargin: Style.space(12)
@@ -184,6 +185,14 @@ SettingsPage {
         iconText: root.many ? "\u{F013F}" : "\u{F005D}"     // one arrow up, or all the way
         tooltipText: root.strings.t(root.many ? "teams.top" : "teams.up")
         onClicked: root.changed((root.many ? Settings.moveToTop : Settings.moveUp)(root.config, row.abbrev))
+      }
+      RowButton {
+        // Two abreast there's only room for the logo to click.
+        visible: !root.many
+        foreground: row.ink
+        iconText: row.abbrev in root.config.ownLogos ? "\u{F0A7B}" : "\u{F053F}"   // a jersey, filled in for its own
+        tooltipText: root.strings.t("teams.dress")
+        onClicked: root.dress(row.abbrev)
       }
       RowButton {
         foreground: row.ink
