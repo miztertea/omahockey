@@ -11,7 +11,7 @@ SettingsPage {
   id: root
   name: "notifications"
   // Whether there are any at all stays.
-  fresh: standard(Object.values(Settings.NOTIFY).concat(Settings.NOTE_PARTS))
+  fresh: standard(Object.values(Settings.NOTIFY).concat("noteIcon", Object.keys(Settings.NOTE_LINES)))
 
   required property var words           // see Notifier
   property string shown: "goal"         // the kind to try
@@ -45,11 +45,7 @@ SettingsPage {
 
   Section {
     title: root.strings.t("bar.look")
-    Chips {
-      page: root
-      columns: 4
-      icons: ({ noteLogo: "\u{F113B}", notePlayer: "\u{F0004}", noteScore: "\u{F127E}", noteClock: "\u{F0954}" })
-    }
+    NoteBox { page: root }
   }
 
   Section {
@@ -105,16 +101,21 @@ SettingsPage {
     border { color: Commons.Color.notifications.border; width: Math.max(1, Style.space(2)) }
     opacity: root.config.notifications ? 1 : 0.45
     Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
-    Logo {
-      id: logo
-      visible: toast.note.image !== ""
+    Item {
+      id: picture
       x: Style.space(10)
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(66); height: Style.space(46)
-      source: toast.note.image
+      Logo { anchors.fill: parent; source: toast.note.image }
+      Label {
+        anchors.centerIn: parent
+        text: toast.note.icon
+        color: Commons.Color.notifications.text
+        font.pixelSize: Style.space(34)
+      }
     }
     Column {
-      anchors { left: logo.visible ? logo.right : parent.left; leftMargin: Style.space(10) }
+      anchors { left: picture.right; leftMargin: Style.space(10) }
       anchors { right: parent.right; rightMargin: Style.space(8) }
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(3)
@@ -126,6 +127,7 @@ SettingsPage {
       }
       Label {
         width: parent.width; elide: Text.ElideRight
+        visible: text !== ""
         text: toast.note.body
         color: Commons.Color.notifications.text
         muted: true

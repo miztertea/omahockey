@@ -15,10 +15,11 @@ test("every string that's asked for is in the catalog", () => {
 })
 
 test("every setting with a few answers has a name for each", () => {
-  const { DESIGNS, EDGES, SHOW, MOMENTS, NOTIFY, NOTE_PARTS, BAR_SECTIONS, CACHE_LIMITS, CACHE_DAYS } = Settings
+  const { DESIGNS, EDGES, SHOW, MOMENTS, NOTIFY, NOTE_PARTS, NOTE_LINES } = Settings
+  const { BAR_SECTIONS, CACHE_LIMITS, CACHE_DAYS } = Settings
   const groups = {
-    design: Object.keys(DESIGNS), option: MOMENTS.concat(Object.values(NOTIFY), NOTE_PARTS),
-    show: SHOW, edge: EDGES, section: BAR_SECTIONS, sideSection: BAR_SECTIONS, logos: ERAS,
+    design: Object.keys(DESIGNS), option: MOMENTS.concat(Object.values(NOTIFY), Object.keys(NOTE_LINES)),
+    note: NOTE_PARTS, show: SHOW, edge: EDGES, section: BAR_SECTIONS, sideSection: BAR_SECTIONS, logos: ERAS,
     cacheLimit: CACHE_LIMITS, cacheDays: CACHE_DAYS
   }
   for (const [group, values] of Object.entries(groups)) {

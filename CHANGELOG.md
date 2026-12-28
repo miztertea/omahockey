@@ -13,7 +13,8 @@ What's new in each version. Until 1.0, anything may still change.
 **New: ten more things to be notified of**
 - Periods starting and ending, shootouts, hat tricks, milestones, power plays, penalty kills,
   a pulled goalie, fights, and a game that's postponed
-- Choose what they all show: the logo, the player, the score and the game clock
+- Lay them out yourself: drag the message, the player, the score, the clock and the teams between
+  the two lines, and pick the team's logo or an icon
 - Try any of them from the menu without switching it on
 - The new ones are off until you pick them, and none of them asks the league for anything more
 

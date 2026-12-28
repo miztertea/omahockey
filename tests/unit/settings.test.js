@@ -78,11 +78,27 @@ test("notifications are off until asked for", () => {
     "notifyFinal"]
   const kinds = Object.values(Settings.NOTIFY).filter(key => !all.includes(key))
   assert.ok(read({}, ...kinds).every(on => on === false), "the rest are to be picked")
-  assert.deepEqual(read({ noteScore: false }, ...Settings.NOTE_PARTS), [true, true, false, true])
   assert.deepEqual(read({ notifyFight: true, notifyOff: "yes" }, "notifyFight", "notifyOff"), [true, false])
   assert.deepEqual(read({}, ...all), [false, 15, true, true, false, true, true])
   assert.deepEqual(read({ notifications: "yes", notifySoon: 60, notifyAgainst: true, notifyFinal: false }, ...all),
     [false, 60, true, true, true, true, false])
+})
+
+test("the lines of a notification have each part once, wherever it's moved", () => {
+  const lines = raw => read(raw, "noteTop", "noteBottom"), { placeNote } = Settings
+  assert.deepEqual(lines({}), [["message"], ["player", "score", "clock"]])
+  assert.deepEqual(lines({ noteTop: ["score", "score", "<b>", 5], noteBottom: ["score", "message"] }),
+    [["score"], ["message"]])
+  assert.deepEqual(lines({ noteTop: ["clock"], noteBottom: [] }), [["clock"], []])
+  assert.deepEqual(read({ noteIcon: "puck" }, "noteIcon").concat(read({ noteIcon: "<b>" }, "noteIcon")),
+    ["puck", "logo"])
+
+  const config = Settings.read({})
+  assert.deepEqual(placeNote(config, "score", "noteTop", 0),
+    { noteTop: ["score", "message"], noteBottom: ["player", "clock"] })
+  assert.deepEqual(placeNote(config, "player", "noteBottom", 3),
+    { noteTop: ["message"], noteBottom: ["score", "clock", "player"] })
+  assert.deepEqual(placeNote(config, "message", "", -1), { noteTop: [], noteBottom: ["player", "score", "clock"] })
 })
 
 test("changing teams", () => {

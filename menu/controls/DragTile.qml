@@ -1,0 +1,32 @@
+import QtQuick
+import qs.Commons
+
+// A tile that can be carried off. It only says so: where it goes is up to
+// whoever has it. A click that didn't move is a tap.
+Tile {
+  id: tile
+
+  property point start
+  property bool carried: false
+  signal tapped()
+  signal carry(real x, real y)          // to here, from its own corner
+  signal dropped()
+  signal canceled()
+
+  implicitHeight: Style.space(32)
+  area.preventStealing: true
+  onClicked: if (!carried) tapped()
+  Connections {
+    target: tile.area
+    function onPressed(event) { tile.start = Qt.point(event.x, event.y); tile.carried = false }
+    function onPositionChanged(event) {
+      if (!tile.area.pressed) return
+      const far = Math.hypot(event.x - tile.start.x, event.y - tile.start.y) > Style.space(6)
+      if (!tile.carried && !far) return
+      tile.carried = true
+      tile.carry(event.x, event.y)
+    }
+    function onReleased() { if (tile.carried) tile.dropped() }
+    function onCanceled() { tile.canceled() }
+  }
+}
