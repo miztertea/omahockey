@@ -17,6 +17,7 @@ What's new in each version. Until 1.0, anything may still change.
 - One page for the game: goals and shots by period, every goal with the score it made it, and
   the penalties in a list of their own. It's the preview before the game, and has the three
   stars after it
+- A goal's page says what score it made, and that its video is pending until the league has it
 - The tabs stay where they are. Projected lineups are on each team's page
 
 **New: the menu goes where you want it**

@@ -21,7 +21,7 @@ A live, broadcast-style NHL scorebug for <a href="https://omarchy.org">Omarchy</
 <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-<p align="center"><img src="preview.gif" alt="Carolina scores on the power play, Toronto pulls its goalie, and the Canes win" width="960"></p>
+<p align="center"><img src="preview.gif" alt="Carolina scores on the power play against Pittsburgh, the panel opens on the goals, and the Canes win" width="960"></p>
 
 It comes up at puck drop, celebrates when your team scores, and leaves when the game
 is over. No account, no ads, no tracking, and no browser.
@@ -51,7 +51,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 ### Click the scorebug for the whole story
 
-<p align="center"><img src="docs/panel.webp" alt="The panel under the scorebug: the score by period and the goals, the shot map, stats, a team, a player and videos" width="640"></p>
+<p align="center"><img src="docs/panel.webp" alt="The panel under the scorebug: the score by period, the three stars and the goals, a goal and its clip, the shot map, stats, a team, a player and videos" width="640"></p>
 
 | Before the game | During it | After it |
 |---|---|---|
@@ -62,7 +62,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 Click any player or team in it for a page of their own. Drag the panel anywhere and pin
 it to keep it up.
 
-![A preview, projected lineups, a goal, a player's page and the shot map](docs/pages.webp)
+![The preview of a game, a goal with its clip, the shot map, and a finished game with its three stars](docs/pages.webp)
 
 ### Listen in
 

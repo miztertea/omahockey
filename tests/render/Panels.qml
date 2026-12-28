@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../../data"
+import "../../data/Linescore.js" as Linescore
 import "../../lib/Demo.js" as Demo
 import "../../scorebug"
 import "../../scorebug/panel"
@@ -54,7 +55,8 @@ Sheet {
           radio: cell.modelData === "stats" ? "home" : ""
           Component.onCompleted: {
             if (cell.modelData === "period2") period = 2
-            if (cell.modelData === "goal") open({ goal: bug.game.events.find(e => e.who === "Svechnikov") })
+            if (cell.modelData === "goal")
+              open({ goal: Linescore.goals(bug.game).find(({ who }) => who === "Svechnikov") })
             else if (cell.modelData === "player") open({ player: "8478427" })
             else if (cell.modelData === "goalie") open({ player: "8481611" })
             else picked = ({ period2: "shots", lineup: "teams" })[cell.modelData] ?? cell.modelData
