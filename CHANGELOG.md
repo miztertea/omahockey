@@ -63,6 +63,8 @@ What's new in each version. Until 1.0, anything may still change.
 - The shot map stays readable at the largest sizes
 - The menu can be used with only the keyboard: every game, bell and playoff series too. What has
   the focus stands out, and scrolls into view. In the calendar it goes along with the arrows
+- The score in the bar is the way around the teams are, wherever you put it in the line. After
+  both teams it could be the wrong way around
 - With nothing new from the league for a minute, the clock waits instead of running on
 - **Delay** is now **Broadcast Delay**, and stays there with **Background Refresh** off
 - A team's name shows when you point at its logo in the settings
