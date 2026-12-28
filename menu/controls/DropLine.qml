@@ -11,6 +11,18 @@ Rectangle {
   property string empty: ""             // for when there are none
   property int gap: -1                  // where the one that's carried would go, or -1
 
+  // The keyboard goes along with a tile that's moved, or stays where one was.
+  property int kept: -1
+  onLineChanged: Qt.callLater(() => {
+    if (kept >= 0) tiles.itemAt(Math.min(kept, tiles.count - 1))?.forceActiveFocus()
+    kept = -1
+  })
+  function nudge(from, way, put) {
+    if (!line[from + way]) return
+    kept = from + way
+    put(way < 0 ? from - 1 : from + 2)
+  }
+
   // The gap at a place in another item: in front of the first tile that's further
   // along, a little outside too, or -1.
   function gapAt(item, x, y) {

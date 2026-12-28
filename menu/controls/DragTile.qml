@@ -2,7 +2,8 @@ import QtQuick
 import qs.Commons
 
 // A tile that can be carried off. It only says so: where it goes is up to
-// whoever has it. A click that didn't move is a tap.
+// whoever has it. A click that didn't move is a tap. Shift with an arrow is for a
+// place further along its line.
 Tile {
   id: tile
 
@@ -12,6 +13,12 @@ Tile {
   signal carry(real x, real y)          // to here, from its own corner
   signal dropped()
   signal canceled()
+  signal nudged(int way)
+  Keys.onPressed: event => {
+    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event, true)]
+    event.accepted = !!way && !!(event.modifiers & Qt.ShiftModifier)
+    if (event.accepted) nudged(way)
+  }
 
   implicitHeight: Style.space(32)
   area.preventStealing: true

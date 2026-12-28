@@ -57,7 +57,9 @@ Item {
     delegate: Part {
       id: used
       on: true
-      onTapped: box.place(modelData, "", -1)
+      required property int index
+      onTapped: { if (activeFocus) tray.kept = index; box.place(modelData, "", -1) }
+      onNudged: way => tray.nudge(index, way, gap => box.place(modelData, tray.key, gap))
       Label {
         visible: used.hovered && !box.held
         anchors { right: parent.right; top: parent.top; rightMargin: Style.space(3) }

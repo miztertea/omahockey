@@ -88,7 +88,8 @@ Column {
       brick: modelData; spot: index
       piece: BarLine.piece(box.line, index, box.game, box.about)
       on: true
-      onTapped: box.save(Bricks.put(box.line, brick, index, -1))
+      onTapped: { if (activeFocus) tray.kept = index; box.save(Bricks.put(box.line, brick, index, -1)) }
+      onNudged: way => tray.nudge(index, way, gap => box.save(Bricks.put(box.line, brick, index, gap)))
       Name {
         visible: chip.hovered && !box.held
         anchors { right: parent.right; top: parent.top; rightMargin: Style.space(3) }

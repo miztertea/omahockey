@@ -50,6 +50,10 @@ What's new in each version. Until 1.0, anything may still change.
 **Easier on the league**
 - Logos wait their turn like everything else, and are always shown from your disk
 
+**Better: the menu by keyboard**
+- The arrows go to whatever is next to it, and 1 to 6 to the pages
+- Shift with an arrow moves a piece of the bar's line, or of a notification
+
 **Fixed**
 - The report for a bug leaves out the addresses and tokens of your webhooks
 - The panel stays on the game you opened it for: another team's goal, or its own puck drop,
@@ -65,7 +69,9 @@ What's new in each version. Until 1.0, anything may still change.
   the focus stands out, and scrolls into view. In the calendar it goes along with the arrows
 - The score in the bar is the way around the teams are, wherever you put it in the line. After
   both teams it could be the wrong way around
-- With nothing new from the league for a minute, the clock waits instead of running on
+- With nothing new from the league for a minute, the clock waits instead of running on. It's
+  dimmed, and the bar's tooltip says why
+- On a light theme, the bar's logos are on their team's color. Some couldn't be seen
 - **Delay** is now **Broadcast Delay**, and stays there with **Background Refresh** off
 - A team's name shows when you point at its logo in the settings
 - With animations off, a goal is up as long as with them, and the score stays gold

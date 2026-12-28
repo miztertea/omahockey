@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
+import qs.Ui
 import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
@@ -113,6 +114,8 @@ Column {
     const key = Util.readingKey(event, true)
     const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 }[key]
     const pages = { [Qt.Key_PageUp]: -1, [Qt.Key_PageDown]: 1 }[event.key]
+    // Among the teams the arrows are for those.
+    if (step && root.Window.activeFocusItem instanceof TeamButton) return false
     if (step) goTo(Month.noon(day, step))
     else if (pages) turn(pages)
     else if (event.key === Qt.Key_Home) goToday()
@@ -150,6 +153,7 @@ Column {
       x: banner.stage + Style.space(20)
       enabled: root.page > root.firstPage
       text: Commons.I18n.rightToLeft ? "\u{F0142}" : "\u{F0141}"
+      key: "Page Up"
       onClicked: root.turn(-1)
     }
     Turn {
@@ -157,6 +161,7 @@ Column {
       x: banner.textX + banner.textW + Style.space(8)
       enabled: !root.atEnd
       text: Commons.I18n.rightToLeft ? "\u{F0141}" : "\u{F0142}"
+      key: "Page Down"
       onClicked: root.turn(1)
     }
     Turn {
@@ -165,6 +170,7 @@ Column {
       enabled: root.day !== root.today || root.page !== 0
       text: root.strings.t("today")
       font.pixelSize: Style.font.body
+      key: "Home"
       onClicked: root.goToday()
     }
   }
@@ -172,6 +178,7 @@ Column {
   component Turn: Rectangle {
     id: turn
     property alias text: words.text
+    required property string key          // that does the same
     property alias font: words.font
     signal clicked()
     anchors.verticalCenter: parent.verticalCenter
@@ -184,6 +191,7 @@ Column {
     Keys.onSpacePressed: clicked()
     Keys.onReturnPressed: clicked()
     FocusRing { border.color: "#FFFFFF" }
+    PanelToolTip { visible: press.containsMouse || turn.activeFocus; text: turn.key }
     Behavior on color { ColorAnimation { duration: Style.duration(120) } }
     Label {
       id: words

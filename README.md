@@ -195,7 +195,9 @@ later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 | Pin | Keep it up while you do something else |
 | Right click a game, or click its bell | Follow it, or keep it quiet |
 | Radio | Click a game on the air to listen. Space starts and stops it |
-| Keys | Tab to anything, Return or Space for a click, Escape to close |
+| Keys | Tab or the arrows to anything, H, J, K and L too. Return or Space for a click, Escape to close |
+| Page keys | 1 to 5 for the pages, 6 for the settings |
+| Layout keys | Shift with left and right moves a piece of the bar's line, or of a notification |
 | Calendar keys | Arrows by day and week, Page Up and Page Down by month, Home for today |
 | Playoffs keys | Left and right by year, Page Up and Page Down by ten, up and down by game, also in an open series, Space to play, Home for this season |
 

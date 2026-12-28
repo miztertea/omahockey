@@ -1,7 +1,7 @@
 // The menu with the keyboard alone, and the scorebug with animations off.
 const { test } = require("node:test"), assert = require("node:assert/strict")
 const { root, load } = require("../load"), { run } = require("../quickshell")
-const Spring = load("tests/spring.js")
+const Spring = load("tests/spring.js"), { TEAMS } = load("data/Teams.js")
 
 const GAMES = [["VGK", "SEA"], ["DAL", "STL"]].map(([away, home], i) => ({
   id: "202602080" + i, away, home, start: Date.now() + 3600000, tbd: false, extra: "", awayScore: 0, homeScore: 0,
@@ -114,6 +114,72 @@ test("the calendar is one stop for Tab, and the arrows take the keyboard along",
   })
   assert.deepEqual(await shell.exited, [])
   assert.deepEqual(said, [["stop", 9], ["at", 10], ["at", 17], ["at", 18], ["at", 1], ["at", 9]])
+})
+
+test("arrows get to any team and setting, and Shift moves a piece of the bar's line", { timeout: 20000 }, async () => {
+  const said = []
+  const shell = run(`
+  Commons.Translations { id: words; directory: "file://${root}/i18n" }
+  property var config: Settings.read({ teams: [], barLive: ["puck", "score", "clock"] })
+  readonly property var feed: ({
+    config: root.config, now: Date.now(), kit: () => ({ logo: "", primary: "#CE1126", accent: "#FFFFFF" }),
+    records: {}, standings: [], results: [], nextGames: [], games: [], traffic: { log: [] }
+  })
+  FloatingWindow {
+    implicitWidth: 900; implicitHeight: 1200
+    Column {
+      id: area
+      Keys.onPressed: event => {
+        event.accepted = Roam.go(area, { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1],
+          [Qt.Key_Down]: [0, 1] }[event.key] ?? [0, 0])
+      }
+      TeamGrid {
+        width: 800
+        page: SettingsPage { visible: false; strings: words; feed: root.feed; name: "teams" }
+        onClicked: abbrev => root.say("team", abbrev)
+      }
+      BrickBox {
+        id: box
+        width: 800; which: "barLive"; game: null
+        about: ({ teams: [], now: 0, others: 0, table: [], last: null, strings: words, locale: "en_US" })
+        page: SettingsPage {
+          visible: false; strings: words; feed: root.feed; name: "bar"
+          onChanged: values => {
+            root.config = Object.assign({}, root.config, values)
+            root.say("line", values.barLive)
+          }
+        }
+      }
+    }
+    TestCase { id: fingers; when: false }
+  }
+  property var keys: [Qt.Key_Down, Qt.Key_Right, Qt.Key_Right, Qt.Key_Down, Qt.Key_Return, Qt.Key_Left, Qt.Key_Return,
+    Qt.Key_Down, Qt.Key_Down, Qt.Key_Down, Qt.Key_Left, Qt.Key_Left]
+  Timer { interval: 700; running: true; onTriggered: {
+    area.forceActiveFocus()
+    root.keys.forEach(key => fingers.keyClick(key))
+    const { activeFocusItem: at } = area.Window
+    root.say("on", at.brick ?? "")
+    fingers.keyClick(Qt.Key_Left, Qt.ShiftModifier)     // nowhere to go
+    fingers.keyClick(Qt.Key_Right, Qt.ShiftModifier)
+    again.start()
+  } }
+  Timer { id: again; interval: 100; onTriggered: {
+    fingers.keyClick(Qt.Key_Right, Qt.ShiftModifier)
+    done.start()
+  } }
+  Timer { id: done; interval: 100; onTriggered: {
+    fingers.keyClick(Qt.Key_Return)
+    Qt.callLater(() => { root.say("on", area.Window.activeFocusItem.brick); Qt.quit() })
+  } }`, {
+    imports: ["QtTest", '"menu/controls"', '"menu/settings"', '"lib/Settings.js" as Settings', '"lib/Roam.js" as Roam'],
+    onSaid: (name, value) => said.push([name, value])
+  })
+  assert.deepEqual(await shell.exited, [])
+  const [first, second, ...rest] = said, metro = TEAMS.filter(team => team.division === "Metropolitan")
+  assert.deepEqual([first, second], [["team", metro[2].abbrev], ["team", metro[1].abbrev]])
+  assert.deepEqual(rest, [["on", "puck"], ["line", ["score", "puck", "clock"]],
+    ["line", ["score", "clock", "puck"]], ["line", ["score", "clock"]], ["on", "clock"]])
 })
 
 test("with animations off, a goal is up as long", { timeout: 20000 }, async () => {

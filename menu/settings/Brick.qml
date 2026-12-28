@@ -20,9 +20,12 @@ Item {
     text: brick.piece.icon ?? brick.piece.text ?? ""
     font.pixelSize: brick.piece.icon ? Style.space(17) : Style.font.body
   }
-  Logo {
+  TeamBadge {
     // They have a margin of their own.
     anchors { fill: parent; margins: -Style.space(2) }
-    source: brick.piece.logo ? brick.feed.kit(brick.piece.logo).logo : ""
+    visible: !!brick.piece.logo
+    abbrev: brick.piece.logo ?? ""
+    kitFor: brick.feed.kit
+    beside: words.color
   }
 }

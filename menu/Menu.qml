@@ -5,6 +5,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "../lib"
+import "../lib/Roam.js" as Roam
 import "../lib/Settings.js" as Settings
 import "controls"
 import "settings"
@@ -28,6 +29,7 @@ KeyboardPanel {
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
+  readonly property var keyed: views.concat("settings")     // by a number key, from 1
   property string section: ""           // the part of the bar it opens from
   property bool pinned: false
   signal dismissed()                    // done with, if it isn't pinned
@@ -91,12 +93,15 @@ KeyboardPanel {
     id: layout
     anchors.fill: parent
     spacing: Style.space(20)
-    // Escape is for the page first, if it has something open.
+    // The page goes first: Escape closes what it has open, and it can have a use
+    // for the arrows.
     Keys.onPressed: event => {
-      event.accepted = !!current.item?.press?.(event)
-      if (event.accepted || event.key !== Qt.Key_Escape) return
+      const view = menu.keyed[Number(event.text) - 1]
       event.accepted = true
-      menu.dismissed()
+      if (current.item?.press?.(event)) return
+      if (event.key === Qt.Key_Escape) menu.dismissed()
+      else if (view) { layout.forceActiveFocus(); menu.goTo(view) }
+      else event.accepted = menu.roam(event)
     }
 
     // Everybody's scores, for as long as somebody is looking.
@@ -230,6 +235,13 @@ KeyboardPanel {
     }
   }
 
+  // The arrows go to what's next to it, of all that Tab gets to in turn.
+  function roam(event) {
+    const key = { [Qt.Key_K]: Qt.Key_Up, [Qt.Key_J]: Qt.Key_Down }[event.key] ?? Util.readingKey(event, true)
+    const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key]
+    return !!way && Roam.go(layout, way)
+  }
+
   // How far to stay from that side of the screen.
   function edge(side) { return side === barPos ? barThickness + gap : margin }
 
@@ -249,7 +261,8 @@ KeyboardPanel {
     onPicked: name => menu.goTo(name)
   }
   function named(pages) {
-    return pages.map(value => ({ value, label: strings.t("tab." + value), icon: Settings.PAGE_ICONS[value] }))
+    return pages.map(value => ({ value, label: strings.t("tab." + value), icon: Settings.PAGE_ICONS[value],
+      key: String(keyed.indexOf(value) + 1 || "") }))
   }
 
   // ---- Pages ---------------------------------------------------------------

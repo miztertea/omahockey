@@ -233,6 +233,10 @@ test("with nothing new for a minute, the clock waits", () => {
   assert.deepEqual([50, 60, 600].map(later => Game.secondsLeft(live, later * 1000)), [550, 540, 540])
   assert.equal(Game.penaltyLeft(live, 600000), 40)
   assert.equal(Game.secondsLeft({ ...live, running: false, intermission: true }, 300000), 300, "but a break goes on")
+
+  const old = (game, later) => Game.isOld({ ...live, taken: 1000, ...game }, 1000 + later * 1000)
+  assert.deepEqual([old({}, 60), old({}, 61), old({ running: false }, 61)], [false, true, true])
+  assert.ok(!old({ state: "FINAL" }, 9000) && !old({ taken: 0 }, 9000), "over, or not read yet")
 })
 
 test("a clock heads for the next reading, and is there as that's due", () => {

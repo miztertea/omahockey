@@ -76,7 +76,9 @@ API key, no ads, no tracking.
 ## Product Principles
 
 1. **Omarchy native.** It should feel like it came with Omarchy: its theme, its terms, its
-   controls, its motion, and driven by the keyboard.
+   controls, its motion. The menu can be driven by the keyboard, with the keys Omarchy's own
+   panels use. A key of its own has to save a fan real time, and what's rarely done, or is
+   plainly for a mouse, doesn't need a fast way.
 2. **A glance is enough.** The score and what's happening come first. Detail waits until
    it's asked for.
 3. **Stay out of the way.** It comes and goes by itself, covers little, and never takes the
@@ -86,7 +88,7 @@ API key, no ads, no tracking.
 
 ## Accessibility & Inclusion
 
-- Everything in the menu can be reached and changed from the keyboard, and it shows where
-  you are. The scorebug and the game panel are for the mouse, so they never take the keys.
+- Everything in the menu can be reached and changed from the keyboard, with Tab and the
+  arrows, and it shows where you are. The scorebug and the game panel are for the mouse, so they never take the keys.
 - Omarchy's own choices are followed, such as its text size and turning animations off.
 - No outside standard, such as WCAG, has been set.

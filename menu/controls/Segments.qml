@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import qs.Ui
 import "../../lib"
 
 // A few answers with one picked: a mark slides over to it.
@@ -85,6 +86,7 @@ Item {
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
         }
         ClickArea { id: mouse; onClicked: segments.pick(cell.option.value) }
+        PanelToolTip { visible: text !== "" && mouse.containsMouse; text: cell.option.key ?? "" }
       }
     }
   }

@@ -12,12 +12,16 @@ Column {
   signal picked(string value)
 
   readonly property int index: pages.findIndex(page => page.value === value)
-  function step(by) { if (pages[index + by]) picked(pages[index + by].value) }
+  function step(by) {
+    const next = pages[index + by]
+    if (next) picked(next.value)
+    return !!next
+  }
 
   spacing: Style.space(6)
   activeFocusOnTab: true
-  Keys.onUpPressed: step(-1)
-  Keys.onDownPressed: step(1)
+  Keys.onUpPressed: event => { event.accepted = step(-1) }
+  Keys.onDownPressed: event => { event.accepted = step(1) }
 
   Repeater {
     model: buttons.pages

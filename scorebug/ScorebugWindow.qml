@@ -137,6 +137,7 @@ OverlayWindow {
     // This season's, so not under a game of another.
     records: game && Number(game.id.slice(0, 4)) !== win.feed.playoffs?.year - 1 ? {} : win.feed.records
     clockSeconds: win.director.clock.seconds
+    old: win.director.clock.old && !win.director.demoing
     penaltySeconds: win.director.clock.penaltySeconds
     now: win.director.clock.now
     board: win.director.board
