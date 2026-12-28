@@ -70,27 +70,27 @@ SettingsPage {
       // Saved first, so it doesn't jump back in between.
       onReleased: scale => { root.changed({ size: "custom", scale: snapped(scale) }); root.trying = 0; root.sized() }
     }
-    Option { page: root; key: "edge"; values: Settings.EDGES }
+    Choice { page: root; key: "edge"; values: Settings.EDGES }
     Choice {
       visible: Quickshell.screens.length > 1
       page: root; key: "monitor"; values: [""].concat(Array.from(Quickshell.screens).map(({ name }) => name))
       nameOf: name => name || root.strings.t("scorebug.anyMonitor")
     }
-    About { text: root.strings.t("scorebug.placeAbout") }
-  }
-
-  Section {
-    title: root.strings.t("scorebug.when")
-    about: root.strings.t(root.config.favorites.length ? "scorebug.whenAbout" : "teams.noBell")
-    Option { page: root; key: "wholeGame" }
     Option { page: root; key: "fullscreen"; values: Settings.FULLSCREEN }
   }
 
   Section {
-    title: root.strings.t("scorebug.moments")
-    about: root.strings.t("momentsAbout."
-      + (root.config.wholeGame ? "whole" : root.config.moments.length ? "some" : "none"))
+    title: root.strings.t("scorebug.show")
+    about: root.config.favorites.length ? "" : root.strings.t("teams.noBell")
+    Segments {
+      width: parent.width; height: Style.space(40)
+      stretch: true
+      options: Settings.SHOW.map(value => ({ value, label: root.strings.t("show." + value) }))
+      value: root.config.show
+      onPicked: show => root.changed({ show })
+    }
     Chips {
+      visible: root.config.show === "moments"
       page: root
       icons: ({
         upStart: "\u{F0879}", upPeriod: "\u{F051F}", upPowerPlay: "\u{F140B}",
@@ -98,7 +98,10 @@ SettingsPage {
         upOvertime: "\u{F051B}", upWin: "\u{F0538}", upLoss: "\u{F0DA4}"
       })
     }
-    Steps { page: root; key: "upFor"; values: Settings.UP_FOR; labelOf: root.time }
+    Steps {
+      visible: root.config.show === "moments"
+      page: root; key: "upFor"; values: Settings.UP_FOR; labelOf: root.time
+    }
     Steps { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS; labelOf: root.time }
   }
 

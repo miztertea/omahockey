@@ -59,6 +59,13 @@ Sheet {
     width: 815
     strings: sheet.strings; feed: sheet.feed
   }
+  ScorebugTab {
+    width: 815
+    strings: sheet.strings
+    feed: Object.assign({}, sheet.feed, {
+      config: Settings.read({ teams: ["CAR", "BOS"], show: "moments", edge: "bottom", style: "topshelf" })
+    })
+  }
   TeamsTab {
     width: 815
     dressing: "CAR"

@@ -144,7 +144,7 @@ Item {
   // For one of Settings.MOMENTS. One soon after another starts the time over.
   // The end of a game has a longer time of its own.
   function popUpFor(moment, g) {
-    if (demoing || !config[moment] || !cares(g) || Game.isFinal(g.state)) return
+    if (demoing || !config.moments.includes(moment) || !cares(g) || Game.isFinal(g.state)) return
     if (!shown || (poppedUp && passing && held === g.id)) popUp(g.id, config.upFor * 1000)
   }
 
@@ -349,7 +349,7 @@ Item {
   function letBe(id) { if (Game.isLive(feed.find(id)?.state)) dropped[id] = true }
 
   function showPuckDrops() {
-    if (demoing || !config.wholeGame) return
+    if (demoing || config.show !== "game") return
     feed.activeGames.filter(cares).forEach(({ id, state }) => {
       if (!Game.isLive(state) || dropped[id] || !feed.readings[id]) return
       dropped[id] = true
@@ -407,7 +407,7 @@ Item {
     if (notifies("notifyFinal") && cares(g)) notice("final", g, side)
 
     const watching = shown && mode === "game" && !!game && game.id === g.id
-    const comesOut = !shown && cares(g) && config[isForUs(g, side) ? "upWin" : "upLoss"]
+    const comesOut = !shown && cares(g) && config.moments.includes(isForUs(g, side) ? "upWin" : "upLoss")
     if (watching) {
       held = g.id
       sync()

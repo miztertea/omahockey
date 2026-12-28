@@ -30,15 +30,16 @@ test("anything odd falls back to the default", () => {
     [300, "behind", 0, "80s", 25, 0, 0])
 })
 
-test("what the scorebug comes up for, also as it was said before", () => {
-  const { MOMENTS } = Settings
-  const up = raw => { const { wholeGame, moments } = Settings.read(raw); return [wholeGame, [...moments]] }
-  const first = ["upStart", "upGoals", "upMilestone", "upOvertime", "upWin"]
-  assert.deepEqual([{}, { show: "<b>" }, { show: "game", upLoss: "yes" }].map(up), Array(3).fill([true, first]))
-  assert.deepEqual(up({ show: "moments" }), [false, ["upGoals", "upMilestone", "upOvertime", "upWin", "upLoss"]])
-  assert.deepEqual(up({ show: "asked" }), [false, []])
-  assert.deepEqual(up({ show: "asked", wholeGame: true, upLoss: true }), [true, ["upLoss"]], "the new ones go first")
-  assert.deepEqual(MOMENTS.filter(key => Settings.read({ [key]: false })[key]), [])
+test("what the scorebug comes up for", () => {
+  const up = raw => { const { show, moments } = Settings.read(raw); return [show, [...moments]] }
+  const back = ["upStart", "upGoals", "upMilestone", "upOvertime", "upWin"]
+  assert.deepEqual([{}, { show: "<b>" }, { show: "game", upLoss: true }].map(up), Array(3).fill(["game", back]))
+  const picked = ["upGoals", "upMilestone", "upOvertime", "upWin", "upLoss"]
+  assert.deepEqual(up({ show: "moments", upStart: "yes" }), ["moments", picked])
+  assert.deepEqual(up({ show: "moments", upStart: true, upLoss: false }),
+    ["moments", ["upStart", ...picked.slice(0, -1)]])
+  assert.deepEqual(up({ show: "asked", upStart: true }), ["asked", []])
+  assert.equal(Settings.read({ upLoss: false }).upLoss, false, "the picks are kept either way")
   assert.deepEqual([undefined, "30", 7].map(upFor => Settings.read({ upFor }).upFor), [12, 30, 12])
 })
 

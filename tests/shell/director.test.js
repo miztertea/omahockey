@@ -119,7 +119,8 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
 
   test("only for what's picked, and only for us", async () => {
     const league = await openLeague(), said = []
-    const settings = { teams: ["CAR"], show: "asked", upPowerPlay: true, upPeriod: true, upAgainst: true }
+    const picked = { upGoals: false, upOvertime: false, upPowerPlay: true, upPeriod: true, upAgainst: true }
+    const settings = { teams: ["CAR"], show: "moments", ...picked }
     const shell = run(`
     Feed { id: league; ${feedOptions(league.base, { beat: 60000, settings, cache: "picked" })} }
     Director { id: director; feed: league }

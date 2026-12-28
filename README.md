@@ -212,10 +212,10 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `teams` | none | Followed teams, highest priority first |
 | `favorites` | the first team | Teams that may pop up |
 | `games` | none | Games with a bell of their own, by the league's number: `{ "2026020612": true }` follows one, and `false` keeps one of your teams' quiet. Cleared 12 hours after they start, once they're over |
-| `wholeGame` | `true` | Keep the scorebug up from puck drop to the final horn, for a favorite |
-| `upStart`, `upGoals`, `upMilestone`, `upOvertime`, `upWin` | `true` | Bring it up for the puck drop, a favorite's goal, a milestone, overtime or a win, if it's away |
-| `upPeriod`, `upPowerPlay`, `upAgainst`, `upLoss` | `false` | The same for the second and third period, a favorite's power play, the other team's goal, or a loss |
-| `upFor` | `12` | Seconds it stays for those: `6`, `12`, `20`, `30` or `60` |
+| `show` | `game` | When the scorebug comes up by itself for a favorite: the full `game`, only for `moments` you pick, or never (`asked`) |
+| `upGoals`, `upMilestone`, `upOvertime`, `upWin`, `upLoss` | `true` | The moments: a favorite's goal, a milestone, overtime, a win or a loss |
+| `upStart`, `upPeriod`, `upPowerPlay`, `upAgainst` | `false` | And the puck drop, the second and third period, a favorite's power play or the other team's goal |
+| `upFor` | `12` | Seconds it stays for a moment: `6`, `12`, `20`, `30` or `60` |
 | `finalHold` | `90` | Seconds it stays after a game: `30`, `60`, `90`, `180` or `300` |
 | `fullscreen` | `over` | Show `over` fullscreen apps, or stay `behind` them |
 | `notifications` | `false` | Send desktop notifications for favorites. Needs `autoRefresh` |
