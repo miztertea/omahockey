@@ -237,7 +237,7 @@ KeyboardPanel {
 
   // The arrows go to what's next to it, of all that Tab gets to in turn.
   function roam(event) {
-    const key = { [Qt.Key_K]: Qt.Key_Up, [Qt.Key_J]: Qt.Key_Down }[event.key] ?? Util.readingKey(event, true)
+    const key = Roam.arrow(event, Util.readingKey(event, true))
     const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key]
     return !!way && Roam.go(layout, way)
   }
@@ -245,10 +245,8 @@ KeyboardPanel {
   // How far to stay from that side of the screen.
   function edge(side) { return side === barPos ? barThickness + gap : margin }
 
-  component CornerButton: PanelActionButton {
-    focusable: true
+  component CornerButton: SmallButton {
     anchors.verticalCenter: parent.verticalCenter
-    foreground: Commons.Color.popups.text
     fontSize: Style.font.icon
     size: Style.space(26)
   }
@@ -275,6 +273,7 @@ KeyboardPanel {
     onPicked: id => menu.show(id)
     onRung: id => menu.service.ring(id)
     onCalendarAsked: menu.goTo("calendar")
+    onTeamsAsked: menu.goTo("teams")
   }
   readonly property Component calendarPage: CalendarTab {
     strings: menu.strings

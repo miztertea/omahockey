@@ -33,7 +33,6 @@ Column {
       color: on ? Util.alpha(Commons.Color.accent, 0.28)
         : Util.alpha(Commons.Color.popups.text, mouse.containsMouse ? 0.13 : 0.045)
       border.color: on ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.1)
-      border.width: on && buttons.activeFocus ? 2 : 1
       scale: mouse.pressed ? 0.97 : 1
       Behavior on color { ColorAnimation { duration: Style.duration(120) } }
       Behavior on scale { EaseOut { ms: 100 } }
@@ -61,6 +60,7 @@ Column {
         font.bold: button.on
         muted: !button.on && !mouse.containsMouse
       }
+      FocusRing { visible: button.on && buttons.activeFocus }
       ClickArea { id: mouse; onClicked: { buttons.forceActiveFocus(); buttons.picked(button.modelData.value) } }
     }
   }

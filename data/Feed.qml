@@ -445,7 +445,12 @@ Item {
 
   // at is when they were published.
   function receive(list, feed, at) {
-    list.forEach(game => { game.feed = feed; game.taken = at + delay })
+    list.forEach(game => {
+      game.feed = feed
+      game.taken = at + delay
+      const waits = waiting.filter(({ id }) => id === game.id)
+      Game.holdOvertime(waits[waits.length - 1] ?? readings[game.id] ?? others[game.id], game)
+    })
     // Not with nothing to show meanwhile, or no play-by-play.
     const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
     const first = list.filter(isMissing), rest = list.filter(game => !first.includes(game))

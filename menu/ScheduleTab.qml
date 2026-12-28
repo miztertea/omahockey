@@ -24,6 +24,7 @@ Row {
   signal picked(string id)
   signal rung(string id)                // its bell
   signal calendarAsked()
+  signal teamsAsked()
 
   readonly property var teams: feed.config.teams
   readonly property string locale: Commons.I18n.formatLocale
@@ -91,6 +92,11 @@ Row {
         : root.feed.whyEmpty(root.feed.season.today !== "", "schedule.none"))
       muted: true
     }
+    TextButton {
+      visible: !root.feed.following
+      text: root.strings.t("tab.teams")
+      onClicked: root.teamsAsked()
+    }
   }
 
   Column {
@@ -104,8 +110,7 @@ Row {
     }
     Section {
       title: root.strings.t("schedule.around")
-      corner: PanelActionButton {
-        focusable: true
+      corner: SmallButton {
         foreground: Commons.Color.accent
         iconText: Settings.PAGE_ICONS.calendar
         tooltipText: root.strings.t("tab.calendar")

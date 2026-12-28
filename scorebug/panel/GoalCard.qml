@@ -44,7 +44,12 @@ Column {
     Column {
       anchors.centerIn: parent
       spacing: card.bug.px(6)
-      component Line: BugText { bug: card.bug; anchors.horizontalCenter: parent.horizontalCenter }
+      component Line: BugText {
+        bug: card.bug
+        width: card.width - card.bug.px(24)
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+      }
       Line { text: "\u{F0567}"; size: 48; color: card.tooLate ? "#B0B0B0" : card.bug.gold }
       Line {
         text: card.strings.t(!card.bug.details ? "panel.loading" : card.tooLate ? "goal.noVideo" : "goal.pending")

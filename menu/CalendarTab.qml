@@ -9,6 +9,7 @@ import "../data/Teams.js" as Teams
 import "../lib"
 import "../lib/Format.js" as Format
 import "../lib/Month.js" as Month
+import "../lib/Roam.js" as Roam
 import "../lib/Skins.js" as Skins
 import "../lib/Settings.js" as Settings
 import "calendar"
@@ -111,11 +112,11 @@ Column {
   })
   // Whether it was one of ours.
   function press(event) {
-    const key = Util.readingKey(event, true)
+    const key = Roam.arrow(event, Util.readingKey(event, true))
     const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 }[key]
     const pages = { [Qt.Key_PageUp]: -1, [Qt.Key_PageDown]: 1 }[event.key]
-    // Among the teams the arrows are for those.
-    if (step && root.Window.activeFocusItem instanceof TeamButton) return false
+    // On anything but a day they go to what's next to it.
+    if (step && !sheet.activeFocus && root.Window.activeFocusItem?.activeFocusOnTab) return false
     if (step) goTo(Month.noon(day, step))
     else if (pages) turn(pages)
     else if (event.key === Qt.Key_Home) goToday()

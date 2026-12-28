@@ -242,6 +242,19 @@ test("with nothing new for a minute, the clock waits", () => {
   assert.ok(!old({ state: "FINAL" }, 9000) && !old({ taken: 0 }, 9000), "over, or not read yet")
 })
 
+test("an overtime doesn't run out faster than time does", () => {
+  const at = (seconds, taken, more) => ({ periodType: "OT", running: true, seconds, taken: taken * 1000, ...more })
+  const after = (previous, next) => { Game.holdOvertime(previous, next); return [next.seconds, next.running] }
+  // From Vegas at Minnesota, before the winner was in.
+  assert.deepEqual(after(at(275, 0), at(0, 20, { running: false })), [275, false])
+  assert.deepEqual(after(at(275, 20, { running: false }), at(0, 40, { running: false })), [275, false], "and again")
+  assert.deepEqual(after(at(275, 40, { running: false }), at(269, 60)), [269, true])
+  assert.deepEqual(after(at(30, 0), at(0, 20, { running: false })), [0, false], "that's the end of it")
+  assert.deepEqual(after(at(275, 0), at(0, 300, { running: false })), [0, false], "after a while without news")
+  assert.deepEqual(after(at(275, 0, { periodType: "REG" }), at(0, 20)), [0, true])
+  assert.deepEqual(after(undefined, at(0, 20)), [0, true])
+})
+
 test("a clock heads for the next reading, and is there as that's due", () => {
   const at = (seconds, more) =>
     ({ state: "LIVE", period: 1, running: true, intermission: false, seconds, taken: 0, ...more })

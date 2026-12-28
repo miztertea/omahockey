@@ -53,6 +53,7 @@ What's new in each version. Until 1.0, anything may still change.
 **Better: the menu by keyboard**
 - The arrows go to whatever is next to it, and 1 to 6 to the pages
 - Shift with an arrow moves a piece of the bar's line, or of a notification
+- J and K work like H and L, also in the calendar and the playoffs
 
 **Fixed**
 - The report for a bug leaves out the addresses and tokens of your webhooks
@@ -69,10 +70,12 @@ What's new in each version. Until 1.0, anything may still change.
   the focus stands out, and scrolls into view. In the calendar it goes along with the arrows
 - The score in the bar is the way around the teams are, wherever you put it in the line. After
   both teams it could be the wrong way around
-- A power play goes when its time is up or they score on it. It could stay for a minute more, until the next play
-- No empty net after an overtime winner
+- A power play goes when its time is up or they score on it. It could stay for a minute more,
+  until the next play
+- A goalie who stopped everything has 1.000, not .000
+- No empty net after an overtime winner, and the clock no longer runs out just before it
 - With nothing new from the league for a minute, the clock waits instead of running on. It's
-  dimmed, and the bar's tooltip says why
+  dimmed, like the bar's line, whose tooltip says why
 - On a light theme, the bar's logos are on their team's color. Some couldn't be seen
 - **Delay** is now **Broadcast Delay**, and stays there with **Background Refresh** off
 - A team's name shows when you point at its logo in the settings
@@ -80,7 +83,8 @@ What's new in each version. Until 1.0, anything may still change.
 - Letters are dark on the Ducks' orange and the Golden Knights' gold, where white was hard to read
 - Pages say when they're still loading or can't reach the NHL, not that there's nothing
 - The playoffs' old games go by the teams' names, as the bracket does
-- Longer words fit in the settings
+- Longer words fit in the settings and the game panel
+- Without teams, the schedule has a button to pick them
 
 ## 0.21.0
 

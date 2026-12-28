@@ -28,6 +28,7 @@ Column {
     bug: board.bug
     width: board.cellW; height: parent.height
     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+    maxWidth: width - board.bug.px(4)
   }
 
   Item {

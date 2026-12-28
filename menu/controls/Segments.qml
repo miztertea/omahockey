@@ -44,8 +44,9 @@ Item {
     radius: Style.cornerRadius
     color: Util.alpha(Commons.Color.popups.text, 0.06)
     border.width: 1
-    border.color: segments.activeFocus ? segments.accent : Util.alpha(Commons.Color.popups.text, 0.12)
+    border.color: Util.alpha(Commons.Color.popups.text, 0.12)
   }
+  FocusRing {}
   Rectangle {
     visible: segments.current !== null
     x: row.x + (segments.current?.x ?? 0)

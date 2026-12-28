@@ -89,6 +89,7 @@ API key, no ads, no tracking.
 ## Accessibility & Inclusion
 
 - Everything in the menu can be reached and changed from the keyboard, with Tab and the
-  arrows, and it shows where you are. The scorebug and the game panel are for the mouse, so they never take the keys.
+  arrows, and it shows where you are. The scorebug and the game panel are for the mouse, so
+  they never take the keys.
 - Omarchy's own choices are followed, such as its text size and turning animations off.
 - No outside standard, such as WCAG, has been set.

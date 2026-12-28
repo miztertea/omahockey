@@ -94,6 +94,9 @@ DropPanel {
       Mover { id: grip; anchors.fill: parent; card: panel; margin: panel.pad }
       Segments {
         visible: !panel.opened
+        // Smaller if the words are long.
+        transformOrigin: Item.Left
+        scale: Math.min(1, (buttons.x - panel.bug.px(8)) / width)
         bug: panel.bug
         options: panel.pages.map(value =>
           ({ value, label: panel.bug.strings.t("panel." + value), icon: panel.icons[value] }))
@@ -108,6 +111,7 @@ DropPanel {
         onClicked: panel.goBack()
       }
       Row {
+        id: buttons
         anchors { right: parent.right; verticalCenter: parent.verticalCenter }
         HeaderButton {
           visible: panel.radio !== ""

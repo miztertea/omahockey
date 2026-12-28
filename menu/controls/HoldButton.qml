@@ -22,7 +22,7 @@ Card {
   implicitHeight: Style.space(36)
   clip: true
   opacity: enabled ? 1 : 0.4
-  border.color: holding || activeFocus ? Commons.Color.accent
+  border.color: holding ? Commons.Color.accent
     : Util.alpha(Commons.Color.popups.text, mouse.containsMouse ? 0.3 : 0.1)
   activeFocusOnTab: true
   Keys.onPressed: event => {
@@ -55,6 +55,7 @@ Card {
     anchors.centerIn: parent
     text: button.holding ? button.hint : button.text
   }
+  FocusRing {}
   ClickArea {
     id: mouse
     onPressed: button.press()

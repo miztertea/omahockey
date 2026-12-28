@@ -216,6 +216,13 @@ function penaltyLeft(game, now) {
   return seconds < 0 ? -1 : Math.max(0, seconds - sinceTaken(game, now))
 }
 
+// With an overtime winner the clock can be at 0 for a while before the goal is in.
+// It stays where it was then.
+function holdOvertime(previous, next) {
+  if (previous?.periodType !== "OT" || next.periodType !== "OT" || next.intermission || next.seconds) return
+  if (previous.seconds > 30 + 2 * (next.taken - previous.taken) / 1000) next.seconds = previous.seconds
+}
+
 // Makes a new reading's clock go on from the last one's without a jump, unless
 // it's really somewhere else. A copy can be older than it says, and a break only
 // runs down, so there a reading above ours is wrong, and below, we're behind.

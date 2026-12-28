@@ -6,4 +6,5 @@ Button {
   bordered: true
   focusable: true
   foreground: Commons.Color.popups.text
+  FocusRing {}
 }

@@ -32,7 +32,7 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     foreground: Commons.Color.popups.text
     checked: option.on
-    hasCursor: option.activeFocus
+    FocusRing { visible: option.activeFocus }
     onToggled: option.toggle()
   }
 }

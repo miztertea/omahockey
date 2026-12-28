@@ -185,10 +185,12 @@ BarWidget {
     const shown = vertical ? told.filter(isPicture).slice(0, 1) : BarLine.joined(told)
     return shown.length ? shown : [puck]
   }
+  readonly property bool old: !!tonight && !director.demoing && Game.isOld(tonight, now)
   readonly property string shownLine: previewText || BarLine.text(pieces)
 
   Row {
     id: line
+    opacity: root.old ? 0.5 : 1
     Repeater {
       // By number, so that the clock doesn't make them all anew.
       model: root.previewText !== "" ? 1 : root.pieces.length
@@ -225,8 +227,7 @@ BarWidget {
   component Part: WidgetButton {
     bar: root.bar
     // What was left out is in the tooltip.
-    tooltipText: (root.tonight && !root.director.demoing && Game.isOld(root.tonight, root.now)
-      ? catalog.t("unreachable") + "\n" : "")
+    tooltipText: (root.old ? catalog.t("unreachable") + "\n" : "")
       + (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
       + (root.onAir ? catalog.t("radio.team").arg(root.service?.radio.team ?? "") + "\n" : "")
       + catalog.t(root.following ? "tooltip" : "tooltipEmpty")

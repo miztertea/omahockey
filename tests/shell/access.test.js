@@ -92,7 +92,7 @@ test("the calendar is one stop for Tab, and the arrows take the keyboard along",
   }
   // The day the keyboard is on, or 0.
   function at() { const { ms } = calendar.Window.activeFocusItem; return ms ? new Date(ms).getDate() : 0 }
-  property var keys: [Qt.Key_Right, Qt.Key_Down, Qt.Key_L, Qt.Key_PageDown, Qt.Key_Home]
+  property var keys: [Qt.Key_Right, Qt.Key_J, Qt.Key_L, Qt.Key_PageDown, Qt.Key_Home, Qt.Key_Tab, Qt.Key_Down]
   Timer { interval: 700; running: true; onTriggered: {
     const seen = []
     calendar.nextItemInFocusChain().forceActiveFocus()
@@ -105,7 +105,7 @@ test("the calendar is one stop for Tab, and the arrows take the keyboard along",
     press.start()
   } }
   Timer { id: press; interval: 100; repeat: true; onTriggered: {
-    if (!root.keys.length) return Qt.quit()
+    if (!root.keys.length) { root.say("day", new Date(calendar.day).getDate()); return Qt.quit() }
     fingers.keyClick(root.keys.shift())
     Qt.callLater(() => Qt.callLater(() => root.say("at", at())))
   } }`, {
@@ -113,7 +113,8 @@ test("the calendar is one stop for Tab, and the arrows take the keyboard along",
     onSaid: (name, value) => said.push([name, value])
   })
   assert.deepEqual(await shell.exited, [])
-  assert.deepEqual(said, [["stop", 9], ["at", 10], ["at", 17], ["at", 18], ["at", 1], ["at", 9]])
+  assert.deepEqual(said, [["stop", 9], ["at", 10], ["at", 17], ["at", 18], ["at", 1], ["at", 9],
+    ["at", 0], ["at", 0], ["day", 9]])
 })
 
 test("arrows get to any team and setting, and Shift moves a piece of the bar's line", { timeout: 20000 }, async () => {

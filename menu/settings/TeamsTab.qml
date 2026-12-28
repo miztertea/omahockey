@@ -207,8 +207,7 @@ SettingsPage {
     }
   }
 
-  component RowButton: PanelActionButton {
-    focusable: true
+  component RowButton: SmallButton {
     fontSize: Style.font.iconLarge
     size: Style.space(root.many ? 30 : 38)
   }
