@@ -9,7 +9,8 @@ EventRow {
   required property var penalty         // see Events.js
 
   width: parent.width
-  team: penalty.team; event: penalty
+  team: penalty.team
+  event: penalty.who ? penalty : { who: bug.strings.t("bench") }
   what: penalty.what; when: Format.goalTime(penalty, bug.strings)
   clickable: penalty.player !== ""
   onClicked: bug.playerAsked(penalty.player)

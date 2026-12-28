@@ -15,6 +15,7 @@
 
 const MAX_PLAYS = 1500
 const PERIOD_SECONDS = 1200
+const OVERTIME_SECONDS = 300
 // A clock may hurry, but not race.
 const MAX_PACE = 3
 
@@ -64,7 +65,7 @@ function read(raw) {
     seconds: Clean.integer(clock.secondsRemaining, 3600),
     running: clock.running === true,
     intermission: clock.inIntermission === true,
-    situation: delayedPenalty(plays, teams, raw.situation) || situation(plays, teams, raw.situation),
+    situation: delayedPenalty(plays, teams, raw.situation, id) || situation(plays, teams, raw.situation, id),
     shootout: shootout(plays, teams),
     events: Events.fromPlays(plays, players, teams, maxRegulation),
     marks: Shots.marks(plays, players, teams),
@@ -86,11 +87,11 @@ function radio(team) { return Clean.matching(team.radioLink, /^https:\/\/[\w.-]+
 //   "DP"  a delayed penalty is coming to the other side
 //   ""    neither side's: four on four
 
-function situation(plays, teams, raw) {
+function situation(plays, teams, raw, id) {
   const live = raw && typeof raw === "object" ? raw : {}
   // The feed's own, when it has one; otherwise the one on the latest play,
   // which is how a pulled goalie at even strength shows.
-  const ice = live.situationCode ? Events.onIce(live.situationCode) : latestOnIce(plays)
+  const ice = live.situationCode ? Events.onIce(live.situationCode) : latestOnIce(plays, id)
   if (!ice) return null
   const away = ice.away.skaters, home = ice.home.skaters
   const strength = side => side === "away" ? away + "v" + home : home + "v" + away
@@ -111,7 +112,7 @@ function situation(plays, teams, raw) {
   return make("", "", -1)
 }
 
-function latestOnIce(plays) {
+function latestOnIce(plays, id) {
   const last = plays[plays.length - 1]
   // By then they're leaving the ice.
   if (["period-end", "game-end"].includes(last?.typeDescKey)) return null
@@ -119,7 +120,8 @@ function latestOnIce(plays) {
     const { situationCode, periodDescriptor, timeRemaining } = plays[i], ice = Events.onIce(situationCode)
     if (!ice) continue
     const [minutes, seconds] = Clean.periodTime(timeRemaining).split(":").map(Number)
-    ice.asOf = (Clean.integer(periodDescriptor?.number, 20) + 1) * PERIOD_SECONDS - minutes * 60 - seconds
+    const { number, periodType } = periodDescriptor ?? {}
+    ice.asOf = hockeyTime({ id, period: Clean.integer(number, 20), periodType }, minutes * 60 + seconds)
     // After a penalty call or a goal the goalie goes straight back in, but
     // the whistle's play still has the extra attacker on.
     if (last.typeDescKey === "penalty" || last.typeDescKey === "goal") {
@@ -136,13 +138,13 @@ function latestOnIce(plays) {
 // On from the referee's raised arm until the whistle.
 const WHISTLES = ["stoppage", "penalty", "goal", "faceoff", "period-end", "game-end"]
 
-function delayedPenalty(plays, teams, raw) {
+function delayedPenalty(plays, teams, raw, id) {
   for (let i = plays.length - 1; i >= 0; i--) {
     if (WHISTLES.includes(plays[i].typeDescKey)) return null
     if (plays[i].typeDescKey !== "delayed-penalty") continue
     const guilty = Events.sideOf(plays[i].details?.eventOwnerTeamId, teams)
     if (!guilty) return null
-    const side = guilty === "away" ? "home" : "away", now = situation(plays, teams, raw)
+    const side = guilty === "away" ? "home" : "away", now = situation(plays, teams, raw, id)
     return {
       kind: "DP", side, seconds: -1, abbrev: teams[side].abbrev,
       strength: now?.kind === "EN" && now.side === side ? now.strength : ""
@@ -167,13 +169,19 @@ function shootout(plays, teams) {
 
 // ---- One reading against another -------------------------------------------
 
-// Seconds of hockey played, to tell which of two readings is newer.
+// Seconds of hockey with so many left in a period. An overtime is short, but not in
+// the playoffs, which are the 03 in a game's id.
+function hockeyTime({ id, period, periodType }, left) {
+  const length = periodType === "OT" && id.slice(4, 6) !== "03" ? OVERTIME_SECONDS : PERIOD_SECONDS
+  return period * PERIOD_SECONDS + length - Math.min(length, left)
+}
+
+// How far a game is, to tell which of two readings is newer.
 function progress(game) {
   if (isFinal(game.state)) return Infinity
   if (!isLive(game.state)) return -1
   // In an intermission the clock counts down the break: the period is over.
-  const left = game.intermission ? 0 : Math.min(PERIOD_SECONDS, game.seconds)
-  return (game.period + 1) * PERIOD_SECONDS - left
+  return hockeyTime(game, game.intermission ? 0 : game.seconds)
 }
 
 // The two feeds are cached apart, so going from one to the other can step back
@@ -285,11 +293,13 @@ function isPowerPlayOver(game) {
 }
 // The side that just went on one, or "". A copy can leave it out, and a goalie can
 // come off and go back in, so one that's up when the last one was is the same. The
-// league has been 15 seconds off about when that is.
+// league has been 15 seconds off about when that is. After a goal, more than that is
+// another one: a new penalty then ends soon after the last one would have.
 function wentOnPowerPlay(previous, next) {
   const { kind, side } = next.situation ?? {}, before = previous.situation, last = previous.powerPlay
   if (kind !== "PP" || before?.kind === kind && before.side === side) return ""
-  return last?.side === side && Math.abs(last.until - next.powerPlay.until) <= 30 ? "" : side
+  if (last?.side !== side) return side
+  return Math.abs(last.until - next.powerPlay.until) <= (next[side].score > last.score ? 15 : 30) ? "" : side
 }
 
 // Who fought whom, the away side's first. It takes two: the other's penalty can

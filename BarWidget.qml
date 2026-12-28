@@ -226,8 +226,8 @@ BarWidget {
 
   component Part: WidgetButton {
     bar: root.bar
-    // What was left out is in the tooltip.
-    tooltipText: (root.old ? catalog.t("unreachable") + "\n" : "")
+    // What was left out is in the tooltip. With nobody asking, the league isn't to blame.
+    tooltipText: (root.old && root.feed.updating ? catalog.t("unreachable") + "\n" : "")
       + (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
       + (root.onAir ? catalog.t("radio.team").arg(root.service?.radio.team ?? "") + "\n" : "")
       + catalog.t(root.following ? "tooltip" : "tooltipEmpty")

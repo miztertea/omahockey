@@ -285,6 +285,12 @@ test("the other feed can be behind; the same one only steps back for a reason", 
   assert.ok(!Game.isStale(early, other(late)))
   assert.ok(Game.isStale(reading(2, 1, { gameState: "OFF" }), other(late)))
   assert.ok(!Game.isStale(undefined, early))
+  const third = reading(3, 1, { clock: { secondsRemaining: 5 } })
+  const overtime = seconds => reading(4, 1, {
+    periodDescriptor: { number: 4, periodType: "OT" }, clock: { secondsRemaining: seconds }
+  })
+  assert.ok(Game.isStale(overtime(290), other(third)) && !Game.isStale(third, other(overtime(290))))
+  assert.ok(Game.isStale(overtime(100), other(overtime(200))))
 })
 
 test("the last scorer, once the goal is listed", () => {
@@ -324,6 +330,14 @@ test("a power play ends when it's up, whatever the latest play says", () => {
   const goal = play("14:20", "1451", "goal")
   assert.deepEqual(shown([at(967, own(120), []), at(860, null, [during], 3), at(860, null, [goal], 3)]), ["PP", "", ""])
   assert.deepEqual(shown([at(967, own(120), []), at(860, own(13), [goal], 3)]), ["PP", "PP"], "a major")
+
+  const inOvertime = game => ({ periodDescriptor: { number: 4, periodType: "OT" }, ...game })
+  const overtime = (secondsRemaining, situation, plays) => parse(inOvertime({
+    clock: { secondsRemaining, running: true }, situation, plays: plays.map(inOvertime)
+  }))
+  const faceoff = { timeRemaining: "04:50", situationCode: "1341", typeDescKey: "faceoff" }
+  assert.deepEqual(shown([overtime(290, { situationCode: "1341", secondsRemaining: 60 }, []),
+    overtime(250, null, [faceoff]), overtime(225, null, [faceoff])]), ["PP", "PP", ""], "in overtime")
 })
 
 test("a power play is one, whatever a copy leaves out", () => {
@@ -345,4 +359,20 @@ test("a power play is one, whatever a copy leaves out", () => {
   assert.deepEqual(told([at(1035, "PP", 75), at(928), at(952, "PP", 7)]), [], "an older copy, from a recording")
   assert.deepEqual(told([at(900), at(890, "PP", 120), at(800), at(700, "PP", 120)]), [890, 700], "another one")
   assert.deepEqual(told([at(900), at(890, "PP", 120), at(880, "PP", 110, "away")]), [890, 880], "the other side's")
+
+  const scored = game => ({ ...game, home: { score: 1 } })
+  assert.deepEqual(told([at(900), at(890, "PP", 120), scored(at(880)), scored(at(865, "PP", 120))]), [890, 865],
+    "another one soon after a goal")
+  assert.deepEqual(told([at(900), at(890, "PP", 300), scored(at(880, "PP", 290)), scored(at(870)),
+    scored(at(860, "PP", 270))]), [890], "a major goes on after a goal")
+  assert.deepEqual(told([at(900), at(890, "PP", 300), scored(at(880)), scored(at(860, "PP", 270))]), [890],
+    "also when the goal's copy leaves it out")
+  assert.deepEqual(told([at(900), at(890, "PP", 40), scored(at(880, "PP", 100)), scored(at(870)),
+    scored(at(860, "PP", 80))]), [890], "and so does five on three, as five on four")
+
+  const late = (id, period, game) => ({ ...game, id, period, periodType: period > 3 ? "OT" : "REG" })
+  const intoOvertime = (id, length) => told([late(id, 3, at(40)), late(id, 3, at(30, "PP", 90)),
+    { ...late(id, 3, at(900)), intermission: true }, late(id, 4, at(length, "PP", 60))])
+  assert.deepEqual(intoOvertime("2026020471", 300), [30], "from the 3rd into overtime")
+  assert.deepEqual(intoOvertime("2026030111", 1200), [30], "and in the playoffs")
 })
