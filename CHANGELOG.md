@@ -33,6 +33,7 @@ What's new in each version. Until 1.0, anything may still change.
 
 **Fixed**
 - Unplugging or switching off a display could crash Omarchy's shell
+- The panel said there were no goals yet, for a moment, before it knew
 - The radio went off at the final horn. Now you get the postgame too
 - The scorebug could say "Pregame" for a minute after the horn
 - With **Update in the background** off, what you have open now stays up to date
