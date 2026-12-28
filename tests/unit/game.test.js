@@ -295,6 +295,9 @@ test("a power play goes by the clock", () => {
   }
   assert.deepEqual([48, 51, 52, 53, 120].map(left => smoothed(left, "home")), [50, 50, 50, 53, 120])
   assert.equal(smoothed(51, "away"), 51, "the other side's")
+  const last = at(877, 1, { situation: { seconds: 1, side: "home" } })
+  Game.smoothPenalty(at(900, 22, { situation: { seconds: 22, side: "home" } }), last, 0)
+  assert.equal(last.situation.seconds, 0, "up, not unknown")
 
   // Called at 990 after a faceoff's wait, so the clock on the screen is behind every copy.
   const on = seconds => ({ situation: { side: "home", seconds }, whistles: [1000] })

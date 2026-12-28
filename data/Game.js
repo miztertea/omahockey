@@ -226,8 +226,8 @@ function secondsLeft(game, now) {
   const { seconds, since, until } = game.clock ?? ownClock(game)
   return Math.max(0, until, seconds - Math.max(0, now - since) / 1000)
 }
-// And in its power play, or -1. It ends at a set time on that clock. Until the clock gets to where it
-// is, it shows most: what it had when first seen, or has shown since.
+// And in its power play, or -1. It ends at a set time on that clock. Until the clock
+// gets to where it is, it shows most: what it had when first seen, or has shown since.
 function penaltyLeft(game, now) {
   const { seconds = -1, most = seconds } = game.situation ?? {}
   return seconds < 0 ? -1 : Math.max(0, Math.min(most, seconds - (game.seconds - secondsLeft(game, now))))
@@ -278,14 +278,14 @@ function clockFor(previous, game, waiting, now) {
   return { seconds, since: now, until: !isOut && last - end < AHEAD ? last : end }
 }
 
-// A power play that ends a second or two off is the same one still: it ends when it did, and never
-// goes up.
+// A power play that ends a second or two off is the same one still: it ends when it did,
+// and never goes up.
 function smoothPenalty(previous, next, now) {
   const ours = previous ? penaltyLeft(previous, now) : -1, { side, seconds } = next.situation ?? {}
   if (ours < 0 || !(seconds >= 0) || previous.situation.side !== side) return
   const off = previous.seconds - previous.situation.seconds - (next.seconds - seconds)
   if (Math.abs(off) > 2) return
-  next.situation.seconds -= off
+  next.situation.seconds = Math.max(0, seconds - off)
   next.situation.most = ours
 }
 
