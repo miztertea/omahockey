@@ -117,12 +117,12 @@ the Canes are the Whalers.
 <table>
 <tr>
 <td width="33%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
-<td width="33%" valign="top"><b>Bar</b><br>Build your own line, piece by piece</td>
+<td width="33%" valign="top"><b>Menu Bar</b><br>Build your own line, piece by piece</td>
 <td width="33%" valign="top"><b>Hotkeys</b><br>Click one, press the keys</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
-<td valign="top"><img src="docs/bar.png" alt="Settings: Bar"></td>
+<td valign="top"><img src="docs/bar.png" alt="Settings: Menu Bar"></td>
 <td valign="top"><img src="docs/hotkeys.png" alt="Settings: Hotkeys"></td>
 </tr>
 </table>
@@ -249,7 +249,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `panelAt` | none | Where the panel about the game is, as shares of the screen: `{ "x": 0, "y": 0 }` is the top left. Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
-`barNext` and `barLive` are lists of bricks, in the order they show. **Settings → Bar** writes them for you, or do it by hand:
+`barNext` and `barLive` are lists of bricks, in the order they show. **Settings → Menu Bar** writes them for you, or do it by hand:
 
 ```json
 "barNext": ["our.logo", "at", "their.logo", "bar", "day", "time"]

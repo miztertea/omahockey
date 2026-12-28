@@ -14,6 +14,8 @@ What's new in each version. Until 1.0, anything may still change.
 - Switches for what's on or off, and sliders with notches for times and sizes, all in one column
 - The settings are as wide as the rest of the menu, with everything in them larger
 - The scorebug's size is one slider, and there's one for how far it is from the center
+- Bar is now **Menu Bar**, as Omarchy calls it, and where the line goes is picked by name
+- Labels in place of explanations
 - A slider turns yellow at the value we suggest, which has a mark on it
 - Teams: a bar for all of a division, or the league, and a jersey on each of your teams for a logo set of its own
 
@@ -41,7 +43,7 @@ What's new in each version. Until 1.0, anything may still change.
 - Drag it by its top bar, and pin it to keep it up next to your apps
 
 **New: build your own line for the bar**
-- Drag logos, names, icons, times and marks into place under **Settings → Bar**, one line for
+- Drag logos, names, icons, times and marks into place under **Settings → Menu Bar**, one line for
   between games and one for during them. Click a piece to add it or take it out
 - Pieces for records, standings, streaks, shots, power plays, the latest goal, the channel, the
   arena, your last result, any team's logo and your own words

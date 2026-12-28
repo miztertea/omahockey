@@ -96,7 +96,7 @@ Column {
     on: !isMark && box.line.includes(brick)
     onTapped: box.save(on ? box.line.filter(key => key !== brick) : Bricks.put(box.line, brick, -1, box.line.length))
   }
-  component Name: Label { muted: true; font.pixelSize: Style.font.caption }
+  component Name: Label { muted: true }
 
   // ---- The line ------------------------------------------------------------
 
@@ -153,7 +153,6 @@ Column {
       x: box.at.x - tray.x - width / 2; y: box.at.y - tray.y - height / 2
     }
   }
-  About { text: box.strings.t("bricks.how") }
 
   // ---- All there are -------------------------------------------------------
 
@@ -166,7 +165,7 @@ Column {
     value: "teams"
     onPicked: name => value = name
   }
-  readonly property real first: Style.space(64)
+  readonly property real first: Style.space(132)
 
   // A row for each part, with one for every side.
   component Sides: Grid {
@@ -224,23 +223,18 @@ Column {
   Sides { visible: drawers.value === "teams"; parts: Bricks.PARTS[box.which] }
   Sides { visible: drawers.value === "season"; parts: Bricks.SEASON }
 
-  // Each with what it is, as it isn't always to be seen from what it says.
+  // Each with its name, two abreast.
   Grid {
+    id: words
     visible: drawers.value === "game"
     width: parent.width
-    columns: 2; columnSpacing: Style.space(12); rowSpacing: Style.space(6)
+    columns: 2; spacing: Style.space(6)
     Repeater {
-      model: [].concat(...Bricks.WORDS[box.which].map(word => [{ word, isName: false }, { word, isName: true }]))
-      delegate: Loader {
-        id: entry
-        required property var modelData
-        height: Style.space(32)
-        sourceComponent: modelData.isName ? what : one
-        Component { id: one; Supply { brick: entry.modelData.word } }
-        Component {
-          id: what
-          Name { verticalAlignment: Text.AlignVCenter; text: box.strings.t("bricks." + entry.modelData.word) }
-        }
+      model: Bricks.WORDS[box.which]
+      delegate: Shelf {
+        required property string modelData
+        width: (words.width - words.spacing) / 2
+        name: modelData; bricks: [modelData]
       }
     }
   }
@@ -252,7 +246,6 @@ Column {
     name: "text"
     bricks: []
     TextField {
-      id: words
       width: Style.space(220)
       maximumLength: Bricks.MOST_LETTERS
       foreground: Commons.Color.popups.text
