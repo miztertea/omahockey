@@ -520,6 +520,7 @@ Item {
       const previous = latest[game.id], { feed } = game
       if (Game.isStale(previous, game)) return
       game.powerPlay = Game.powerPlay(previous, game)
+      if (Game.isPowerPlayOver(game)) game.situation = null
       latest[game.id] = game
       if (game.plays) heard[game.id] = game.plays
       if (!previous) return

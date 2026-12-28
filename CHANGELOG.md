@@ -69,6 +69,7 @@ What's new in each version. Until 1.0, anything may still change.
   the focus stands out, and scrolls into view. In the calendar it goes along with the arrows
 - The score in the bar is the way around the teams are, wherever you put it in the line. After
   both teams it could be the wrong way around
+- A power play goes when its time is up. It could stay for a minute more, until the next play
 - With nothing new from the league for a minute, the clock waits instead of running on. It's
   dimmed, and the bar's tooltip says why
 - On a light theme, the bar's logos are on their team's color. Some couldn't be seen

@@ -79,7 +79,8 @@ function radio(team) { return Clean.matching(team.radioLink, /^https:\/\/[\w.-]+
 
 // ---- The situation on the ice ----------------------------------------------
 
-// { side, kind, abbrev, strength, seconds }, or null at even strength. kind:
+// { side, kind, abbrev, strength, seconds, asOf }, or null at even strength. asOf is
+// when the play was that it's from, in seconds of hockey, if it is. kind:
 //   "PP"  a power play for side, with seconds left or -1
 //   "EN"  side pulled its goalie for an extra attacker
 //   "DP"  a delayed penalty is coming to the other side
@@ -94,7 +95,7 @@ function situation(plays, teams, raw) {
   const away = ice.away.skaters, home = ice.home.skaters
   const strength = side => side === "away" ? away + "v" + home : home + "v" + away
   const make = (kind, side, seconds) => ({
-    kind, side, seconds, abbrev: side ? teams[side].abbrev : "", strength: strength(side)
+    kind, side, seconds, asOf: ice.asOf, abbrev: side ? teams[side].abbrev : "", strength: strength(side)
   })
 
   if (!ice.away.goalie || !ice.home.goalie) return make("EN", ice.away.goalie ? "home" : "away", -1)
@@ -113,8 +114,10 @@ function situation(plays, teams, raw) {
 function latestOnIce(plays) {
   const last = plays[plays.length - 1]
   for (let i = plays.length - 1; i >= 0; i--) {
-    const ice = Events.onIce(plays[i].situationCode)
+    const { situationCode, periodDescriptor, timeRemaining } = plays[i], ice = Events.onIce(situationCode)
     if (!ice) continue
+    const [minutes, seconds] = Clean.periodTime(timeRemaining).split(":").map(Number)
+    ice.asOf = (Clean.integer(periodDescriptor?.number, 20) + 1) * PERIOD_SECONDS - minutes * 60 - seconds
     // After a penalty call or a goal the goalie goes straight back in, but
     // the whistle's play still has the extra attacker on.
     if (last.typeDescKey === "penalty" || last.typeDescKey === "goal") {
@@ -257,17 +260,25 @@ function startedPeriod(previous, next) {
     && !next.intermission && (previous.intermission || previous.period < next.period)
 }
 
-// The latest there was: whose, and when it's up, in seconds of hockey.
+// The latest there was: whose, and when it's up, in seconds of hockey. As it ends
+// the league stops saying how long, and the latest play can be from before that.
+// With nobody saying so at all, it's as good as up at that play.
 function powerPlay(previous, next) {
-  const { kind, side, seconds } = next.situation ?? {}
-  return kind === "PP" ? { side, until: progress(next) + seconds } : previous?.powerPlay ?? null
+  const { kind, side, seconds, asOf } = next.situation ?? {}, last = previous?.powerPlay ?? null
+  if (kind !== "PP" || last?.side === side && asOf < last.until) return last
+  return { side, until: seconds < 0 ? asOf ?? progress(next) : progress(next) + seconds }
+}
+function isPowerPlayOver(game) {
+  const { situation, powerPlay } = game
+  return situation?.kind === "PP" && situation.asOf < powerPlay.until && progress(game) >= powerPlay.until
 }
 // The side that just went on one, or "". A copy can leave it out, and a goalie can
-// come off and go back in, so one that's up when the last one was is the same.
+// come off and go back in, so one that's up when the last one was is the same. The
+// league has been 15 seconds off about when that is.
 function wentOnPowerPlay(previous, next) {
   const { kind, side } = next.situation ?? {}, before = previous.situation, last = previous.powerPlay
   if (kind !== "PP" || before?.kind === kind && before.side === side) return ""
-  return last?.side === side && Math.abs(last.until - next.powerPlay.until) <= 5 ? "" : side
+  return last?.side === side && Math.abs(last.until - next.powerPlay.until) <= 30 ? "" : side
 }
 
 // Who fought whom, the away side's first. It takes two: the other's penalty can

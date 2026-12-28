@@ -281,6 +281,30 @@ test("the last scorer, once the goal is listed", () => {
   assert.equal(Game.lastScorer(game, "home"), "Jarvis")
 })
 
+test("a power play ends when it's up, whatever the latest play says", () => {
+  const at = (secondsRemaining, situation, plays) => parse({
+    periodDescriptor: { number: 1, periodType: "REG" }, clock: { secondsRemaining, running: true }, situation, plays
+  })
+  const play = (timeRemaining, situationCode) =>
+    ({ timeRemaining, situationCode, typeDescKey: "hit", periodDescriptor: { number: 1, periodType: "REG" } })
+  const shown = readings => {
+    let previous = null
+    return readings.map(game => {
+      game.powerPlay = Game.powerPlay(previous, game)
+      if (Game.isPowerPlayOver(game)) game.situation = null
+      previous = game
+      return game.situation?.kind ?? ""
+    })
+  }
+  const own = seconds => ({ situationCode: "1451", secondsRemaining: seconds })
+  const during = play("14:40", "1451"), after = play("13:30", "1451")
+  // From Vegas at Minnesota: called at 16:07, up at 14:07, and no play until 13:00.
+  assert.deepEqual(shown([at(967, own(120), []), at(850, null, [during]), at(833, null, [during]),
+    at(803, null, [during]), at(772, null, [play("13:00", "1551")])]), ["PP", "PP", "", "", ""])
+  assert.deepEqual(shown([at(967, own(120), []), at(800, null, [during, after])]), ["PP", "PP"], "another one")
+  assert.deepEqual(shown([at(870, null, [during]), at(800, null, [during])]), ["PP", "PP"], "nobody said how long")
+})
+
 test("a power play is one, whatever a copy leaves out", () => {
   const at = (seconds, kind, left, side = "home") =>
     ({ state: "LIVE", period: 1, seconds, situation: kind ? { kind, side, seconds: left } : null })
@@ -295,6 +319,7 @@ test("a power play is one, whatever a copy leaves out", () => {
   }
   assert.deepEqual(told([at(1090), at(1075, "PP", 120), at(1060), at(1050, "PP", 95)]), [1075], "from a recording")
   assert.deepEqual(told([at(200), at(190, "PP", 120), at(180, "EN", -1), at(170, "PP", 100)]), [190], "a goalie pulled")
+  assert.deepEqual(told([at(1035, "PP", 75), at(928), at(952, "PP", 7)]), [], "an older copy, from a recording")
   assert.deepEqual(told([at(900), at(890, "PP", 120), at(800), at(700, "PP", 120)]), [890, 700], "another one")
   assert.deepEqual(told([at(900), at(890, "PP", 120), at(880, "PP", 110, "away")]), [890, 880], "the other side's")
 })
