@@ -250,7 +250,8 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     league.stop()
     assert.deepEqual(seen.map(([what]) => what), ["known", "goal", "finished"])
     const [[, known], [, goal, waiting]] = seen
-    assert.ok(goal - known > 2000, `the goal came ${goal - known} ms after the first look`)
+    // Up to a second less, as it goes by whole ones.
+    assert.ok(goal - known > 1000, `the goal came ${goal - known} ms after the first look`)
     assert.ok(waiting > 0, "with the next ones here already")
   })
 
