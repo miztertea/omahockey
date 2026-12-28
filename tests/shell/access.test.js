@@ -72,6 +72,50 @@ test("Tab gets to every game, bell and series, and Return does what a click woul
   assert.ok(said.filter(([name]) => name === "back").every(([, isBack]) => isBack), "and back to where it was")
 })
 
+test("the calendar is one stop for Tab, and the arrows take the keyboard along", { timeout: 20000 }, async () => {
+  const said = []
+  const shell = run(`
+  Commons.Translations { id: words; directory: "file://${root}/i18n" }
+  readonly property var feed: ({
+    config: Settings.read({ teams: ["CAR"] }), now: new Date(2026, 11, 9, 12).getTime(), following: true,
+    kit: () => ({ logo: "", primary: "#CE1126", accent: "#FFFFFF" }), readings: {}, others: {}, games: [],
+    whyEmpty: () => "loading", leagueGames: [], records: {}, lineOf: game => game,
+    season: { days: {}, games: [], end: "", today: "", span: null, knows: () => false, reach: () => {} }
+  })
+  FloatingWindow {
+    implicitWidth: 1000; implicitHeight: 800
+    Item {
+      Keys.onPressed: event => { event.accepted = calendar.press(event) }
+      CalendarTab { id: calendar; width: 1000; strings: words; feed: root.feed }
+    }
+    TestCase { id: fingers; when: false }
+  }
+  // The day the keyboard is on, or 0.
+  function at() { const { ms } = calendar.Window.activeFocusItem; return ms ? new Date(ms).getDate() : 0 }
+  property var keys: [Qt.Key_Right, Qt.Key_Down, Qt.Key_L, Qt.Key_PageDown, Qt.Key_Home]
+  Timer { interval: 700; running: true; onTriggered: {
+    const seen = []
+    calendar.nextItemInFocusChain().forceActiveFocus()
+    while (!seen.includes(calendar.Window.activeFocusItem)) {
+      seen.push(calendar.Window.activeFocusItem)
+      if (at()) root.say("stop", at())
+      fingers.keyClick(Qt.Key_Tab)
+    }
+    while (!at()) fingers.keyClick(Qt.Key_Tab)
+    press.start()
+  } }
+  Timer { id: press; interval: 100; repeat: true; onTriggered: {
+    if (!root.keys.length) return Qt.quit()
+    fingers.keyClick(root.keys.shift())
+    Qt.callLater(() => Qt.callLater(() => root.say("at", at())))
+  } }`, {
+    imports: ["QtTest", '"lib/Settings.js" as Settings'],
+    onSaid: (name, value) => said.push([name, value])
+  })
+  assert.deepEqual(await shell.exited, [])
+  assert.deepEqual(said, [["stop", 9], ["at", 10], ["at", 17], ["at", 18], ["at", 1], ["at", 9]])
+})
+
 test("with animations off, a goal is up as long", { timeout: 20000 }, async () => {
   const goal = async isStill => {
     const said = {}

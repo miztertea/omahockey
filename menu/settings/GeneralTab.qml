@@ -41,17 +41,18 @@ SettingsPage {
   Section {
     title: root.strings.t("general.refresh")
     Option { page: root; key: "autoRefresh" }
+    // It holds back what's open too, so it's here either way.
+    Slide {
+      page: root; key: "delay"
+      maximum: Settings.MAX_DELAY
+      value: root.config.delay; suggested: root.defaults.delay
+      nameOf: root.time
+      onReleased: delay => root.changed({ delay })
+    }
     Column {
       visible: root.config.autoRefresh
       width: parent.width
       spacing: Style.space(12)
-      Slide {
-        page: root; key: "delay"
-        maximum: Settings.MAX_DELAY
-        value: root.config.delay; suggested: root.defaults.delay
-        nameOf: root.time
-        onReleased: delay => root.changed({ delay })
-      }
       Repeater {
         model: Object.keys(Settings.EVERY)
         delegate: Steps {

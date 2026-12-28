@@ -41,15 +41,19 @@ Item {
   height: Style.space(28)
   activeFocusOnTab: true
   Keys.onPressed: event => {
-    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event)]
+    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event, true)]
     if (!way) return
     event.accepted = true
     released(stepped(way))
   }
 
+  CursorSurface {
+    anchors { fill: parent; leftMargin: -Style.space(6); rightMargin: -Style.space(6) }
+    foreground: Commons.Color.popups.text
+    hasCursor: slide.activeFocus
+  }
   Label {
     text: slide.page.strings.t("option." + slide.key)
-    color: slide.activeFocus ? Commons.Color.accent : Commons.Color.popups.text
     anchors { left: parent.left; verticalCenter: parent.verticalCenter }
   }
   readonly property real middle: slider.x + slider.width / 2

@@ -27,7 +27,7 @@ Item {
   implicitHeight: Style.space(32)
   activeFocusOnTab: true
   Keys.onPressed: event => {
-    const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event)]
+    const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event, true)]
     const next = step && options[index + step]
     if (!next) return
     event.accepted = true

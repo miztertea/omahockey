@@ -29,11 +29,6 @@ Billboard {
     game: matchup.line
     clockSeconds: Game.secondsLeft(matchup.line, matchup.now)
   }
-  Rectangle {
-    anchors.fill: parent
-    visible: matchup.activeFocus
-    color: "transparent"
-    border { width: 2; color: Commons.Color.accent }
-  }
+  FocusRing {}
   ClickArea { onClicked: matchup.picked() }
 }

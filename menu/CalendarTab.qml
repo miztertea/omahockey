@@ -104,9 +104,14 @@ Column {
     if (!days.includes(ms)) page = next
   }
   function goToday() { page = 0; day = today }
+  // The keyboard goes along, if it was on a day.
+  onDayChanged: Qt.callLater(() => {
+    if (sheet.activeFocus) cells.itemAt(days.findIndex(ms => Month.key(ms) === Month.key(day)))?.forceActiveFocus()
+  })
   // Whether it was one of ours.
   function press(event) {
-    const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 }[Util.readingKey(event)]
+    const key = Util.readingKey(event, true)
+    const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 }[key]
     const pages = { [Qt.Key_PageUp]: -1, [Qt.Key_PageDown]: 1 }[event.key]
     if (step) goTo(Month.noon(day, step))
     else if (pages) turn(pages)
@@ -130,6 +135,7 @@ Column {
     title: Format.date(root.month, root.locale, "MMMM yyyy")
     about: {
       const { strings, filter, team, ofMonth } = root
+      if (root.loading && !ofMonth.length) return ""
       if (teams.hovered) return strings.t("calendar.only").arg(Teams.nickname(teams.hovered))
       const games = strings.tn("calendar.games", ofMonth.length).arg(Commons.I18n.formatNumber(ofMonth.length))
       if (team) {
@@ -174,6 +180,10 @@ Column {
     opacity: enabled ? 1 : 0.4
     color: press.containsMouse ? "#FFFFFF" : "#B3000000"
     border { width: 1; color: "#80FFFFFF" }
+    activeFocusOnTab: true
+    Keys.onSpacePressed: clicked()
+    Keys.onReturnPressed: clicked()
+    FocusRing { border.color: "#FFFFFF" }
     Behavior on color { ColorAnimation { duration: Style.duration(120) } }
     Label {
       id: words
@@ -211,7 +221,7 @@ Column {
     width: parent.width
     spacing: Style.space(16)
 
-    Item {
+    FocusScope {
       id: sheet
       readonly property real gap: Style.space(4)
       readonly property real cellW: (width - 6 * gap) / 7
@@ -239,6 +249,7 @@ Column {
         columns: 7
         spacing: sheet.gap
         Repeater {
+          id: cells
           // By number, so that turning a page doesn't start over.
           model: root.days.length
           delegate: Day {

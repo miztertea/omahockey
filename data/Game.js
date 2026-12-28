@@ -186,8 +186,14 @@ function isStale(previous, next) {
 // Whether it counts on by itself between readings. The league says running:
 // false in an intermission, but the break counts.
 function counts(game) { return isLive(game.state) && !!(game.running || game.intermission) }
-// By the game's own clock, which runs at the pace headFor gave it.
-function sinceTaken(game, now) { return counts(game) ? Math.max(0, now - game.taken) / 1000 * (game.pace ?? 1) : 0 }
+// By the game's own clock, which runs at the pace headFor gave it. A copy comes
+// every 20 seconds or so: with none for a minute the clock waits for the next one,
+// as nobody knows what it did. A break goes on.
+function sinceTaken(game, now) {
+  if (!counts(game)) return 0
+  const since = Math.max(0, now - game.taken) / 1000
+  return (game.intermission ? since : Math.min(since, 60)) * (game.pace ?? 1)
+}
 
 // Seconds on a reading's clock by now. One that's behind the league's runs at
 // half again the speed until it has caught up.

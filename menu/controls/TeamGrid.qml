@@ -1,6 +1,7 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
+import qs.Ui
 import "../../data/Teams.js" as Teams
 
 // All 32 teams, by division, to click.
@@ -50,12 +51,14 @@ Column {
         Repeater {
           model: division.teams
           delegate: TeamButton {
+            id: badge
             required property var modelData
             abbrev: modelData.abbrev
             kitFor: grid.page.feed.kit
             on: grid.picked.includes(abbrev)
             width: (division.width - 2 * division.inset - 7 * badges.spacing) / 8; height: Math.round(width * 0.68)
             onClicked: grid.clicked(abbrev)
+            PanelToolTip { visible: badge.hovered; text: Teams.nickname(badge.abbrev) }
           }
         }
       }

@@ -62,7 +62,10 @@ What's new in each version. Until 1.0, anything may still change.
 - A game called off while it was on is told too
 - The shot map stays readable at the largest sizes
 - The menu can be used with only the keyboard: every game, bell and playoff series too. What has
-  the focus shows, and scrolls into view
+  the focus stands out, and scrolls into view. In the calendar it goes along with the arrows
+- With nothing new from the league for a minute, the clock waits instead of running on
+- **Delay** is now **Broadcast Delay**, and stays there with **Background Refresh** off
+- A team's name shows when you point at its logo in the settings
 - With animations off, a goal is up as long as with them, and the score stays gold
 - Letters are dark on the Ducks' orange and the Golden Knights' gold, where white was hard to read
 - Pages say when they're still loading or can't reach the NHL, not that there's nothing

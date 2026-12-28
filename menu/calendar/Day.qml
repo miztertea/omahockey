@@ -53,6 +53,8 @@ Tile {
 
   readonly property color gold: Skins.GOLD
 
+  // One stop for Tab, the arrows do the rest.
+  activeFocusOnTab: on || activeFocus
   clip: true
 
   Item {

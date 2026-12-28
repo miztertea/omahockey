@@ -80,6 +80,7 @@ function trackedGoalie(raw) {
   const zones = Clean.list(raw?.shotLocationSummary, 10)
   return [["savedHigh", "high"], ["savedMid", "mid"], ["savedLong", "long"]].map(([key, code]) => {
     const zone = zones.find(z => z?.locationCode === code)
-    return tracked(key, { value: zone?.savePctg, percentile: zone?.savePctgPercentile })
+    // The league has a goalie without a save there ahead of everybody.
+    return zone?.savePctg ? tracked(key, { value: zone.savePctg, percentile: zone.savePctgPercentile }) : null
   }).filter(Boolean)
 }
