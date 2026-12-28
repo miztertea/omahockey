@@ -153,14 +153,15 @@ BarWidget {
   readonly property real now: ticks.date.getTime()
   SystemClock { id: ticks; enabled: (root.director?.board ?? []).some(game => game.running) }
 
-  // What there is to tell about: a game on the board, if one is on or just over.
+  // What there is to tell about: a game on the board, if one is on, or over for
+  // no longer than the settings say.
   readonly property var playing: (director?.board ?? []).filter(g => Game.isLive(g.state) || g.state === "PRE")
   readonly property var tonight: {
     if (!director || !feed) return null
     const id = director.demoing && director.game ? director.game.id : feed.currentId
-    // Last night's score gives way to a game later today.
     return playing.find(g => g.id === id) ?? playing[0]
-      ?? director.board.find(g => Schedule.isRecent(g, feed.now)) ?? null
+      ?? director.board.find(g => Schedule.isJustOver(g, feed.horns[g.id], feed.config.barFinal, feed.now))
+      ?? null
   }
   // Or else the next one.
   readonly property var next: feed?.nextGames[0] ?? null

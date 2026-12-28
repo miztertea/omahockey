@@ -236,6 +236,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `barNextWhen` | `time` | Between games: the `time`, a `countdown`, or `off` |
 | `barLiveTeams` | `both` | During a game: `both` teams, just the `opponent`, or `off` |
 | `barScore`, `barClock`, `barMore` | `true` | During a game: the score, the clock, and how many others are on |
+| `barFinal` | `30` | Minutes a final score stays before your next game takes its place: `15`, `30`, `60` or `120`, or `0` for none |
 | `hotkeys` | none | Such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `logos` | `today` | Whose logos and colors: `today`, or from the `2000s`, `90s`, `80s` or `70s` |

@@ -56,6 +56,7 @@ Item {
   property var schedule: []
   property var readings: ({})   // by game id, the latest from either live feed
   property var calls: ({})      // by game id, its play-by-play: kept for the next look at it
+  property var horns: ({})      // by game id, when it ended, if we were there for it
   property bool browsing: false // somebody is looking at the whole schedule
   property var others: ({})     // and what that takes: readings of everybody else's games
   property var standings: []    // every team, see Standings.js
@@ -507,6 +508,7 @@ Item {
     now = Date.now()
     calls = heard
     readings = latest
+    if (ends.length) horns = ends.reduce((all, { id }) => Object.assign(all, { [id]: now }), Object.assign({}, horns))
     ends.forEach(game => finished(game))
     updated()
     starts.forEach(game => started(game))

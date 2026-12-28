@@ -82,6 +82,7 @@ SettingsPage {
       visible: !root.vertical && root.live
       page: root; icons: ({ barScore: "\u{F03A0}", barClock: "\u{F0150}", barMore: "\u{F0279}" })
     }
+    Choice { page: root; key: "barFinal"; values: Settings.BAR_FINAL }
   }
 
   Section {

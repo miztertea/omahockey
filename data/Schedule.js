@@ -13,6 +13,7 @@
 const MINUTE = 60000
 const HOUR = 60 * MINUTE
 const MAX_GAMES = 400
+const USUAL_LENGTH = 160 * MINUTE
 
 // ---- Parsing ---------------------------------------------------------------
 
@@ -137,6 +138,13 @@ function startingSoon(games, follow, now, minutes) {
 
 // The latest score is still worth a look, though it's no longer up.
 function isRecent(game, now) { return Game.isFinal(game.state) && now - game.start < 8 * HOUR }
+
+// In the first minutes after it ended. The league doesn't say when that was:
+// horn is when we heard it, and without one it took as long as they usually do.
+function isJustOver(game, horn, minutes, now) {
+  const ended = Math.min(now, horn ?? game.start + USUAL_LENGTH)
+  return Game.isFinal(game.state) && now - ended < minutes * MINUTE
+}
 
 // Your teams' that are over, newest first, and all you followed of the last hours.
 function results(games, follow) {

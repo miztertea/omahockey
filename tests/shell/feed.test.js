@@ -18,7 +18,7 @@ async function watch(base, ms, options) {
     id: feed
     ${feedOptions(base, { beat: 400, settings: { teams: ["CAR", "BOS"] }, ...options })}
     onGoal: (game, sides) => root.say("goal", [game.id, ...sides])
-    onFinished: game => root.say("finished", game.id)
+    onFinished: game => root.say("finished", feed.horns[game.id] ? game.id : "no horn")
     onCurrentIdChanged: root.say("current", currentId)
     onUpdated: {
       const reading = readings["${IDS.car}"]
