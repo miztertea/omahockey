@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "miztertea.omahockey",
   "name": "OmaHockey",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "author": "miztertea",
   "license": "MIT",
   "description": "The NHL on your desktop: a live broadcast-style scorebug, scores, stats, calendar, standings and every playoffs since 1918",

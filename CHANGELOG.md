@@ -2,6 +2,17 @@
 
 What's new in each version. Until 1.0, anything may still change.
 
+## 0.22.0
+
+**New: pick what the scorebug comes up for**
+- Puck drop, a new period, your power plays, goals, their goals, milestones, overtime, wins and
+  losses, each on or off, under **Settings → Scorebug**. For how long, too
+- Keep it up all game or not, apart from that. What you had chosen stays as it was
+
+**Better: the settings line up**
+- Switches for what's on or off, and sliders with notches for times and sizes, all in one column
+- The scorebug's size is one slider
+
 ## 0.21.0
 
 **New: a Radio page in the menu**

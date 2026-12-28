@@ -16,6 +16,12 @@ Item {
   readonly property int index: options.findIndex(option => option.value === value)
   readonly property Item current: index < cells.count ? cells.itemAt(index) : null
   readonly property int inset: Style.space(3)
+  // What each needs when they share the width.
+  readonly property real widest: {
+    let most = 0
+    for (let i = 0; i < cells.count; i++) most = Math.max(most, cells.itemAt(i)?.implicitWidth ?? 0)
+    return most
+  }
 
   implicitWidth: row.width + 2 * inset
   implicitHeight: Style.space(32)
@@ -63,8 +69,8 @@ Item {
         required property int index
         readonly property var option: segments.options[index] ?? { value: "", label: "" }
         readonly property bool on: option.value === segments.value
-        width: segments.stretch ? (segments.width - 2 * segments.inset) / cells.count
-          : label.implicitWidth + Style.space(22)
+        implicitWidth: label.implicitWidth + Style.space(segments.stretch ? 10 : 22)
+        width: segments.stretch ? (segments.width - 2 * segments.inset) / cells.count : implicitWidth
         height: row.height
         Label {
           id: label

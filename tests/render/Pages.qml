@@ -58,7 +58,6 @@ Sheet {
   ScorebugTab {
     width: 520
     strings: sheet.strings; feed: sheet.feed
-    scroller: Flickable {}
   }
   TeamsTab {
     width: 520
@@ -79,7 +78,6 @@ Sheet {
   GeneralTab {
     width: 520
     strings: sheet.strings; feed: sheet.feed
-    scroller: Flickable {}
   }
   BarTab {
     width: 520

@@ -18,16 +18,28 @@ test("anything odd falls back to the default", () => {
   assert.deepEqual(read(odd, "size", "monitor", "notifyGoals", "autoRefresh"), ["medium", "", false, true])
   assert.deepEqual(["faceoff", "nope", "constructor", null].map(style => Settings.read({ style }).style),
     ["faceoff", "barnburner", "barnburner", "barnburner"])
-  const answers = ["show", "finalHold", "fullscreen", "notifySoon",
+  const answers = ["finalHold", "fullscreen", "notifySoon",
     "logos", "cacheLimit", "cacheDays", "barFinal"]
-  const defaults = ["game", 90, "over", 15, "today", 100, 30, 30]
+  const defaults = [90, "over", 15, "today", 100, 30, 30]
   assert.deepEqual(read({}, ...answers), defaults)
   for (const junk of [null, "<b>", 8, {}]) {
     assert.deepEqual(read(Object.fromEntries(answers.map(key => [key, junk])), ...answers), defaults, String(junk))
   }
-  assert.deepEqual(read({ show: "moments", finalHold: "300", fullscreen: "behind", notifySoon: 0,
+  assert.deepEqual(read({ finalHold: "300", fullscreen: "behind", notifySoon: 0,
     logos: "80s", cacheLimit: "25", cacheDays: 0, barFinal: 0 }, ...answers),
-    ["moments", 300, "behind", 0, "80s", 25, 0, 0])
+    [300, "behind", 0, "80s", 25, 0, 0])
+})
+
+test("what the scorebug comes up for, also as it was said before", () => {
+  const { MOMENTS } = Settings
+  const up = raw => { const { wholeGame, moments } = Settings.read(raw); return [wholeGame, [...moments]] }
+  const first = ["upStart", "upGoals", "upMilestone", "upOvertime", "upWin"]
+  assert.deepEqual([{}, { show: "<b>" }, { show: "game", upLoss: "yes" }].map(up), Array(3).fill([true, first]))
+  assert.deepEqual(up({ show: "moments" }), [false, ["upGoals", "upMilestone", "upOvertime", "upWin", "upLoss"]])
+  assert.deepEqual(up({ show: "asked" }), [false, []])
+  assert.deepEqual(up({ show: "asked", wholeGame: true, upLoss: true }), [true, ["upLoss"]], "the new ones go first")
+  assert.deepEqual(MOMENTS.filter(key => Settings.read({ [key]: false })[key]), [])
+  assert.deepEqual([undefined, "30", 7].map(upFor => Settings.read({ upFor }).upFor), [12, 30, 12])
 })
 
 test("every design has its file", () => {

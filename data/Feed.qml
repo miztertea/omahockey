@@ -94,6 +94,8 @@ Item {
   // The puck has dropped, overtime is on, or the horn has gone, as it happened.
   signal started(var game)
   signal overtime(var game)
+  signal period(var game)               // the second or the third
+  signal powerPlay(var game, string side)
   signal finished(var game)
   // sides: "away", "home" or both, if they scored between two readings.
   signal goal(var game, var sides)
@@ -489,7 +491,7 @@ Item {
   function take(list) {
     const latest = Object.assign({}, readings), heard = {}
     schedule.filter(({ id }) => calls[id]).forEach(({ id }) => { heard[id] = calls[id] })
-    const starts = [], overtimes = [], ends = [], goals = [], feats = []
+    const starts = [], periods = [], overtimes = [], powerPlays = [], ends = [], goals = [], feats = []
     list.filter(isWanted).forEach(game => {
       const previous = latest[game.id], { feed } = game
       if (Game.isStale(previous, game)) return
@@ -498,12 +500,15 @@ Item {
       if (!previous) return
       const sides = Game.goalsBetween(previous, game)
       if (sides.length) goals.push({ game, sides })
-      // The scores don't say who.
+      // The scores don't say who, or how many are on the ice.
       if (feed === "game" && previous.feed === feed) {
         Milestones.reached(books.milestones, books.milestonesAt, previous, game)
           .forEach(feat => feats.push({ game, feat }))
+        const side = Game.wentOnPowerPlay(previous, game)
+        if (side) powerPlays.push({ game, side })
       }
       if (Game.isAhead(previous.state) && Game.isLive(game.state)) starts.push(game)
+      if (Game.startedPeriod(previous, game)) periods.push(game)
       if (Game.wentToOvertime(previous, game)) overtimes.push(game)
       if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
     })
@@ -514,7 +519,9 @@ Item {
     ends.forEach(game => finished(game))
     updated()
     starts.forEach(game => started(game))
+    periods.forEach(game => period(game))
     overtimes.forEach(game => overtime(game))
+    powerPlays.forEach(({ game, side }) => powerPlay(game, side))
     goals.forEach(({ game, sides }) => goal(game, sides))
     feats.forEach(({ game, feat }) => milestone(game, feat))
     // The league needs a few minutes to post the result.

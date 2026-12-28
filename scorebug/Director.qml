@@ -141,11 +141,11 @@ Item {
     }
   }
 
-  // A favorite's goal, or overtime. One soon after another starts the time over.
+  // For one of Settings.MOMENTS. One soon after another starts the time over.
   // The end of a game has a longer time of its own.
-  function popUpForMoment(g) {
-    if (config.show === "asked" || Game.isFinal(g.state)) return
-    if (!shown || (poppedUp && passing && held === g.id)) popUp(g.id, 12000)
+  function popUpFor(moment, g) {
+    if (demoing || !config[moment] || !cares(g) || Game.isFinal(g.state)) return
+    if (!shown || (poppedUp && passing && held === g.id)) popUp(g.id, config.upFor * 1000)
   }
 
   function popUp(id, ms) {
@@ -319,7 +319,10 @@ Item {
     function onNowChanged() { root.noticeSoon() }
     function onStarted(game) {
       if (root.notifies("notifyStart") && root.cares(game)) root.notice("start", game, "")
+      root.popUpFor("upStart", game)
     }
+    function onPeriod(game) { root.popUpFor("upPeriod", game) }
+    function onPowerPlay(game, side) { if (root.isForUs(game, side)) root.popUpFor("upPowerPlay", game) }
     function onOvertime(game) { root.wentToOvertime(game) }
     function onGoal(game, sides) { root.scored(game, sides) }
     function onMilestone(game, feat) { root.reached(game, feat) }
@@ -346,7 +349,7 @@ Item {
   function letBe(id) { if (Game.isLive(feed.find(id)?.state)) dropped[id] = true }
 
   function showPuckDrops() {
-    if (demoing || config.show !== "game") return
+    if (demoing || !config.wholeGame) return
     feed.activeGames.filter(cares).forEach(({ id, state }) => {
       if (!Game.isLive(state) || dropped[id] || !feed.readings[id]) return
       dropped[id] = true
@@ -358,8 +361,6 @@ Item {
         if (!shown || passing || mode === "next") show("game")
       } else if (shown) {
         listAlert = true
-      } else {
-        popUp(id, 12000)
       }
     })
   }
@@ -367,7 +368,8 @@ Item {
   function scored(g, sides) {
     if (demoing) return
     noticeGoals(g, sides)
-    if (cares(g) && sides.some(side => isForUs(g, side))) popUpForMoment(g)
+    if (sides.some(side => isForUs(g, side))) popUpFor("upGoals", g)
+    if (sides.some(side => !isForUs(g, side))) popUpFor("upAgainst", g)
     if (shown && mode === "game" && game && game.id === g.id) {
       celebrate(g, sides)
     } else if (Schedule.isFollowed(g, config)) {
@@ -379,7 +381,7 @@ Item {
   function wentToOvertime(g) {
     if (demoing || !cares(g)) return
     if (notifies("notifyOvertime")) notice("overtime", g, "")
-    popUpForMoment(g)
+    popUpFor("upOvertime", g)
   }
 
   function celebrate(g, sides) {
@@ -392,21 +394,20 @@ Item {
   // A round number for one of ours: see Milestones.js.
   function reached(g, feat) {
     if (demoing || !isFollowed(feat.team)) return
-    if (isFavorite(feat.team) && cares(g)) popUpForMoment(g)
+    if (isFavorite(feat.team)) popUpFor("upMilestone", g)
     if (shown && mode === "game" && game?.id === g.id) featSoon.add(sideOf(g, feat.team), feat)
   }
   function sideOf(g, team) { return g.home.abbrev === team ? "home" : "away" }
 
-  // The final horn. The game stays a little longer. A favorite's win comes out
-  // even if the scorebug was put away; a loss only for those who asked for the
-  // big moments.
+  // The final horn. The game stays a little longer, and comes out for it even if
+  // the scorebug was put away.
   function ended(g) {
     if (demoing) return
     const side = g.home.score > g.away.score ? "home" : "away", winner = g[side].abbrev
     if (notifies("notifyFinal") && cares(g)) notice("final", g, side)
 
     const watching = shown && mode === "game" && !!game && game.id === g.id
-    const comesOut = !shown && cares(g) && (config.show === "game" ? isForUs(g, side) : config.show === "moments")
+    const comesOut = !shown && cares(g) && config[isForUs(g, side) ? "upWin" : "upLoss"]
     if (watching) {
       held = g.id
       sync()

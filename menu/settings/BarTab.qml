@@ -49,7 +49,10 @@ SettingsPage {
     Preview { visible: !root.vertical; width: parent.width }
     About { visible: root.vertical; text: root.strings.t("bar.vertical") }
     BrickBox { page: root; which: root.which; game: root.game; about: root.about }
-    Choice { page: root; key: "barFinal"; values: Settings.BAR_FINAL }
+    Steps {
+      page: root; key: "barFinal"; values: Settings.BAR_FINAL
+      labelOf: minutes => root.timeOrOff(minutes * 60)
+    }
   }
 
   Section {

@@ -117,6 +117,26 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(said, [["home", "Hall"], ["home", "Aho"]])
   })
 
+  test("only for what's picked, and only for us", async () => {
+    const league = await openLeague(), said = []
+    const settings = { teams: ["CAR"], show: "asked", upPowerPlay: true, upPeriod: true, upAgainst: true }
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { beat: 60000, settings, cache: "picked" })} }
+    Director { id: director; feed: league }
+    property var steps: [
+      () => league.goal(director.game, ["home"]), () => league.overtime(director.game),
+      () => league.powerPlay(director.game, "away"), () => league.powerPlay(director.game, "home"),
+      () => league.period(director.game), () => league.goal(director.game, ["away"])
+    ]
+    Timer { interval: 1500; running: true; onTriggered: {
+      root.steps.forEach(step => { step(); root.say("up", director.shown); director.hide() })
+      Qt.quit()
+    } }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said, [false, false, false, true, true, true])
+  })
+
   test("never by itself", async () => {
     const { shown, end } = await evening("asked", { settings: { show: "asked" } })
     assert.deepEqual([shown, end.shown], [undefined, false])

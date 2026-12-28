@@ -10,8 +10,6 @@ SettingsPage {
   id: root
   name: "general"
 
-  required property Flickable scroller      // what it scrolls in
-
   readonly property var storage: feed.storage
   readonly property var used: storage.used ?? { pictures: 0, logos: 0, league: 0, free: 0 }
   readonly property real total: used.pictures + used.logos + used.league
@@ -46,14 +44,13 @@ SettingsPage {
     Column {
       width: parent.width
       spacing: Style.space(4)
-      Label { text: root.strings.t("option.delay") }
       Slide {
         id: delay
         readonly property int seconds: Math.round(liveValue)
-        scroller: root.scroller
+        page: root; key: "delay"
         maximum: Settings.MAX_DELAY; step: 1
         value: root.config.delay
-        nameOf: value => root.strings.t("unit.seconds").arg(Commons.I18n.formatNumber(Math.round(value)))
+        nameOf: value => root.time(Math.round(value))
         onReleased: value => root.changed({ delay: Math.round(value) })
       }
       About {
@@ -68,11 +65,10 @@ SettingsPage {
     about: root.strings.t("general.everyAbout")
     Repeater {
       model: Object.keys(Settings.EVERY)
-      delegate: Choice {
+      delegate: Steps {
         required property string modelData
         page: root; key: modelData; values: Settings.EVERY[modelData]
-        nameOf: minutes => root.strings.t(minutes < 60 ? "unit.minutes" : "unit.hours")
-          .arg(Commons.I18n.formatNumber(minutes < 60 ? minutes : minutes / 60))
+        labelOf: minutes => root.time(minutes * 60)
       }
     }
     About {
@@ -123,8 +119,8 @@ SettingsPage {
       }
     }
 
-    Choice { page: root; key: "cacheLimit"; values: Settings.CACHE_LIMITS }
-    Choice { page: root; key: "cacheDays"; values: Settings.CACHE_DAYS }
+    Steps { page: root; key: "cacheLimit"; values: Settings.CACHE_LIMITS }
+    Steps { page: root; key: "cacheDays"; values: Settings.CACHE_DAYS }
     About { text: root.strings.t("general.cacheRules") }
 
     Row {

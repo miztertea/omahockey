@@ -14,7 +14,6 @@ SettingsPage {
   id: root
   name: "scorebug"
 
-  required property Flickable scroller      // what it scrolls in
   property real maxScale: 3
   property bool demoing: false
   signal demo(string name)
@@ -61,23 +60,17 @@ SettingsPage {
 
   Section {
     title: root.strings.t("scorebug.place")
-    Choice {
-      page: root; key: "size"; values: Object.keys(Settings.SIZES).concat("custom")
-      // Custom starts out at the size it has now.
-      changeFor: size => size === "custom" ? { size, scale: Settings.sizeFactor(root.config) } : { size }
-    }
     Slide {
       function snapped(scale) { return Math.round(scale * 20) / 20 }
-      visible: root.config.size === "custom"
-      scroller: root.scroller
-      minimum: 0.5; maximum: Math.max(root.maxScale, root.config.scale); step: 0.05
-      value: root.config.scale
+      page: root; key: "size"
+      minimum: 0.5; maximum: Math.max(root.maxScale, value); step: 0.05
+      value: Settings.sizeFactor(root.config)
       nameOf: scale => root.strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(snapped(scale) * 100)))
       onMoved: scale => { root.trying = snapped(scale); root.sizing(root.trying) }
       // Saved first, so it doesn't jump back in between.
       onReleased: scale => { root.changed({ size: "custom", scale: snapped(scale) }); root.trying = 0; root.sized() }
     }
-    Choice { page: root; key: "edge"; values: Settings.EDGES }
+    Option { page: root; key: "edge"; values: Settings.EDGES }
     Choice {
       visible: Quickshell.screens.length > 1
       page: root; key: "monitor"; values: [""].concat(Array.from(Quickshell.screens).map(({ name }) => name))
@@ -88,14 +81,25 @@ SettingsPage {
 
   Section {
     title: root.strings.t("scorebug.when")
-    Column {
-      width: parent.width
-      spacing: Style.space(4)
-      Choice { page: root; key: "show"; values: Settings.SHOW }
-      About { text: root.strings.t(root.config.favorites.length ? "showAbout." + root.config.show : "teams.noBell") }
+    about: root.strings.t(root.config.favorites.length ? "scorebug.whenAbout" : "teams.noBell")
+    Option { page: root; key: "wholeGame" }
+    Option { page: root; key: "fullscreen"; values: Settings.FULLSCREEN }
+  }
+
+  Section {
+    title: root.strings.t("scorebug.moments")
+    about: root.strings.t("momentsAbout."
+      + (root.config.wholeGame ? "whole" : root.config.moments.length ? "some" : "none"))
+    Chips {
+      page: root
+      icons: ({
+        upStart: "\u{F0879}", upPeriod: "\u{F051F}", upPowerPlay: "\u{F140B}",
+        upGoals: "\u{F078F}", upAgainst: "\u{F0ECD}", upMilestone: "\u{F04CE}",
+        upOvertime: "\u{F051B}", upWin: "\u{F0538}", upLoss: "\u{F0DA4}"
+      })
     }
-    Choice { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS }
-    Choice { page: root; key: "fullscreen"; values: Settings.FULLSCREEN }
+    Steps { page: root; key: "upFor"; values: Settings.UP_FOR; labelOf: root.time }
+    Steps { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS; labelOf: root.time }
   }
 
   // Where it goes on the screen, larger than life next to it.

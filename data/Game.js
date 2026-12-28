@@ -241,6 +241,18 @@ function wentToOvertime(previous, next) {
   return isLive(next.state) && previous.periodType === "REG" && next.periodType === "OT"
 }
 
+// Any but the first, which is the puck drop, and overtime.
+function startedPeriod(previous, next) {
+  return isLive(previous.state) && isLive(next.state) && next.periodType === "REG" && next.period > 1
+    && !next.intermission && (previous.intermission || previous.period < next.period)
+}
+
+// The side that just went on one, or "".
+function wentOnPowerPlay(previous, next) {
+  const { kind, side } = next.situation ?? {}, before = previous.situation
+  return kind === "PP" && !(before?.kind === kind && before.side === side) ? side : ""
+}
+
 // Who scored a side's latest goal, or "" while the list of goals hasn't caught
 // up with the score.
 function lastScorer(game, side) {

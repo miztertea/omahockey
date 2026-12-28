@@ -36,9 +36,10 @@ SettingsPage {
   Section {
     visible: root.config.notifications
     title: root.strings.t("notifications.kinds")
-    Choice {
+    Steps {
       page: root; key: "notifySoon"; values: Settings.MINUTES_BEFORE
-      changeFor: minutes => { root.shown = "soon"; return { notifySoon: minutes } }
+      labelOf: minutes => root.timeOrOff(minutes * 60)
+      onPicked: root.shown = "soon"
     }
     Chips {
       page: root

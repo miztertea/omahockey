@@ -8,15 +8,14 @@ Item {
   required property SettingsPage page
   required property string key
   required property var values
-  // What an answer is called, and what to save for it.
+  // What an answer is called.
   property var nameOf: value => page.strings.t(key + "." + value)
-  property var changeFor: value => ({ [key]: value })
 
-  // Side by side, or one above the other if that's too much for the page.
-  readonly property bool tall: question.implicitWidth + answers.width + Style.space(12) > width
+  // Under the question, if they're too much for beside it.
+  readonly property bool tall: answers.widest * values.length > width - page.answersAt
 
   width: parent.width
-  height: tall ? answers.y + answers.height : answers.height
+  height: answers.y + answers.height
 
   Label {
     id: question
@@ -25,14 +24,12 @@ Item {
   }
   Segments {
     id: answers
-    anchors.right: parent.right
+    x: choice.tall ? 0 : choice.page.answersAt
     y: choice.tall ? question.height + Style.space(6) : 0
-    // They come back as text.
-    options: choice.values.map(value => ({ value: String(value), label: choice.nameOf(value) }))
-    value: String(choice.page.config[choice.key])
-    onPicked: picked => {
-      const value = choice.values.find(v => String(v) === picked)
-      choice.page.changed(choice.changeFor(value))
-    }
+    width: parent.width - x
+    stretch: true
+    options: choice.values.map(value => ({ value, label: choice.nameOf(value) }))
+    value: choice.page.config[choice.key]
+    onPicked: value => choice.page.changed({ [choice.key]: value })
   }
 }

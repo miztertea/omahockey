@@ -146,6 +146,27 @@ test("goals between two readings", () => {
   assert.deepEqual(Game.goalsBetween(tied, reading(2, 1, shootout)), [], "a shootout's winner isn't a goal")
 })
 
+test("a new period, once", () => {
+  const at = (number, inIntermission = false, periodType = "REG", gameState = "LIVE") =>
+    reading(1, 1, { gameState, clock: { inIntermission }, periodDescriptor: { number, periodType } })
+  const { startedPeriod } = Game
+  assert.ok(startedPeriod(at(1, true), at(2)))
+  assert.ok(startedPeriod(at(1, true), at(1, false)) === false, "back in the first")
+  assert.ok(startedPeriod(at(2, true), at(2)), "the league can be ahead of itself")
+  assert.ok(!startedPeriod(at(1), at(2, true)) && !startedPeriod(at(2), at(2)))
+  assert.ok(!startedPeriod(at(0, false, "REG", "PRE"), at(1)), "that's the puck drop")
+  assert.ok(!startedPeriod(at(3, true), at(4, false, "OT")), "that's overtime")
+})
+
+test("on a power play, once", () => {
+  const on = (kind, side) => ({ situation: kind && { kind, side } }), { wentOnPowerPlay } = Game
+  assert.equal(wentOnPowerPlay(on(null), on("PP", "home")), "home")
+  assert.equal(wentOnPowerPlay(on("DP", "home"), on("PP", "home")), "home")
+  assert.equal(wentOnPowerPlay(on("PP", "home"), on("PP", "away")), "away")
+  assert.equal(wentOnPowerPlay(on("PP", "home"), on("PP", "home")), "", "a second one")
+  assert.equal(wentOnPowerPlay(on("PP", "home"), on(null)), "")
+})
+
 test("into overtime, once", () => {
   const at = (number, periodType, gameState = "LIVE") =>
     reading(1, 1, { gameState, periodDescriptor: { number, periodType } })
