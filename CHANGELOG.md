@@ -55,6 +55,10 @@ What's new in each version. Until 1.0, anything may still change.
 - Shift with an arrow moves a piece of the bar's line, or of a notification
 - J and K work like H and L, also in the calendar and the playoffs
 
+**Better: the clock**
+- It counts one second at a time, as the arena's does, where it used to speed up, slow down and
+  skip. If it has to wait for the league, then nearly always at a whistle
+
 **Fixed**
 - The report for a bug leaves out the addresses and tokens of your webhooks
 - The panel stays on the game you opened it for: another team's goal, or its own puck drop,

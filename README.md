@@ -242,7 +242,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `noteIcon` | `logo` | The picture on a notification: the `logo` of the team it's about, always `mine`, `none`, or an icon such as `puck`, the same as in the bar |
 | `noteTop`, `noteBottom` | `["matchup", "clock"]`, `["player", "message"]` | Its two lines, from `message`, `player`, `score`, `clock` and `matchup` |
 | `autoRefresh` | `true` | Background refresh. Off, only what you have open is kept up to date |
-| `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
+| `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock has to guess, and can go back |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100`, `250` or `500` |
 | `everyStats` | `1` | Minutes between looks at a live game you have open: `0.5`, `1` or `5` |
 | `everyVideos` | `5` | The same for its videos: `2`, `3`, `5`, `10` or `30` |

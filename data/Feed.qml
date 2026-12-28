@@ -457,19 +457,21 @@ Item {
     waiting = waiting.concat(rest)
     if (first.length) put(first)
     if (delay && rest.length) {
-      readings = aimed(readings)
-      others = aimed(others)
+      readings = timed(readings)
+      others = timed(others)
       updated()
     }
     release.set()
   }
 
-  // Readings by id, with their clocks headed for the next ones.
-  function aimed(shown) {
+  // The copies of a game that are in, but not due yet.
+  function ahead({ id, feed }) { return waiting.filter(game => game.id === id && game.feed === feed) }
+  // Readings by id, with their clocks going by what has come in.
+  function timed(shown) {
     const at = tick(), result = {}
     Object.keys(shown).forEach(id => {
-      const next = waiting.find(game => game.id === id && game.feed === shown[id].feed)
-      result[id] = next ? Game.headFor(shown[id], next, at) : shown[id]
+      const game = shown[id], next = ahead(game)
+      result[id] = next.length ? Object.assign({}, game, { clock: Game.clockFor(game, game, next, at) }) : game
     })
     return result
   }
@@ -480,12 +482,13 @@ Item {
     // Those with a play-by-play have the better feed. Both are due at once, so
     // the scores are left out first, or they'd take its place.
     list.filter(game => game.feed === "game" || !isRead(game)).forEach(game => {
-      Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
+      const previous = readings[game.id] ?? others[game.id]
+      game.clock = Game.clockFor(previous, game, ahead(game), at)
+      Game.smoothPenalty(previous, game, at)
       fresh[game.id] = game
     })
-    const latest = aimed(fresh)
-    take(Object.values(latest))
-    if (browsing) others = Object.assign({}, others, latest)
+    take(Object.values(fresh))
+    if (browsing) others = Object.assign({}, others, fresh)
   }
 
   Timer {

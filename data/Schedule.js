@@ -204,6 +204,6 @@ function line(game, reading) {
     period: r.period, periodType: r.periodType, maxRegulation: r.maxRegulation, seconds: r.seconds,
     // The break counts down too.
     running: !!r.running || !!r.intermission, intermission: !!r.intermission, taken: r.taken || 0,
-    behind: r.behind || 0, pace: r.pace ?? 1
+    clock: r.clock ?? null
   }
 }
