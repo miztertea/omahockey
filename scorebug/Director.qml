@@ -3,6 +3,7 @@ import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
 import "../lib/Demo.js" as Demo
+import "../lib/Settings.js" as Settings
 
 // Decides what the scorebug shows and when: which game, popping up for
 // favorites, and celebrations. It has no window of its own, so the tests can
@@ -60,7 +61,7 @@ Item {
   signal celebrateWin(string side, string abbrev)
   signal celebrateMilestone(string side, var feat)
   // Something to send a notification about. side: who scored or won.
-  signal notice(string kind, var game, string side)
+  signal notice(string kind, var game, string side, var about)
 
   GameClock { id: gameClock; shown: root.shown || root.panelShown; listShown: root.shown && root.listOpen }
 
@@ -318,11 +319,20 @@ Item {
     function onCurrentIdChanged() { Qt.callLater(root.sync) }
     function onNowChanged() { root.noticeSoon() }
     function onStarted(game) {
-      if (root.notifies("notifyStart") && root.cares(game)) root.notice("start", game, "")
+      root.tell("start", game)
       root.popUpFor("upStart", game)
     }
-    function onPeriod(game) { root.popUpFor("upPeriod", game) }
-    function onPowerPlay(game, side) { if (root.isForUs(game, side)) root.popUpFor("upPowerPlay", game) }
+    function onPeriod(game) { root.tell("period", game); root.popUpFor("upPeriod", game) }
+    function onPowerPlay(game, side) {
+      const ours = root.isForUs(game, side)
+      if (ours) root.tell("powerPlay", game, side)
+      else root.tell("kill", game, side === "home" ? "away" : "home")
+      if (ours) root.popUpFor("upPowerPlay", game)
+    }
+    function onMoment(game, kind, side, about) {
+      // In and out again with every whistle: once will do.
+      if (kind !== "pulled" || root.isFirst(kind + side, game)) root.tell(kind, game, side, about)
+    }
     function onOvertime(game) { root.wentToOvertime(game) }
     function onGoal(game, sides) { root.scored(game, sides) }
     function onMilestone(game, feat) { root.reached(game, feat) }
@@ -380,7 +390,7 @@ Item {
 
   function wentToOvertime(g) {
     if (demoing || !cares(g)) return
-    if (notifies("notifyOvertime")) notice("overtime", g, "")
+    tell("overtime", g)
     popUpFor("upOvertime", g)
   }
 
@@ -394,6 +404,7 @@ Item {
   // A round number for one of ours: see Milestones.js.
   function reached(g, feat) {
     if (demoing || !isFollowed(feat.team)) return
+    tell("milestone", g, sideOf(g, feat.team), feat)
     if (isFavorite(feat.team)) popUpFor("upMilestone", g)
     if (shown && mode === "game" && game?.id === g.id) featSoon.add(sideOf(g, feat.team), feat)
   }
@@ -404,7 +415,7 @@ Item {
   function ended(g) {
     if (demoing) return
     const side = g.home.score > g.away.score ? "home" : "away", winner = g[side].abbrev
-    if (notifies("notifyFinal") && cares(g)) notice("final", g, side)
+    tell("final", g, side)
 
     const watching = shown && mode === "game" && !!game && game.id === g.id
     const comesOut = !shown && cares(g) && config.moments.includes(isForUs(g, side) ? "upWin" : "upLoss")
@@ -447,26 +458,26 @@ Item {
 
   // ---- Notifications -------------------------------------------------------
 
-  property var noticedSoon: ({})      // by game id
+  property var told: ({})             // what's only said once a game
 
-  function notifies(kind) { return !demoing && config.notifications && config[kind] }
+  function isFirst(what, { id }) {
+    const key = id + what, first = !told[key]
+    told[key] = true
+    return first
+  }
+  function notifies(kind) { return !demoing && config.notifications && config[Settings.NOTIFY[kind]] }
+  function tell(kind, g, side = "", about = "") { if (notifies(kind) && cares(g)) notice(kind, g, side, about) }
 
   function noticeSoon() {
-    if (!notifies("notifySoon")) return
+    if (!notifies("soon")) return
     const soon = Schedule.startingSoon(feed.games, config, feed.now, config.notifySoon)
-    soon.filter(g => !noticedSoon[g.id]).forEach(g => {
-      noticedSoon[g.id] = true
-      notice("soon", g, "")
-    })
+    soon.filter(g => isFirst("soon", g)).forEach(g => tell("soon", g))
   }
 
   function noticeGoals(g, sides) {
     // For a game over with the goal, the final says it all.
-    if (!cares(g) || (Game.isFinal(g.state) && notifies("notifyFinal"))) return
-    sides.forEach(side => {
-      const ours = isForUs(g, side)
-      if (notifies(ours ? "notifyGoals" : "notifyAgainst")) notice(ours ? "goal" : "against", g, side)
-    })
+    if (Game.isFinal(g.state) && notifies("final")) return
+    sides.forEach(side => tell(isForUs(g, side) ? "goal" : "against", g, side))
   }
 
   // ---- Demo ----------------------------------------------------------------

@@ -101,6 +101,8 @@ Item {
   signal goal(var game, var sides)
   // A player has reached a round number, see Milestones.js.
   signal milestone(var game, var feat)
+  // Anything else that happened, see moments in Game.js, or a game that's off.
+  signal moment(var game, string kind, string side, var about)
   // After every round of readings: after finished and before goal, so the
   // scorebug can hold on to a game that just ended, and has the new score up
   // by the time the goal is celebrated.
@@ -266,9 +268,11 @@ Item {
   // For the lists: what's near, and the games followed for themselves.
   function settle() {
     const [from, until] = Season.near(book.known, book.today)
+    const before = schedule
     const beyond = schedule.filter(({ id, day }) => config.games[id] && !book.knows(day))
     schedule = Schedule.join([beyond, book.games.filter(({ id, day }) =>
       config.games[id] || day >= from && day < until)])
+    Schedule.newlyOff(before, schedule).forEach(game => moment(game, "off", "", ""))
   }
   // One that isn't on its day any more has moved: the league knows where to.
   function findLost() {
@@ -492,6 +496,7 @@ Item {
     const latest = Object.assign({}, readings), heard = {}
     schedule.filter(({ id }) => calls[id]).forEach(({ id }) => { heard[id] = calls[id] })
     const starts = [], periods = [], overtimes = [], powerPlays = [], ends = [], goals = [], feats = []
+    const rest = []
     list.filter(isWanted).forEach(game => {
       const previous = latest[game.id], { feed } = game
       if (Game.isStale(previous, game)) return
@@ -508,6 +513,7 @@ Item {
         if (side) powerPlays.push({ game, side })
       }
       if (Game.isAhead(previous.state) && Game.isLive(game.state)) starts.push(game)
+      Game.moments(previous, game).forEach(what => rest.push({ game, what }))
       if (Game.startedPeriod(previous, game)) periods.push(game)
       if (Game.wentToOvertime(previous, game)) overtimes.push(game)
       if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
@@ -524,6 +530,7 @@ Item {
     powerPlays.forEach(({ game, side }) => powerPlay(game, side))
     goals.forEach(({ game, sides }) => goal(game, sides))
     feats.forEach(({ game, feat }) => milestone(game, feat))
+    rest.forEach(({ game, what }) => moment(game, what.kind, what.side, what.about))
     // The league needs a few minutes to post the result.
     if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)
   }

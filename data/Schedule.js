@@ -15,6 +15,12 @@ const HOUR = 60 * MINUTE
 const MAX_GAMES = 400
 const USUAL_LENGTH = 160 * MINUTE
 
+// Those that were still to be played, and now aren't.
+function newlyOff(before, after) {
+  const were = before.filter(({ state }) => Game.isAhead(state)).map(({ id }) => id)
+  return after.filter(({ id, state }) => Game.isCalledOff(state) && were.includes(id))
+}
+
 // ---- Parsing ---------------------------------------------------------------
 
 // schedule/<day>: a week of the whole league, and the day the next page starts.

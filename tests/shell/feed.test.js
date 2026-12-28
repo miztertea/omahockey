@@ -343,6 +343,25 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(requests <= (copies.length + 1) * 2 + 1, `${requests} requests for ${copies.length} copies`)
   })
 
+  test("says so once when a game is called off", async () => {
+    let looks = 0
+    const said = [], league = await listen(({ url }, response) => {
+      if (url !== "/v1/schedule/now") return response.writeHead(404).end()
+      const next = game(IDS.next, "CAR", "BOS", 5, "FUT")
+      if (looks++) next.gameScheduleState = "PPD"
+      response.end(JSON.stringify({ gameWeek: [{ date: day, games: [next] }] }))
+    })
+    const shell = run(`
+    Feed { id: feed; ${feedOptions(league.base, { cache: "off", settings: { teams: ["CAR"] } })}
+      onMoment: (game, kind) => root.say("moment", [kind, game.id, game.state]) }
+    Timer { interval: 1200; repeat: true; running: true; onTriggered: feed.refresh() }
+    Timer { interval: 4500; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.ok(looks >= 3, `${looks} looks`)
+    assert.deepEqual(said, [["off", IDS.next, "PPD"]])
+  })
+
   test("doesn't hurry, even if everything is out of date", async () => {
     let requests = 0
     const league = await listen(({ url }, response) => {

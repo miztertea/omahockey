@@ -253,6 +253,30 @@ function wentOnPowerPlay(previous, next) {
   return kind === "PP" && !(before?.kind === kind && before.side === side) ? side : ""
 }
 
+// The rest of what happened in between: { kind, side, about }, with the side it's
+// about, or "", and who, or for a break the reading with the period that ended.
+function moments(previous, next) {
+  if (!isLive(previous.state) || !isLive(next.state)) return []
+  const found = [], add = (kind, side = "", about = "") => found.push({ kind, side, about })
+  if (next.intermission && !previous.intermission) add("break", "", previous)
+  if (next.periodType === "SO" && previous.periodType !== "SO") add("shootout")
+  // The scores don't say who, or how many are on the ice.
+  if (previous.feed !== "game" || next.feed !== "game") return found
+
+  const { kind, side } = next.situation ?? {}
+  if (kind === "EN" && !(previous.situation?.kind === kind && previous.situation.side === side)) add("pulled", side)
+  const goals = ({ events }, player) => events.filter(e => e.kind === "goal" && e.player === player).length
+  const scorers = next.events.filter(e => e.kind === "goal" && e.player)
+  scorers.filter(({ player }, i) => scorers.findIndex(e => e.player === player) === i)
+    .filter(({ player }) => goals(next, player) >= 3 && goals(previous, player) < 3)
+    .forEach(({ team, who }) => add("hatTrick", team === next.home.abbrev ? "home" : "away", who))
+  // It takes two: the other's penalty can come in later.
+  const fighters = ({ events }) => events.filter(e => e.what === "Fighting").map(({ who }) => who)
+  const all = fighters(next), pairs = list => Math.floor(list.length / 2)
+  for (let i = pairs(fighters(previous)); i < pairs(all); i++) add("fight", "", all.slice(2 * i, 2 * i + 2).join(" – "))
+  return found
+}
+
 // Who scored a side's latest goal, or "" while the list of goals hasn't caught
 // up with the score.
 function lastScorer(game, side) {

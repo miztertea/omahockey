@@ -162,6 +162,30 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(notice.filter(what => what.startsWith("soon")), [])
   })
 
+  test("and for anything else that's picked", async () => {
+    const league = await openLeague(), said = []
+    const picked = ["PowerPlay", "Kill", "Pulled", "Milestone", "Off"].map(kind => ["notify" + kind, true])
+    const settings = { teams: ["CAR"], notifications: true, ...Object.fromEntries(picked) }
+    const shell = run(`
+    Feed { id: league; ${feedOptions(league.base, { beat: 60000, settings, cache: "told" })} }
+    Director { id: director; feed: league
+      onNotice: (kind, game, side, about) => root.say("notice", [kind, side, about.who ?? about].join(" ").trim()) }
+    Timer { interval: 1500; running: true; onTriggered: {
+      const { game } = director
+      league.powerPlay(game, "home")
+      league.powerPlay(game, "away")
+      league.moment(game, "pulled", "away", "")
+      league.moment(game, "pulled", "away", "")
+      league.moment(game, "fight", "", "Reaves – Carrier")
+      league.milestone(game, { team: "CAR", who: "Hall" })
+      league.moment(league.nextGames[0], "off", "", "")
+      Qt.quit()
+    } }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said, ["powerPlay home", "kill home", "pulled away", "milestone home Hall", "off"])
+  })
+
   test("none unless they're on", async () => {
     const { notice } = await evening("quiet", { settings: { ...settings, notifications: false } })
     assert.deepEqual(notice, [])

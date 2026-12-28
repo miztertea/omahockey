@@ -31,7 +31,7 @@ Item {
   Director {
     id: conductor
     feed: league
-    onNotice: (kind, game, side) => notifier.send(kind, game, side)
+    onNotice: (kind, game, side, about) => notifier.send(kind, game, side, about)
   }
 
   readonly property alias words: notifier

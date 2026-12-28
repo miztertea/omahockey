@@ -45,7 +45,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 | **Calendar** | The whole season, for your teams, a division or any one team |
 | **Standings** | All four divisions on one page |
 | **Playoffs** | This season's bracket, and every one since 1918, game by game |
-| **Notifications** | Puck drop, goals, overtime and the final score, each on its own switch |
+| **Notifications** | Goals, fights, power plays, hat tricks, the final score and more, each on its own switch |
 | **Bar** | The score or your next game, on any side of the screen, in a line you build yourself |
 | **Hotkeys** | For the scorebug, the panel, the radio and more, set in the menu |
 | **Throwbacks** | Logos and colors of the '70s, '80s, '90s and 2000s |
@@ -225,6 +225,10 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `notifyAgainst` | `false` | The other team scores |
 | `notifyOvertime` | `true` | Overtime |
 | `notifyFinal` | `true` | Final score |
+| `notifyPeriod`, `notifyBreak`, `notifyShootout` | `false` | The second or third period starts, a period ends, a shootout |
+| `notifyPowerPlay`, `notifyKill` | `false` | A favorite's power play, or the other team's |
+| `notifyHatTrick`, `notifyMilestone`, `notifyFight`, `notifyPulled` | `false` | A hat trick, a round number for one of your players, a fight, a pulled goalie |
+| `notifyOff` | `false` | A game is postponed or canceled |
 | `autoRefresh` | `true` | Update in the background. Off, only what you have open is kept up to date |
 | `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
@@ -282,7 +286,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `resize` | Arrange it, as a right click does |
 | `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`, `panel`... An unknown name lists them all, and `off` stops |
-| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
+| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime`, `final`... An unknown name lists them all |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
 
 </details>

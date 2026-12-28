@@ -167,6 +167,29 @@ test("on a power play, once", () => {
   assert.equal(wentOnPowerPlay(on("PP", "home"), on(null)), "")
 })
 
+test("the rest of what happens in between", () => {
+  const goal = (who, team = "CAR") => ({ kind: "goal", player: who, who, team })
+  const fight = who => ({ kind: "penalty", what: "Fighting", who })
+  const at = more => ({ ...reading(1, 1), ...more })
+  const between = (before, after) => Game.moments(at(before), at(after)).map(({ kind, side, about }) =>
+    [kind, side, about.period ?? about])
+  const two = [goal("Aho"), goal("Aho"), goal("Fox", "NYR")], en = { situation: { kind: "EN", side: "home" } }
+
+  assert.deepEqual(between({}, {}), [])
+  assert.deepEqual(between({ period: 1 }, { period: 2, intermission: true }), [["break", "", 1]],
+    "the league can be ahead of itself")
+  assert.deepEqual(between({ intermission: true }, { intermission: true }), [])
+  assert.deepEqual(between({ periodType: "OT" }, { periodType: "SO" }), [["shootout", "", ""]])
+  assert.deepEqual([between({}, en), between(en, en)], [[["pulled", "home", ""]], []])
+  assert.deepEqual(between({ events: two }, { events: two.concat(goal("Aho")) }), [["hatTrick", "away", "Aho"]])
+  assert.deepEqual(between({ events: two.concat(goal("Aho")) }, { events: two.concat(goal("Aho"), goal("Aho")) }), [])
+  const [one, both] = [[fight("Reaves")], [fight("Reaves"), fight("Carrier")]]
+  assert.deepEqual([between({}, { events: one }), between({ events: one }, { events: both })],
+    [[], [["fight", "", "Reaves – Carrier"]]])
+  assert.deepEqual(between({ feed: "scores" }, { ...en, events: both }), [], "the scores didn't say")
+  assert.deepEqual(between({}, { ...en, state: "FINAL" }), [])
+})
+
 test("into overtime, once", () => {
   const at = (number, periodType, gameState = "LIVE") =>
     reading(1, 1, { gameState, periodDescriptor: { number, periodType } })

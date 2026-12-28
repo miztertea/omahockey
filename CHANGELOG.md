@@ -10,6 +10,11 @@ What's new in each version. Until 1.0, anything may still change.
   overtime, wins and losses. And for how long
 - What you had chosen stays as it was
 
+**New: ten more things to be notified of**
+- Periods starting and ending, shootouts, hat tricks, milestones, power plays, penalty kills,
+  a pulled goalie, fights, and a game that's postponed
+- All off until you pick them, and none of them asks the league for anything more
+
 **Better: the settings line up**
 - Switches for what's on or off, and sliders with notches for times and sizes, all in one column
 - The settings are as wide as the rest of the menu, with everything in them larger
