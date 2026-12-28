@@ -456,10 +456,13 @@ Item {
 
   Timer {
     id: release
+    property real at: 0
     function set() {
       if (!root.waiting.length) return
-      const due = Math.min(...root.waiting.map(game => game.taken))
-      interval = Math.max(1, Math.max(due, root.tick() + 1000) - Date.now())
+      const due = Math.max(Math.min(...root.waiting.map(game => game.taken)), root.tick() + 1000)
+      // One that came in just as it was time doesn't put it off.
+      at = running ? Math.min(at, due) : due
+      interval = Math.max(1, at - Date.now())
       restart()
     }
     onTriggered: {
