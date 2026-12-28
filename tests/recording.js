@@ -51,6 +51,8 @@ async function serve(recording, { from, speed }) {
     const looks = recording.feeds[request.url.replace("/v1/", "")] || [], t = now()
     // Something asked for before it was first saved gets that first copy.
     const look = looks.findLast(earlier => earlier.at <= t) || looks[0]
+    // The other weeks weren't saved, and the schedule waits for them.
+    if (!look && request.url.startsWith("/v1/schedule/")) return response.end('{"gameWeek":[]}')
     if (!look) return response.writeHead(404).end()
     if (look.error) return request.socket.destroy()
 

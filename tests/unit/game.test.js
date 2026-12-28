@@ -178,6 +178,28 @@ test("a clock goes on smoothly from the last reading", () => {
   assert.equal(Game.penaltyLeft(at(600, 0), 0), -1)
 })
 
+test("a clock heads for the next reading, and is there as that's due", () => {
+  const at = (seconds, more) =>
+    ({ state: "LIVE", period: 1, running: true, intermission: false, seconds, taken: 0, ...more })
+  // What it says now, 10 seconds on, and 20, when the next one is due.
+  const shows = (game, next) => {
+    const headed = Game.headFor(game, { ...next, taken: 20000 }, 0)
+    return [0, 10, 20].map(later => Game.secondsLeft(headed, later * 1000))
+  }
+  assert.deepEqual(shows(at(600), at(580)), [600, 590, 580])
+  assert.deepEqual(shows(at(600), at(590, { running: false })), [600, 595, 590], "a whistle on the way")
+  assert.deepEqual(shows(at(600, { running: false }), at(570)), [600, 585, 570], "a faceoff")
+  assert.deepEqual(shows(at(600), at(610)), [600, 600, 600], "it doesn't go up before its time")
+  const rest = { running: false, intermission: true }
+  assert.deepEqual(shows(at(8), at(1070, rest)), [8, 0, 0], "the period runs out")
+  assert.deepEqual(shows(at(30, rest), at(1200, { period: 2 })), [30, 20, 10], "the break just goes on")
+  assert.deepEqual(shows(at(400), at(10)), [400, 370, 340], "it can hurry, but not race")
+  const over = at(0, { state: "FINAL" })
+  assert.equal(Game.headFor(over, at(0), 0), over)
+  const played = Game.headFor(at(600, { situation: { seconds: 60 } }), at(590, { taken: 20000 }), 0)
+  assert.equal(Game.penaltyLeft(played, 10000), 55, "a power play by the same clock")
+})
+
 test("the other feed can be behind; the same one only steps back for a reason", () => {
   const early = reading(1, 1), late = reading(2, 1, { clock: { secondsRemaining: 500 } })
   const other = game => ({ ...game, feed: "scores" })

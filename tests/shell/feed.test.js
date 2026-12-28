@@ -210,6 +210,28 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     }
   })
 
+  test("holds the news back as long as it's told to, in order, but not the first look", async () => {
+    const league = await openLeague(), seen = []
+    const shell = run(`
+    property real begun: Date.now()
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { beat: 400, cache: "delay", settings: { teams: ["CAR"], delay: 2 } })}
+      function tell(what) { root.say("", [what, Date.now() - root.begun, waiting.length]) }
+      onUpdated: if (!root.known && readings["${IDS.car}"]) { root.known = true; tell("known") }
+      onGoal: tell("goal")
+      onFinished: { tell("finished"); Qt.quit() }
+    }
+    property bool known: false
+    Timer { interval: 12000; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(seen.map(([what]) => what), ["known", "goal", "finished"])
+    const [[, known], [, goal, waiting]] = seen
+    assert.ok(goal - known > 2000, `the goal came ${goal - known} ms after the first look`)
+    assert.ok(waiting > 0, "with the next ones here already")
+  })
+
   // This one publishes every 2 seconds and says so, and hands out the old copy
   // for a moment after each change.
   test("sees every copy the league publishes, soon, in few requests", async () => {

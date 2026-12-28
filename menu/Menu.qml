@@ -319,6 +319,7 @@ KeyboardPanel {
   readonly property Component generalPage: GeneralTab {
     strings: menu.strings
     feed: menu.feed
+    scroller: view
     onChanged: values => menu.service.saveSettings(values)
     onLeaving: menu.dismissed()
   }

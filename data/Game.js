@@ -7,7 +7,7 @@
 // One game as the league last reported it. A reading, from either feed:
 //   { id, state, start, away: { abbrev, score, shots }, home: {...},
 //     period, periodType, maxRegulation, seconds, running, intermission, taken,
-//     behind, situation, shootout, events, marks, goalies, best, plays, radio }
+//     behind, pace, situation, shootout, events, marks, goalies, best, plays, radio }
 // seconds is what was left on the clock when it was taken, see secondsLeft. From
 // situation on, it all comes only from the play-by-play; see Shots.js for the
 // marks, goalies and best, and Plays.js. radio is a link to each team's own
@@ -15,6 +15,8 @@
 
 const MAX_PLAYS = 1500
 const PERIOD_SECONDS = 1200
+// A clock may hurry, but not race.
+const MAX_PACE = 3
 
 function isLive(state) { return state === "LIVE" || state === "CRIT" }
 function isFinal(state) { return state === "FINAL" || state === "OFF" }
@@ -184,7 +186,8 @@ function isStale(previous, next) {
 // Whether it counts on by itself between readings. The league says running:
 // false in an intermission, but the break counts.
 function counts(game) { return isLive(game.state) && !!(game.running || game.intermission) }
-function sinceTaken(game, now) { return counts(game) ? Math.max(0, now - game.taken) / 1000 : 0 }
+// By the game's own clock, which runs at the pace headFor gave it.
+function sinceTaken(game, now) { return counts(game) ? Math.max(0, now - game.taken) / 1000 * (game.pace ?? 1) : 0 }
 
 // Seconds on a reading's clock by now. One that's behind the league's runs at
 // half again the speed until it has caught up.
@@ -213,6 +216,19 @@ function goOnFrom(previous, next, now) {
   }
   const ours = penaltyLeft(previous, now), theirs = penaltyLeft(next, now)
   if (ours >= 0 && theirs >= 0 && Math.abs(ours - theirs) < 2) next.situation.seconds += ours - theirs
+}
+
+// The reading that's up, with its clock on the way to where the next one has it
+// by the time that's due: it gets there without guessing, or a jump. A break just
+// runs down, see goOnFrom.
+function headFor(game, next, now) {
+  const wait = (next.taken - now) / 1000, seconds = secondsLeft(game, now)
+  if (!isLive(game.state) || game.intermission || wait <= 0) return game
+  // Before a break the period runs out first.
+  const isOut = next.intermission || next.period !== game.period
+  const pace = Math.min(MAX_PACE, isOut ? Math.max(1, seconds / wait) : Math.max(0, seconds - next.seconds) / wait)
+  const situation = game.situation && Object.assign({}, game.situation, { seconds: penaltyLeft(game, now) })
+  return Object.assign({}, game, { seconds, situation, pace, taken: now, running: pace > 0 })
 }
 
 // The sides that scored in between. Not the point a shootout win adds.

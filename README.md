@@ -215,6 +215,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `notifyOvertime` | `true` | Overtime |
 | `notifyFinal` | `true` | Final score |
 | `autoRefresh` | `true` | Update in the background. Off, only what you have open is kept up to date |
+| `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
 | `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
 | `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, a team's `logo`, or `none` |
@@ -283,8 +284,8 @@ clear them. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 | | |
 |---|---|
 | **Can I watch games with it?** | No. It plays the clips the league puts up for free, and the teams' radio broadcasts. The panel says which channels have the game |
-| **Why isn't the play-by-play in step with the radio?** | They come separately, so either can be a little ahead |
-| **Will it spoil my stream?** | It can be ahead of one. Set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
+| **Why isn't the play-by-play in step with the radio?** | They come separately, so either can be a little ahead. The **Delay** under Settings, General, holds back the play-by-play |
+| **Will it spoil my stream?** | It can be ahead of one. Raise the **Delay** under Settings, General, until they match. Or set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
 | **Is it heavy?** | About 10 MB of memory. A video takes some 230 MB while it's open, and about 80 MB of that stays until the shell restarts |
 | **Do I need an account?** | No, and no API key |
 | **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only the icon, and the rest is in its tooltip |

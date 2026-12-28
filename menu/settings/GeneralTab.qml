@@ -10,6 +10,8 @@ SettingsPage {
   id: root
   name: "general"
 
+  required property Flickable scroller      // what it scrolls in
+
   readonly property var storage: feed.storage
   readonly property var used: storage.used ?? { pictures: 0, logos: 0, league: 0, free: 0 }
   readonly property real total: used.pictures + used.logos + used.league
@@ -40,6 +42,24 @@ SettingsPage {
       spacing: Style.space(4)
       Option { page: root; key: "autoRefresh" }
       About { text: root.strings.t("general.updatesAbout") }
+    }
+    Column {
+      width: parent.width
+      spacing: Style.space(4)
+      Label { text: root.strings.t("option.delay") }
+      Slide {
+        id: delay
+        readonly property int seconds: Math.round(liveValue)
+        scroller: root.scroller
+        maximum: Settings.MAX_DELAY; step: 1
+        value: root.config.delay
+        nameOf: value => root.strings.t("unit.seconds").arg(Commons.I18n.formatNumber(Math.round(value)))
+        onReleased: value => root.changed({ delay: Math.round(value) })
+      }
+      About {
+        text: root.strings.t(delay.seconds < Settings.STEADY ? "general.delayShort" : "general.delayAbout")
+          .arg(Commons.I18n.formatNumber(Settings.STEADY))
+      }
     }
   }
 

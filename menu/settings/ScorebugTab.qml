@@ -66,7 +66,17 @@ SettingsPage {
       // Custom starts out at the size it has now.
       changeFor: size => size === "custom" ? { size, scale: Settings.sizeFactor(root.config) } : { size }
     }
-    ScaleSlider { visible: root.config.size === "custom"; width: parent.width }
+    Slide {
+      function snapped(scale) { return Math.round(scale * 20) / 20 }
+      visible: root.config.size === "custom"
+      scroller: root.scroller
+      minimum: 0.5; maximum: Math.max(root.maxScale, root.config.scale); step: 0.05
+      value: root.config.scale
+      nameOf: scale => root.strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(snapped(scale) * 100)))
+      onMoved: scale => { root.trying = snapped(scale); root.sizing(root.trying) }
+      // Saved first, so it doesn't jump back in between.
+      onReleased: scale => { root.changed({ size: "custom", scale: snapped(scale) }); root.trying = 0; root.sized() }
+    }
     Choice { page: root; key: "edge"; values: Settings.EDGES }
     Choice {
       visible: Quickshell.screens.length > 1
@@ -157,40 +167,6 @@ SettingsPage {
       records: root.feed.records
       game: root.sample
       clockSeconds: root.sample.seconds
-    }
-  }
-
-  component ScaleSlider: Item {
-    height: Style.space(28)
-    PanelSlider {
-      id: slider
-      function snapped(scale) { return Math.round(scale * 20) / 20 }
-      anchors.left: parent.left; anchors.right: percent.left
-      anchors.verticalCenter: parent.verticalCenter
-      height: parent.height
-      trackColor: Util.alpha(Commons.Color.popups.text, 0.2)
-      fillColor: Commons.Color.accent
-      knobColor: Commons.Color.popups.text
-      minimum: 0.5; maximum: Math.max(root.maxScale, root.config.scale); step: 0.05
-      value: root.config.scale
-      onMoved: scale => { root.trying = snapped(scale); root.sizing(root.trying) }
-      // Saved first, so it doesn't jump back in between.
-      onReleased: scale => { root.changed({ size: "custom", scale: snapped(scale) }); root.trying = 0; root.sized() }
-    }
-    // The wheel is for the page when that scrolls: passing over the slider on
-    // the way down shouldn't change the size.
-    Item {
-      anchors.fill: slider
-      WheelScroll { flickable: root.scroller; enabled: root.scroller.interactive }
-    }
-    Label {
-      id: percent
-      readonly property real shownScale: slider.dragging ? slider.snapped(slider.liveValue) : root.config.scale
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(52)
-      horizontalAlignment: Text.AlignRight
-      text: root.strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(shownScale * 100)))
     }
   }
 }
