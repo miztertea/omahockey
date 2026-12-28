@@ -16,12 +16,13 @@ Column {
   property Flickable scroller: null     // what it scrolls in
   signal changed(var values)
 
-  // What the Defaults button puts back, and whether there's anything to.
+  // What a reset puts back, and whether there's anything to.
   property var fresh: ({})
   property bool displaced: false        // something else on the page is
   readonly property bool altered: displaced
     || Object.keys(fresh).some(key => JSON.stringify(fresh[key]) !== JSON.stringify(config[key]))
   signal restored()
+  function restore() { changed(fresh); restored() }
   function standard(keys) { return keys.reduce((all, key) => Object.assign(all, { [key]: defaults[key] }), {}) }
 
   // Questions on the left, and all their answers from here to the far end.
@@ -38,23 +39,8 @@ Column {
   spacing: Style.space(16)
 
   Banner {
-    id: banner
     feed: page.feed
     icon: Settings.PAGE_ICONS[page.name]
     title: page.strings.t("tab." + page.name)
-    // Asks once more before it does it.
-    TextButton {
-      enabled: page.altered
-      opacity: enabled ? 1 : 0.4
-      foreground: banner.ink
-      text: page.strings.t(sure.running ? "defaults.sure" : "defaults.reset")
-      onClicked: {
-        if (!sure.running) return sure.restart()
-        sure.stop()
-        page.changed(page.fresh)
-        page.restored()
-      }
-      Timer { id: sure; interval: 4000 }
-    }
   }
 }

@@ -85,7 +85,7 @@ Item {
         color: Util.alpha(Commons.Color.popups.text, 0.04)
         border { width: 1; color: Util.alpha(Commons.Color.popups.text, 0.2) }
         Logo {
-          visible: !picture.icon
+          visible: Settings.NOTE_LOGOS.indexOf(box.config.noteIcon) > 0
           anchors { fill: parent; margins: Style.space(8) }
           source: box.page.feed.kit(box.config.teams[0] ?? "CAR").logo
         }
@@ -116,25 +116,31 @@ Item {
     Item {
       width: parent.width; height: icons.height
       Label { text: box.strings.t("notifications.icon"); anchors.verticalCenter: parent.verticalCenter }
-      Flow {
+      Column {
         id: icons
         x: box.linesAt
         width: parent.width - x
-        spacing: Style.space(4)
-        Repeater {
-          model: Settings.NOTE_ICONS
-          delegate: Tile {
-            id: choice
-            required property string modelData
-            readonly property bool isLogo: modelData === "logo"
-            width: isLogo ? auto.implicitWidth + Style.space(24) : Style.space(30); height: Style.space(32)
-            on: box.config.noteIcon === modelData
-            onClicked: box.page.changed({ noteIcon: modelData })
-            Label {
-              id: auto
-              anchors.centerIn: parent
-              text: choice.isLogo ? box.strings.t("notifications.logo") : Bricks.ICONS[choice.modelData]
-              font.pixelSize: choice.isLogo ? Style.font.body : Style.space(17)
+        spacing: Style.space(6)
+        Segments {
+          width: parent.width
+          stretch: true
+          options: Settings.NOTE_LOGOS.map(value => ({ value, label: box.strings.t("noteIcon." + value) }))
+          value: box.config.noteIcon
+          onPicked: noteIcon => box.page.changed({ noteIcon })
+        }
+        Row {
+          id: marks
+          readonly property var names: Object.keys(Bricks.ICONS)
+          width: parent.width
+          spacing: Style.space(6)
+          Repeater {
+            model: marks.names
+            delegate: Tile {
+              required property string modelData
+              width: (marks.width + marks.spacing) / marks.names.length - marks.spacing; height: Style.space(32)
+              on: box.config.noteIcon === modelData
+              onClicked: box.page.changed({ noteIcon: modelData })
+              Label { anchors.centerIn: parent; text: Bricks.ICONS[parent.modelData]; font.pixelSize: Style.space(17) }
             }
           }
         }

@@ -46,6 +46,7 @@ Item {
     border.color: segments.activeFocus ? segments.accent : Util.alpha(Commons.Color.popups.text, 0.12)
   }
   Rectangle {
+    visible: segments.current !== null
     x: row.x + (segments.current?.x ?? 0)
     y: segments.inset
     width: segments.current?.width ?? 0

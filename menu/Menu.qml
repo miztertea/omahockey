@@ -75,7 +75,7 @@ KeyboardPanel {
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
   Behavior on contentWidth { enabled: menu.heightLive; EaseOut {} }
-  contentHeight: fittedContentHeight(aboveView + Math.max(view.contentHeight, inSettings ? pageButtons.height : 0))
+  contentHeight: fittedContentHeight(aboveView + Math.max(view.contentHeight, inSettings ? side.height : 0))
   readonly property real aboveView: header.height + layout.spacing
 
   // A page can be dressed as a team, down to the card itself.
@@ -155,13 +155,18 @@ KeyboardPanel {
     Item {
       id: body
       width: parent.width; height: parent.height - menu.aboveView
-      PageButtons {
-        id: pageButtons
+      Column {
+        id: side
         visible: menu.inSettings
         width: Style.space(160)
-        pages: menu.named(menu.settings)
-        value: menu.page
-        onPicked: name => menu.goTo(name)
+        spacing: Style.space(20)
+        PageButtons {
+          width: parent.width
+          pages: menu.named(menu.settings)
+          value: menu.page
+          onPicked: name => menu.goTo(name)
+        }
+        ResetButton { width: parent.width; page: current.item as SettingsPage }
       }
       // Scrolls on a screen too short for it.
       Flickable {

@@ -86,14 +86,14 @@ test("notifications are off until asked for", () => {
 
 test("the lines of a notification have each part once, wherever it's moved", () => {
   const lines = raw => read(raw, "noteTop", "noteBottom"), { placeNote } = Settings
-  assert.deepEqual(lines({}), [["message"], ["player", "score", "clock"]])
+  assert.deepEqual(lines({}), [["matchup", "clock"], ["player", "message"]])
   assert.deepEqual(lines({ noteTop: ["score", "score", "<b>", 5], noteBottom: ["score", "message"] }),
     [["score"], ["message"]])
   assert.deepEqual(lines({ noteTop: ["clock"], noteBottom: [] }), [["clock"], []])
   assert.deepEqual(read({ noteIcon: "puck" }, "noteIcon").concat(read({ noteIcon: "<b>" }, "noteIcon")),
     ["puck", "logo"])
 
-  const config = Settings.read({})
+  const config = { noteTop: ["message"], noteBottom: ["player", "score", "clock"] }
   assert.deepEqual(placeNote(config, "score", "noteTop", 0),
     { noteTop: ["score", "message"], noteBottom: ["player", "clock"] })
   assert.deepEqual(placeNote(config, "player", "noteBottom", 3),

@@ -26,9 +26,12 @@ QtObject {
   // milestone the one reached.
   function send(kind, game, side, about) {
     const { title, body, image, icon } = write(kind, game, side, about), isSaved = image.startsWith("file://")
+    // Omarchy puts a letter where there's no picture, unless the title starts with
+    // a mark and two spaces. Here one that can't be seen, and the body in line.
+    const bare = config.noteIcon === "none", [first, second] = bare ? ["\u200B  ", "\u00A0\u00A0"] : ["", ""]
     Quickshell.execDetached(["omarchy-notification-send", "--app-name", "OmaHockey",
-      Format.withoutMarkup(title), Format.withoutMarkup(body)]
-      .concat(isSaved ? ["--image", Paths.of(image)] : ["--glyph", icon || Bricks.ICONS.puck])
+      first + Format.withoutMarkup(title), body && second + Format.withoutMarkup(body)]
+      .concat(bare ? [] : isSaved ? ["--image", Paths.of(image)] : ["--glyph", icon || Bricks.ICONS.puck])
       .concat(["--exec", "omarchy-shell", "-q", "omahockey", "show", game.id]))
   }
 
@@ -40,7 +43,8 @@ QtObject {
     const icon = Bricks.ICONS[config.noteIcon] ?? ""
     return {
       title: top || bottom || parts.message, body: top ? bottom : "",
-      icon, image: icon ? "" : kitFor(team).logo
+      icon, image: icon || config.noteIcon === "none" ? ""
+        : kitFor(config.noteIcon === "mine" ? ours(game) : team).logo
     }
   }
 
@@ -61,6 +65,10 @@ QtObject {
   function writeSample(kind, teams) { return write(...sample(kind, teams)) }
   function sendSample(kind, teams) { send(...sample(kind, teams)) }
 
+  function ours(game) {
+    const away = game.away.abbrev || game.away, home = game.home.abbrev || game.home
+    return isFavorite(away) ? away : home
+  }
   // The teams, and with a score once there is one.
   function matchup(game) {
     return strings.t("matchup").arg(Teams.nickname(game.away.abbrev || game.away))
@@ -70,7 +78,7 @@ QtObject {
   function clock(game) { return Format.period(game, strings) + " " + Format.clock(game.seconds) }
 
   function aboutGame(kind, game, about) {
-    const away = game.away.abbrev || game.away, home = game.home.abbrev || game.home, now = score(game)
+    const now = score(game)
     const words = strings.t(kind === "off" ? "notify.off." + game.state : "notify." + kind + "Body")
     const message = kind === "soon" ? words.arg(Format.timeOfDay(game.start, Commons.I18n.formatLocale))
       : kind === "period" ? words.arg(Format.period(game, strings))
@@ -79,7 +87,7 @@ QtObject {
     // Without a score, the teams go in its place.
     if (!now && !config.noteTop.concat(config.noteBottom).includes("matchup")) parts.score = parts.matchup
     if (kind === "fight") Object.assign(parts, { player: about, clock: clock(game) })
-    return { parts, team: isFavorite(away) ? away : home }
+    return { parts, team: ours(game) }
   }
 
   function aboutTeam(kind, game, side, about) {

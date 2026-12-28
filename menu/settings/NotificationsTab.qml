@@ -103,6 +103,7 @@ SettingsPage {
     Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
     Item {
       id: picture
+      visible: root.config.noteIcon !== "none"
       x: Style.space(10)
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(66); height: Style.space(46)
@@ -115,7 +116,7 @@ SettingsPage {
       }
     }
     Column {
-      anchors { left: picture.right; leftMargin: Style.space(10) }
+      anchors { left: picture.visible ? picture.right : parent.left; leftMargin: Style.space(10) }
       anchors { right: parent.right; rightMargin: Style.space(8) }
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(3)
