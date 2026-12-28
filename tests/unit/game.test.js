@@ -51,6 +51,9 @@ test("the situation on the ice", () => {
   assert.deepEqual(on({ situationCode: "1441" }), ["", "", "", "4v4", -1])
   assert.equal(on({ situationCode: "1551" }), null)
   assert.equal(on({ situationCode: "1331" }), null, "overtime's normal")
+  // From an overtime winner: they're leaving the ice.
+  const over = ["goal", "period-end"].map((typeDescKey, i) => ({ typeDescKey, situationCode: ["1331", "1340"][i] }))
+  assert.equal(parse({ plays: over }).situation, null)
 })
 
 // ---- Play by play ----------------------------------------------------------
@@ -282,11 +285,12 @@ test("the last scorer, once the goal is listed", () => {
 })
 
 test("a power play ends when it's up, whatever the latest play says", () => {
-  const at = (secondsRemaining, situation, plays) => parse({
-    periodDescriptor: { number: 1, periodType: "REG" }, clock: { secondsRemaining, running: true }, situation, plays
+  const at = (secondsRemaining, situation, plays, score = 2) => parse({
+    periodDescriptor: { number: 1, periodType: "REG" }, clock: { secondsRemaining, running: true }, situation, plays,
+    homeTeam: { id: 12, abbrev: "CAR", score }
   })
-  const play = (timeRemaining, situationCode) =>
-    ({ timeRemaining, situationCode, typeDescKey: "hit", periodDescriptor: { number: 1, periodType: "REG" } })
+  const play = (timeRemaining, situationCode, typeDescKey = "hit") =>
+    ({ timeRemaining, situationCode, typeDescKey, periodDescriptor: { number: 1, periodType: "REG" } })
   const shown = readings => {
     let previous = null
     return readings.map(game => {
@@ -303,11 +307,17 @@ test("a power play ends when it's up, whatever the latest play says", () => {
     at(803, null, [during]), at(772, null, [play("13:00", "1551")])]), ["PP", "PP", "", "", ""])
   assert.deepEqual(shown([at(967, own(120), []), at(800, null, [during, after])]), ["PP", "PP"], "another one")
   assert.deepEqual(shown([at(870, null, [during]), at(800, null, [during])]), ["PP", "PP"], "nobody said how long")
+  // The same game: a goal ends it, and the score is there before the goal's play.
+  const goal = play("14:20", "1451", "goal")
+  assert.deepEqual(shown([at(967, own(120), []), at(860, null, [during], 3), at(860, null, [goal], 3)]), ["PP", "", ""])
+  assert.deepEqual(shown([at(967, own(120), []), at(860, own(13), [goal], 3)]), ["PP", "PP"], "a major")
 })
 
 test("a power play is one, whatever a copy leaves out", () => {
-  const at = (seconds, kind, left, side = "home") =>
-    ({ state: "LIVE", period: 1, seconds, situation: kind ? { kind, side, seconds: left } : null })
+  const at = (seconds, kind, left, side = "home") => ({
+    state: "LIVE", period: 1, seconds, away: { score: 0 }, home: { score: 0 },
+    situation: kind ? { kind, side, seconds: left } : null
+  })
   const told = readings => {
     const found = []
     readings.reduce((previous, next) => {

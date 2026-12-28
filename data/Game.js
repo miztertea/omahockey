@@ -113,6 +113,8 @@ function situation(plays, teams, raw) {
 
 function latestOnIce(plays) {
   const last = plays[plays.length - 1]
+  // By then they're leaving the ice.
+  if (["period-end", "game-end"].includes(last?.typeDescKey)) return null
   for (let i = plays.length - 1; i >= 0; i--) {
     const { situationCode, periodDescriptor, timeRemaining } = plays[i], ice = Events.onIce(situationCode)
     if (!ice) continue
@@ -260,17 +262,19 @@ function startedPeriod(previous, next) {
     && !next.intermission && (previous.intermission || previous.period < next.period)
 }
 
-// The latest there was: whose, and when it's up, in seconds of hockey. As it ends
-// the league stops saying how long, and the latest play can be from before that.
+// The latest there was: whose, when it's up, in seconds of hockey, and their score
+// at the time. As it ends, by the clock or with a goal, the league stops saying how
+// long, and the latest play can be from before that.
 // With nobody saying so at all, it's as good as up at that play.
 function powerPlay(previous, next) {
   const { kind, side, seconds, asOf } = next.situation ?? {}, last = previous?.powerPlay ?? null
   if (kind !== "PP" || last?.side === side && asOf < last.until) return last
-  return { side, until: seconds < 0 ? asOf ?? progress(next) : progress(next) + seconds }
+  return { side, until: seconds < 0 ? asOf ?? progress(next) : progress(next) + seconds, score: next[side].score }
 }
 function isPowerPlayOver(game) {
   const { situation, powerPlay } = game
-  return situation?.kind === "PP" && situation.asOf < powerPlay.until && progress(game) >= powerPlay.until
+  return situation?.kind === "PP" && situation.asOf < powerPlay.until
+    && (progress(game) >= powerPlay.until || game[powerPlay.side].score > powerPlay.score)
 }
 // The side that just went on one, or "". A copy can leave it out, and a goalie can
 // come off and go back in, so one that's up when the last one was is the same. The
