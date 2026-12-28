@@ -255,6 +255,62 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(waiting > 0, "with the next ones here already")
   })
 
+  test("both feeds at the same moment: every game moves on, the one on the scorebug too", async () => {
+    // A copy every 2 seconds, stamped with when it runs out, as the league's are.
+    const PERIOD = 2000, seen = []
+    const league = await listen(({ url }, response) => {
+      const mark = Math.floor(Date.now() / PERIOD), score = mark % 60
+      const cars = game(IDS.car, "NYR", "CAR", -2, "LIVE", 0, score, 900)
+      const games = [cars, game(IDS.bos, "BOS", "TOR", -2, "LIVE", 0, score, 900)]
+      const page = url === "/v1/schedule/now" ? { gameWeek: [{ date: day, games }] }
+        : url.endsWith("/play-by-play") ? { ...cars, plays: [] } : url.startsWith("/v1/score/") ? { games } : null
+      const stamp = ((mark + 1) * PERIOD / 1000).toString(16)
+      response.writeHead(page ? 200 : 404, { "Cache-Control": "max-age=1", ETag: `W/"${stamp}--gzip"` })
+      // The scores are always in last.
+      setTimeout(() => response.end(JSON.stringify(page)), url.startsWith("/v1/score/") ? 500 : 0)
+    })
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { beat: 1000, cache: "both", settings: { teams: ["CAR", "TOR"], delay: 3 } })}
+      onGoal: game => root.say("goal", { team: game.home.abbrev, taken: game.taken })
+    }
+    Timer { interval: 12000; running: true; onTriggered: { root.say("on", feed.currentId); Qt.quit() } }`,
+    { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.equal(seen.pop(), IDS.car)
+    const goals = scorer => seen.filter(({ team }) => team === scorer).length
+    assert.ok(goals("CAR") >= 2 && goals("TOR") >= 2, `${goals("CAR")} for CAR, ${goals("TOR")} for TOR`)
+    for (const { taken } of seen) assert.equal((taken - 3000) % PERIOD, 0, "a stamp says exactly when")
+  })
+
+  test("news that keeps coming in doesn't hold up what's due", async () => {
+    let count = 0
+    const shell = run(`
+    Feed { id: feed; ${feedOptions("http://127.0.0.1:1", { settings: { teams: ["CAR"] }, cache: "flood" })} }
+    property var shown: []
+    property int n: 0
+    function reading(score) {
+      return { id: "${IDS.car}", state: "LIVE", period: 1, seconds: 900, running: true, intermission: false,
+        away: { abbrev: "NYR", score: 0 }, home: { abbrev: "CAR", score }, periodType: "REG", situation: null }
+    }
+    Connections {
+      target: feed
+      function onGoal(game) { root.shown.push(game.home.score) }
+    }
+    // Late for every second, as on a busy computer: always just before the release gets its turn.
+    Timer { interval: 20; repeat: true; running: true; onTriggered: {
+      const until = Date.now() + 15
+      while (Date.now() < until);
+      feed.receive([reading(Math.floor(root.n++ / 60))], "scores", Date.now())
+    } }
+    Timer { interval: 6500; running: true; onTriggered: { root.say("shown", root.shown.length); Qt.quit() } }`,
+    { onSaid: (name, value) => { count = value } })
+    assert.deepEqual(await shell.exited, [])
+    assert.ok(count >= 3, `${count} goals came up`)
+  })
+
   // This one publishes every 2 seconds and says so, and hands out the old copy
   // for a moment after each change.
   test("sees every copy the league publishes, soon, in few requests", async () => {
@@ -279,10 +335,12 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(scores, scores.map((score, i) => (scores[0] + i) % 90), "none missed, none twice")
     for (const { at } of copies.slice(1)) assert.ok(at % PERIOD < 1400, `${at % PERIOD} ms late`)
     for (const { at, age } of copies) {
-      const off = (at - age) % PERIOD
-      assert.ok(Math.min(off, PERIOD - off) < 10, `${off} ms: a reading is from when its copy was published`)
+      // An age is in whole seconds, and can be one off if the reply came in just after the next.
+      const off = (at - age) % 1000
+      assert.ok(Math.min(off, 1000 - off) < 10, `${off} ms: a reading is from the second its copy was published`)
     }
-    assert.ok(requests <= copies.length * 2 + 1, `${requests} requests for ${copies.length} copies`)
+    // The last one may not have come up yet.
+    assert.ok(requests <= (copies.length + 1) * 2 + 1, `${requests} requests for ${copies.length} copies`)
   })
 
   test("doesn't hurry, even if everything is out of date", async () => {
@@ -428,8 +486,8 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(await shell.exited, [])
     league.stop()
     assert.ok(seen.length > 3, "it runs")
-    // The first is as the game comes up.
-    for (const [at] of seen.slice(1)) assert.ok(at < 250 || at > 980, `${at} ms into the second`)
+    // The first is as the game comes up. Qt's timers can be 5% early.
+    for (const [at] of seen.slice(1)) assert.ok(at < 300 || at >= 940, `${at} ms into the second`)
   })
 
   test("a live game goes first, what's open next, and the rest in between", async () => {
