@@ -19,8 +19,8 @@ import "../lib/Paths.js" as Paths
 
 // Everything OmaHockey knows about the league.
 //
-// All of it comes from the NHL: the schedule every 30 minutes, the standings
-// and bracket every 6 hours and after a followed game, and logos once a month.
+// All of it comes from the NHL, as often as the settings say, and a few requests
+// at a time: see Traffic.qml. The standings are also read after a followed game.
 // While a followed game is on, its play-by-play as each new copy is published;
 // when several are, one request for the scores covers the rest. The one on the
 // radio has its play-by-play read too. More about a
@@ -73,6 +73,7 @@ Item {
   readonly property alias almanac: books
   readonly property alias album: pictures
   readonly property alias storage: disk
+  readonly property alias traffic: line
   property real now: Date.now()
 
   readonly property var records: Standings.records(standings)
@@ -165,7 +166,7 @@ Item {
 
   Almanac {
     id: books
-    api: root.api; protocols: root.protocols
+    api: root.api; traffic: line; minutes: root.config.everyPages
     counting: root.ready && root.config.autoRefresh && root.config.teams.length > 0
     playing: root.activeGames.length > 0
     ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
@@ -213,7 +214,7 @@ Item {
     now = Date.now()
     if (!updating || !needed) return
     book.step(!activeGames.length)
-    if (now >= standingsDue) fetchStandings()
+    if (now >= standingsDue) fetchStandings(standings.length ? Traffic.Quiet : Traffic.Open)
     if (now >= logosDue) fetchLogos()
     // The live feeds time themselves, once there's been a first look.
     liveGames.filter(game => !game.timed).forEach(game => game.fetch())
@@ -240,13 +241,14 @@ Item {
 
   // ---- How -----------------------------------------------------------------
 
-  component Ask: Fetch { protocols: root.protocols }
+  Traffic { id: line; protocols: root.protocols; beat: root.beat }
+  component Ask: Fetch { traffic: line }
 
   // ---- Schedule ------------------------------------------------------------
 
   Fixtures {
     id: book
-    api: root.api; cacheDir: root.cacheDir; protocols: root.protocols
+    api: root.api; cacheDir: root.cacheDir; traffic: line; minutes: root.config.everySchedule
     onReady: root.pulse()
     onArrived: { root.now = Date.now(); root.settle() }
     onSettled: {
@@ -276,6 +278,7 @@ Item {
   }
   Ask {
     id: lostFetch
+    rank: Traffic.Quiet
     property var ids: []
     function next() { if (!running && ids.length) get(root.api + "gamecenter/" + ids.shift() + "/landing") }
     onDone: output => {
@@ -289,9 +292,10 @@ Item {
 
   property real standingsAt: 0
 
-  function fetchStandings() {
-    if (standingsFetch.running) return
+  function fetchStandings(rank = Traffic.Open) {
+    if (standingsFetch.sent) return
     standingsDue = Date.now() + 10 * minute
+    standingsFetch.rank = bracketFetch.rank = rank
     standingsFetch.get(api + "standings/now")
   }
 
@@ -305,7 +309,7 @@ Item {
       if (!latest) return
       root.standings = latest.teams
       root.standingsAt = Date.now()
-      root.standingsDue = root.standingsAt + 6 * root.hour
+      root.standingsDue = root.standingsAt + root.config.everyStandings * root.minute
       root.save()
       // Kept until the bracket is here too, so the two always match.
       if (!latest.year || bracketFetch.running) return
@@ -321,7 +325,7 @@ Item {
       const { year, clinched, over } = season
       const series = Playoffs.parse(output)
       if (!series) {
-        // Again in an hour, not six, or when somebody looks. Meanwhile a new
+        // Again in an hour at most, or when somebody looks. Meanwhile a new
         // season doesn't show the last one's.
         root.standingsDue = Math.min(root.standingsDue, Date.now() + root.hour)
         root.standingsAt = 0
@@ -354,6 +358,7 @@ Item {
     PublishTimer { id: timer; beat: root.beat; onDue: if (root.updating) live.fetch() }
     Ask {
       id: ask
+      rank: Traffic.Live
       property string game: ""
       onDone: output => {
         const reply = Reply.parse(output)
@@ -387,6 +392,7 @@ Item {
 
   Ask {
     id: scoresFetch
+    rank: Traffic.Live
     property int turn: 0
     onDone: output => {
       const reply = Reply.parse(output)
@@ -522,7 +528,8 @@ Item {
 
   Timer {
     // The stars and highlights take a while anyway.
-    interval: (root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching) ? 1 : 5) * root.minute
+    readonly property bool isOn: root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching)
+    interval: (isOn ? root.config.everyStats : 5) * root.minute
     repeat: true
     running: root.watching !== ""
     onTriggered: root.fetchDetails()
@@ -585,7 +592,7 @@ Item {
       if (!latest || game !== root.watching) return
       found = Object.assign({}, found, { [wanted]: latest })
       if (wanted) next()
-      else { root.videos = found; root.videosDue = Date.now() + 5 * root.minute - 5000 }
+      else { root.videos = found; root.videosDue = Date.now() + root.config.everyVideos * root.minute - 5000 }
     }
   }
 

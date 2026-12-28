@@ -24,6 +24,10 @@ What's new in each version. Until 1.0, anything may still change.
 **Faster, and easier on the league**
 - The calendar opens with the whole season at once, also after a restart
 - The plugin asks for the schedule about a quarter as often
+- Requests wait their turn: live games first, then what you have open, then the rest. Never
+  more than 60 a minute, live scores aside, and none for a while if the league says so
+- Choose how often to look for stats, videos, the schedule, standings, players and teams, under
+  **Settings → General**
 
 **Fixed**
 - Unplugging or switching off a display could crash Omarchy's shell

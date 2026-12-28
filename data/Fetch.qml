@@ -2,28 +2,54 @@ import QtQuick
 import Quickshell.Io
 
 // Runs one command at a time, and hands over what it printed: "" if it failed.
-// Asking again meanwhile does nothing.
-Process {
+// One that asks the league waits its turn, see Traffic.qml. Asking for something
+// else meanwhile takes its place; once it's under way, that does nothing.
+Item {
   id: fetch
 
-  property string protocols: "=https"
+  property Traffic traffic: null
+  property int rank: Traffic.Open
   property bool partial: false          // what came is of use even if some failed
-  property string output: ""
+  property bool inLine: false
+  readonly property alias sent: process.running
+  readonly property bool running: inLine || sent
   signal done(string output)
+
+  property var argv: []
+  property int pages: 1
 
   // options are more of curl's own, and more addresses.
   function get(url, options = []) {
-    run(["curl", "-fsSL", "--compressed", "--proto", protocols, "--max-time", "9",
-      "--max-filesize", "3000000", url].concat(options))
+    if (sent) return
+    argv = ["curl", "-fsSL", "--compressed", "--proto", traffic.protocols, "--max-time", "9",
+      "--max-filesize", "3000000", url].concat(options)
+    pages = 1 + options.filter(option => option.startsWith("http")).length
+    inLine = true
+    traffic.join(fetch)
   }
-  function run(argv) {
-    if (running) return
-    output = ""
-    command = argv
-    running = true
+  // Its turn.
+  function send() {
+    inLine = false
+    run(argv)
   }
+  function run(command) {
+    if (sent) return
+    process.output = process.trouble = ""
+    process.command = command
+    process.running = true
+  }
+  Component.onDestruction: if (inLine) traffic.leave(fetch)
 
-  stdout: StdioCollector { waitForEnd: true; onStreamFinished: fetch.output = text }
-  // Later, as a process can't be started again from inside its own exit.
-  onExited: code => Qt.callLater(() => fetch.done(code === 0 || fetch.partial ? fetch.output : ""))
+  Process {
+    id: process
+    property string output: ""
+    property string trouble: ""
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: process.output = text }
+    stderr: StdioCollector { waitForEnd: true; onStreamFinished: process.trouble = text }
+    // Later, as a process can't be started again from inside its own exit.
+    onExited: code => Qt.callLater(() => {
+      if (fetch.traffic) fetch.traffic.heard(/error: 429/.test(process.trouble))
+      fetch.done(code === 0 || fetch.partial ? process.output : "")
+    })
+  }
 }

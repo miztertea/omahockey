@@ -9,7 +9,8 @@ Item {
   property var pages: []                // the addresses it takes
   property var read: () => null         // makes a value of what they said, or null
   property int minutes: 10              // it's good for
-  property alias protocols: fetch.protocols
+  property alias traffic: fetch.traffic
+  property alias rank: fetch.rank
   readonly property var value: found[topic]?.value ?? null
 
   property var found: ({})              // by topic: { value, at }
@@ -19,7 +20,7 @@ Item {
   Timer { interval: 60000; repeat: true; running: lookup.topic !== ""; onTriggered: lookup.look() }
 
   function look() {
-    if (!topic || fetch.running || Date.now() - (found[topic]?.at ?? 0) < minutes * 60000) return
+    if (!topic || fetch.sent || Date.now() - (found[topic]?.at ?? 0) < minutes * 60000) return
     fetch.topic = topic
     fetch.read = read
     // A character that JSON can't have in it ends each page.

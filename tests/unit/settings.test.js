@@ -56,6 +56,17 @@ test("the delay is a number of seconds, up to two minutes", () => {
     [25, 25, 25, 25, 0, 0, 45, 30, 120])
 })
 
+test("how often to look is one of what's offered", () => {
+  const { EVERY, EVERY_FIRST } = Settings, keys = Object.keys(EVERY)
+  assert.deepEqual(Object.keys(EVERY_FIRST), keys)
+  for (const key of keys) {
+    const [low] = EVERY[key], first = EVERY_FIRST[key]
+    assert.ok(EVERY[key].includes(first), key)
+    assert.deepEqual([undefined, null, 0, 0.01, "x", String(low)].map(value => Settings.read({ [key]: value })[key]),
+      [first, first, first, first, first, low])
+  }
+})
+
 test("notifications are off until asked for", () => {
   const all = ["notifications", "notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyOvertime",
     "notifyFinal"]

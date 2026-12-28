@@ -19,7 +19,7 @@ Sheet {
     function tidy() {}
   }
   readonly property var feed: ({
-    storage,
+    storage, traffic: { most: 60, sent: [evening] },
     config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era,
       hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),
     kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },

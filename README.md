@@ -217,6 +217,11 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `autoRefresh` | `true` | Update in the background. Off, only what you have open is kept up to date |
 | `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
+| `everyStats` | `1` | Minutes between looks at a live game you have open: `1`, `2` or `5` |
+| `everyVideos` | `5` | The same for its videos: `5`, `10` or `30` |
+| `everySchedule` | `30` | The same for this week's schedule: `15`, `30` or `60` |
+| `everyStandings` | `360` | The same for the standings and the bracket: `60`, `180` or `360` |
+| `everyPages` | `60` | The same for a player or a team you have open: `30`, `60` or `180` |
 | `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
 | `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, a team's `logo`, or `none` |
 | `barLogo` | `auto` | Whose logo that is: `auto` for your top team, or whoever plays in another game you follow on its day, or any team, like `BOS` |
@@ -274,6 +279,10 @@ sent anywhere, and nothing is fetched until you pick a team or open the menu.
 | Radio | The team's own stream | While you listen |
 | Its play-by-play | `api-web.nhle.com` | About every 20 seconds, while you listen or have the Radio page open |
 | Past playoffs | They come with the plugin. Who scored is from `api-web.nhle.com` | When you open a series |
+
+Live games go first, and everything else waits its turn: never more than 60 requests a
+minute, and none for a while if the league says it's too many. Pick how often to look for
+the rest under Settings, General.
 
 To stop all background updates, turn off **Update in the background** under Settings,
 General. What you have open still keeps up. That's also where you see how much space the saved pictures take, set a limit, and

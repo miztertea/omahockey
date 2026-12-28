@@ -8,7 +8,7 @@ Item {
   id: album
 
   required property string cacheDir
-  property alias protocols: fetch.protocols
+  required property string protocols    // for curl
   property var saved: ({})              // by address, the file
 
   property var asked: ({})              // by address: when

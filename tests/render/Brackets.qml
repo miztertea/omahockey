@@ -31,6 +31,7 @@ Sheet {
   color: Commons.Color.popups.background
   columns: 2; columnSpacing: 50; rowSpacing: 50; margin: 30
 
+  Traffic { id: line; protocols: "=https"; beat: 10000 }
   Repeater {
     model: sheet.args.length ? sheet.args : ["projected", "clinching", "running", "1918", "1930", "1967", "1979",
       "2006", "2006:60", "2020"]
@@ -39,7 +40,7 @@ Sheet {
       width: 1200; room: 680
       strings: sheet.strings
       feed: ({
-        config: { teams: ["CAR", "BOS"] }, kit: sheet.kitFor, album: sheet.album, protocols: "=https",
+        config: { teams: ["CAR", "BOS"] }, kit: sheet.kitFor, album: sheet.album, traffic: line,
         api: "", almanac: { recordsApi: "" },
         playoffs: sheet.playoffsIn(modelData), wantLogos: () => {},
         oldKit: ({ logo, primary, accent }) => ({
