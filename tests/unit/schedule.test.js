@@ -175,3 +175,12 @@ test("on the radio from half an hour before, those you follow first", () => {
     at("d", "VAN", "SEA", -200, "FINAL"), at("e", "OTT", "BUF", -300, "LIVE"), at("f", "UTA", "SJS", 10, "PPD")]
   assert.deepEqual(Schedule.onAir(list, TEAMS, now).map(({ id }) => id), ["b", "e", "a"])
 })
+
+test("a final score gives way to the next game after a while", () => {
+  const MINUTE = 60000, over = byId(games, OVER), live = byId(games, LIVE_CAR)
+  const shown = (minutesAgo, minutes) => Schedule.isJustOver(over, now - minutesAgo * MINUTE, minutes, now)
+  assert.deepEqual([shown(29, 30), shown(30, 30), shown(0, 0)], [true, false, false])
+  const guessed = hours => Schedule.isJustOver(over, undefined, 30, over.start + hours * HOUR)
+  assert.deepEqual([guessed(2), guessed(3), guessed(3.5)], [true, true, false], "nobody heard the horn")
+  assert.equal(Schedule.isJustOver(live, undefined, 30, now), false)
+})

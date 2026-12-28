@@ -4,15 +4,16 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "data/Game.js" as Game
-import "data/Schedule.js" as Schedule
 import "data/Teams.js" as Teams
 import "lib"
 import "lib/BarLine.js" as BarLine
+import "lib/Bricks.js" as Bricks
 import "lib/Settings.js" as Settings
 import "menu"
 
-// The icon in the bar, with the score or the next game beside it. Left click
-// shows or hides the scorebug, right click opens the menu.
+// The line in the bar about the game that's on, or the next one, as it's put
+// together in the settings. Left click shows or hides the scorebug, right click
+// opens the menu.
 BarWidget {
   id: root
   moduleName: "miztertea.omahockey"
@@ -137,81 +138,83 @@ BarWidget {
 
   // ---- Text ----------------------------------------------------------------
 
-  // On a small screen with large text the whole line would run into the widgets
-  // on the right.
-  readonly property bool tight: !!QsWindow.window && QsWindow.window.width / Style.fontScale < 1100
-  readonly property string fullLine: describe(BarLine.FULL)
-  // A bar down the side has room for the icon only.
-  readonly property string shownLine: {
-    if (vertical) return ""
-    if (previewText !== "") return previewText
-    if (!feed) return ""
-    return describe(tight ? BarLine.brief(feed.config) : feed.config)
-  }
-
   // Counts down with the scorebug, between readings of the game's clock.
   readonly property real now: ticks.date.getTime()
   SystemClock { id: ticks; enabled: (root.director?.board ?? []).some(game => game.running) }
 
-  // What there is to tell about: a game on the board, if one is on or just over.
+  // What there is to tell about: a game on the board, if one is on, or over for
+  // no longer than the settings say.
   readonly property var playing: (director?.board ?? []).filter(g => Game.isLive(g.state) || g.state === "PRE")
   readonly property var tonight: {
     if (!director || !feed) return null
     const id = director.demoing && director.game ? director.game.id : feed.currentId
-    // Last night's score gives way to a game later today.
     return playing.find(g => g.id === id) ?? playing[0]
-      ?? director.board.find(g => Schedule.isRecent(g, feed.now)) ?? null
+      ?? director.board.find(feed.isJustOver) ?? null
   }
   // Or else the next one.
   readonly property var next: feed?.nextGames[0] ?? null
 
-  function describe(settings) {
-    if (!director || !feed) return ""
-    if (!following && !director.demoing) return catalog.t("pickTeams")
-    const config = Object.assign({}, settings, { teams })
-    if (tonight) {
-      const shown = Object.assign({}, tonight, { seconds: Game.secondsLeft(tonight, now) })
-      return BarLine.join(BarLine.live(shown, config, playing.includes(tonight) ? playing.length - 1 : 0, catalog))
-    }
-    return next ? BarLine.join(BarLine.next(next, config, feed.now, catalog, Commons.I18n.formatLocale)) : ""
+  readonly property var about: ({
+    teams, now: feed?.now ?? 0, others: playing.includes(tonight) ? playing.length - 1 : 0,
+    table: feed?.standings ?? [], last: feed?.results[0] ?? null,
+    strings: catalog, locale: Commons.I18n.formatLocale
+  })
+  readonly property var game: {
+    if (!tonight) return next
+    // The board has the score and the clock, and its reading the rest.
+    const reading = (director.demoing ? director.game : feed.readings[tonight.id]) ?? tonight
+    const side = name => Object.assign({}, reading[name], tonight[name])
+    return Object.assign({}, reading, tonight, {
+      away: side("away"), home: side("home"), seconds: Game.secondsLeft(tonight, now),
+      situation: reading.situation && Object.assign({}, reading.situation, { seconds: Game.penaltyLeft(reading, now) })
+    })
   }
+  readonly property string which: tonight ? "barLive" : "barNext"
+  readonly property string fullLine: game ? BarLine.text(BarLine.pieces(BarLine.FULL[which], game, about)) : ""
 
-  readonly property string logoTeam: {
-    if (!following) return ""
-    const soon = !!next && director.board.some(g => g.id === next.id)
-    // With no words beside it there's nobody to mix up.
-    const config = vertical ? Object.assign({}, feed.config, { barNextTeams: "both" }) : feed.config
-    return BarLine.logoTeam(config, tonight ?? (next && BarLine.sides(next)), !!tonight || soon)
+  // On a small screen with large text the whole line would run into the widgets
+  // on the right.
+  readonly property bool tight: !!QsWindow.window && QsWindow.window.width / Style.fontScale < 1100
+  readonly property var pieces: {
+    const puck = { icon: Bricks.ICONS.puck }, isPicture = piece => !!(piece.icon || piece.logo)
+    if (!feed || !director) return [puck]
+    if (!following && !director.demoing) return vertical ? [puck] : [puck, { text: catalog.t("pickTeams") }]
+    const line = feed.config[which], told = BarLine.pieces(tight ? BarLine.brief(line) : line, game, about)
+    // A bar down the side has room for one. With nothing there'd be nothing to click.
+    const shown = vertical ? told.filter(isPicture).slice(0, 1) : BarLine.joined(told)
+    return shown.length ? shown : [puck]
   }
-
-  // With neither there would be nothing to click.
-  readonly property string icon: {
-    const picked = following ? feed.config.barIcon : "puck"
-    return picked === "none" && !shownLine || picked === "logo" && !logoTeam ? "puck" : picked
-  }
+  readonly property string shownLine: previewText || BarLine.text(pieces)
 
   Row {
     id: line
-    Part {
-      text: Settings.BAR_ICONS[root.icon]
-      hasVisualContent: root.icon !== "none"
-      fixedWidth: root.vertical ? -1 : Style.bar.iconSlot
-      fixedHeight: root.vertical ? Style.bar.iconSlot : -1
-      Logo {
-        anchors.centerIn: parent
-        width: Style.space(24); height: width
-        visible: root.icon === "logo"
-        source: visible ? root.feed.kit(root.logoTeam).logo : ""
-      }
-      RadioWaves {
-        anchors.centerIn: parent
-        width: Math.min(parent.width, parent.height) + Style.space(2); height: width
-        on: root.onAir
-        // Dark on a light bar, to stand out on either.
-        color: Teams.luminance(Commons.Color.bar.text) > 0.4 ? "#2FD673" : "#0B7A3B"
+    Repeater {
+      // By number, so that the clock doesn't make them all anew.
+      model: root.previewText !== "" ? 1 : root.pieces.length
+      delegate: Part {
+        id: part
+        required property int index
+        readonly property var piece: root.previewText ? { text: root.previewText } : root.pieces[index] ?? {}
+        readonly property bool isPicture: !!(piece.icon || piece.logo)
+        text: piece.icon ?? piece.text ?? ""
+        hasVisualContent: true
+        fixedWidth: isPicture && !root.vertical ? Style.bar.iconSlot : -1
+        fixedHeight: isPicture && root.vertical ? Style.bar.iconSlot : -1
+        Logo {
+          anchors.centerIn: parent
+          width: Style.space(24); height: width
+          visible: !!part.piece.logo
+          source: visible ? root.feed.kit(part.piece.logo).logo : ""
+        }
+        RadioWaves {
+          anchors.centerIn: parent
+          width: Math.min(parent.width, parent.height) + Style.space(2); height: width
+          on: root.onAir && part.index === root.pieces.findIndex(piece => piece.icon || piece.logo)
+          // Dark on a light bar, to stand out on either.
+          color: Teams.luminance(Commons.Color.bar.text) > 0.4 ? "#2FD673" : "#0B7A3B"
+        }
       }
     }
-    Part { text: root.shownLine }
   }
 
   component Part: WidgetButton {

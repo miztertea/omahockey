@@ -1,9 +1,9 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
-import "../../data/Teams.js" as Teams
 import "../../lib"
 import "../../lib/BarLine.js" as BarLine
+import "../../lib/Bricks.js" as Bricks
 import "../../lib/Demo.js" as Demo
 import "../../lib/Format.js" as Format
 import "../../lib/Settings.js" as Settings
@@ -23,19 +23,23 @@ SettingsPage {
   readonly property string locale: Commons.I18n.formatLocale
 
   // The next game and one that's on, as told from the top team's side.
-  readonly property var look: Object.assign({}, config, { teams: config.teams.slice(0, 1) })
-  readonly property var liveGame: Demo.sample(look.teams)
-  readonly property var nextGame: feed.nextGames.find(game => [game.away, game.home].includes(look.teams[0]))
-    ?? { away: liveGame.away.abbrev, home: liveGame.home.abbrev, start: feed.now + 5 * 3600000, tbd: false }
-  readonly property var parts: live ? BarLine.live(liveGame, look, 2, strings)
-    : BarLine.next(nextGame, look, feed.now, strings, locale)
-  // An answer by what it would say.
-  function whoFor(game, style) { return BarLine.who(game, style, false, look, strings) || strings.t("off") }
+  readonly property var mine: config.teams.slice(0, 1)
+  readonly property var liveGame: Object.assign(Demo.sample(mine), {
+    situation: { side: "home", kind: "PP", abbrev: mine[0] ?? "CAR", strength: "5v4", seconds: 83 },
+    arena: nextGame.arena, tv: nextGame.tv
+  })
+  readonly property var nextGame: feed.nextGames.find(game => [game.away, game.home].includes(mine[0]))
+    ?? { away: "TOR", home: mine[0] ?? "CAR", start: feed.now + 5 * 3600000, tbd: false }
+  readonly property string which: live ? "barLive" : "barNext"
+  readonly property var game: live ? liveGame : nextGame
+  readonly property var about: ({
+    teams: mine, now: feed.now, others: 2, table: feed.standings, last: feed.results[0] ?? null, strings, locale
+  })
+  readonly property var pieces: BarLine.pieces(config[which], game, about)
 
   Section {
     title: root.strings.t("bar.look")
     Segments {
-      visible: !root.vertical
       width: parent.width
       stretch: true
       options: ["next", "live"].map(value => ({ value, label: root.strings.t("barState." + value) }))
@@ -44,44 +48,8 @@ SettingsPage {
     }
     Preview { visible: !root.vertical; width: parent.width }
     About { visible: root.vertical; text: root.strings.t("bar.vertical") }
-    Row {
-      id: icons
-      width: parent.width
-      spacing: Style.space(6)
-      Repeater {
-        model: Object.keys(Settings.BAR_ICONS)
-        delegate: Tile {
-          id: tile
-          required property string modelData
-          width: (icons.width - 6 * icons.spacing) / 7; height: Style.space(40)
-          on: root.config.barIcon === modelData
-          onClicked: root.changed({ barIcon: modelData })
-          Icon { anchors.centerIn: parent; name: tile.modelData; size: Style.space(22) }
-          Label { visible: tile.modelData === "none"; anchors.centerIn: parent; text: root.strings.t("bar.noIcon") }
-        }
-      }
-    }
-    LogoPick { visible: root.config.barIcon === "logo" }
-    Choice {
-      visible: !root.vertical && !root.live
-      page: root; key: "barNextTeams"; values: Settings.BAR_TEAMS
-      nameOf: style => root.whoFor(BarLine.sides(root.nextGame), style)
-    }
-    Choice {
-      visible: !root.vertical && !root.live
-      page: root; key: "barNextWhen"; values: Settings.BAR_WHEN
-      nameOf: style => BarLine.when(root.nextGame, style, root.feed.now, root.strings, root.locale)
-        || root.strings.t("off")
-    }
-    Choice {
-      visible: !root.vertical && root.live
-      page: root; key: "barLiveTeams"; values: Settings.BAR_TEAMS
-      nameOf: style => root.whoFor(root.liveGame, style)
-    }
-    Chips {
-      visible: !root.vertical && root.live
-      page: root; icons: ({ barScore: "\u{F03A0}", barClock: "\u{F0150}", barMore: "\u{F0279}" })
-    }
+    BrickBox { page: root; which: root.which; game: root.game; about: root.about }
+    Choice { page: root; key: "barFinal"; values: Settings.BAR_FINAL }
   }
 
   Section {
@@ -89,84 +57,7 @@ SettingsPage {
     Places { id: spots; width: parent.width }
   }
 
-  readonly property string logoTeam: BarLine.logoTeam(look, null, false) || "CAR"
-
-  // Whose logo: whichever of yours is playing, one of yours, or anybody's.
-  component LogoPick: Column {
-    id: pick
-    property bool all: false
-    readonly property var teams: root.config.teams
-    // As many as fit beside the rest; the others are under all of them.
-    readonly property var ours: teams.length > 4 ? [] : teams
-    readonly property string chosen: root.config.barLogo
-    function choose(barLogo) { root.changed({ barLogo }) }
-
-    width: parent.width
-    spacing: Style.space(8)
-    Flow {
-      id: row
-      readonly property real cell: (width - 6 * spacing) / 7
-      width: parent.width
-      spacing: Style.space(6)
-      Tile {
-        width: row.cell; height: Style.space(40)
-        on: pick.chosen === "auto"
-        onClicked: pick.choose("auto")
-        Label { anchors.centerIn: parent; text: root.strings.t("bar.autoLogo") }
-      }
-      Repeater {
-        model: pick.ours.concat(pick.ours.concat("auto").includes(pick.chosen) ? [] : pick.chosen)
-        delegate: TeamButton {
-          required property string modelData
-          width: row.cell; height: Style.space(40)
-          abbrev: modelData
-          kitFor: root.feed.kit
-          on: pick.chosen === abbrev
-          onClicked: pick.choose(abbrev)
-        }
-      }
-      Tile {
-        width: 2 * row.cell + row.spacing; height: Style.space(40)
-        on: pick.all
-        onClicked: pick.all = !pick.all
-        Label {
-          anchors.centerIn: parent
-          text: root.strings.t("bar.allTeams") + "  " + (pick.all ? "\u{F0143}" : "\u{F0140}")
-        }
-      }
-    }
-    About {
-      visible: pick.chosen === "auto" && pick.teams.length > 0
-      text: root.strings.t(pick.teams.length > 1 ? "bar.autoLogoMany" : "bar.autoLogoOne")
-        .arg(Teams.nickname(pick.teams[0]))
-    }
-    TeamGrid {
-      visible: pick.all
-      page: root
-      picked: [pick.chosen]
-      onClicked: abbrev => pick.choose(abbrev)
-    }
-  }
-
-  component Icon: Item {
-    id: icon
-    property string name: ""
-    property real size: 0
-    width: size; height: size
-    Label {
-      anchors.centerIn: parent
-      text: Settings.BAR_ICONS[icon.name] ?? ""
-      font.pixelSize: icon.size * 0.9
-    }
-    Logo {
-      // They have a margin of their own.
-      anchors { fill: parent; margins: -icon.size * 0.2 }
-      visible: icon.name === "logo"
-      source: visible ? root.feed.kit(root.logoTeam).logo : ""
-    }
-  }
-
-  // The user's bar, with the line where it goes. Each part folds away on its own.
+  // The user's bar, with the line where it goes.
   component Preview: Stage {
     id: screen
     readonly property string place: spots.target
@@ -188,48 +79,20 @@ SettingsPage {
         color: Commons.Color.bar.text
         muted: true
       }
-      Row {
+      BrickLine {
         id: line
-        height: parent.height
+        anchors.verticalCenter: parent.verticalCenter
         x: Math.max(screen.gap, Math.min(parent.width - width - screen.gap, {
           left: 0, centerBegin: time.middle - width - screen.gap, center: (parent.width - width) / 2,
           centerEnd: time.middle + time.width + screen.gap, tray: parent.width - width - Style.space(70)
         }[screen.place] ?? parent.width))
         Behavior on x { enabled: gliding.running; EaseOut { ms: 260 } }
-        Part {
-          id: mark
-          // Something always shows, or there'd be nothing to click.
-          readonly property string name: root.config.barIcon !== "none" ? root.config.barIcon
-            : BarLine.join(root.parts) ? "" : "puck"
-          shown: name !== ""
-          length: Style.space(26)
-          Icon { anchors.verticalCenter: parent.verticalCenter; name: mark.name; size: Style.space(18) }
-        }
-        TextPart { text: root.parts[0] }
-        TextPart { text: root.parts[1] && (root.parts[0] ? " · " : "") + root.parts[1] }
-        TextPart { text: root.parts[2] }
+        // Something always shows, or there'd be nothing to click.
+        pieces: root.pieces.length ? root.pieces : [{ icon: Bricks.ICONS.puck }]; feed: root.feed
       }
     }
   }
   Timer { id: gliding; interval: 400 }
-  component Part: Item {
-    property bool shown: true
-    property real length: 0
-    width: shown ? length : 0; height: parent.height
-    opacity: shown ? 1 : 0
-    clip: true
-    Behavior on width { EaseOut { ms: 180 } }
-    Behavior on opacity { EaseOut { ms: 180 } }
-  }
-  component TextPart: Part {
-    id: part
-    property string text: ""
-    shown: text !== ""
-    // What it said stays while it folds away.
-    onTextChanged: if (text) words.text = text
-    length: words.implicitWidth
-    Label { id: words; anchors.verticalCenter: parent.verticalCenter; color: Commons.Color.bar.text }
-  }
 
   // A little bar to put it on.
   component Places: Column {
@@ -285,10 +148,9 @@ SettingsPage {
         // Solid, over the mark of the place it's on.
         color: Util.mix(Commons.Color.popups.background, Commons.Color.accent, 0.4)
         Behavior on x { enabled: gliding.running; EaseOut { ms: 260 } }
-        Icon {
+        Brick {
           anchors.centerIn: parent
-          name: root.config.barIcon === "none" ? "puck" : root.config.barIcon
-          size: Style.space(20)
+          piece: root.pieces.find(({ icon, logo }) => icon || logo) ?? { icon: Bricks.ICONS.puck }; feed: root.feed
         }
       }
     }

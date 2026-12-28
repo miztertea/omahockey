@@ -5,7 +5,7 @@ const { IDS, openLeague } = require("./league")
 
 // Everything the director did in one pretend evening, by name. putAway hides
 // the scorebug the first time it comes up.
-async function evening(cache, { settings, putAway = false } = {}) {
+async function evening(cache, { settings, putAway = false, reopen = false } = {}) {
   const league = await openLeague(), said = {}
   const options = { cache, beat: 400, settings: { teams: ["CAR", "BOS"], ...settings } }
   const shell = run(`
@@ -28,7 +28,11 @@ async function evening(cache, { settings, putAway = false } = {}) {
     onNotice: (kind, game, side) => root.say("notice", [kind, game.id, side].join(" ").trim())
     onListAlertChanged: if (listAlert) root.say("alert", game.id)
   }
-  Timer { interval: 8500; running: true; onTriggered: { root.look("end"); Qt.quit() } }`,
+  Timer { interval: 8500; running: true; onTriggered: {
+    root.look("end")
+    if (${reopen}) { director.toggle(); root.say("opened", director.mode) }
+    Qt.quit()
+  } }`,
   { onSaid: (name, value) => (said[name] ||= []).push(value) })
   assert.deepEqual(await shell.exited, [])
   league.stop()
@@ -60,6 +64,13 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(goal, [["home", true]])
     assert.deepEqual(win, [["home", "CAR"]])
     assert.deepEqual([shown, end.shown], [[true, false], false], "up from the goal till after the win")
+  })
+
+  test("opened after the game, it has the score or the next one", async () => {
+    const opened = barFinal => evening("opened" + barFinal,
+      { settings: { teams: ["CAR"], show: "moments", barFinal }, reopen: true })
+    const [kept, dropped] = await Promise.all([opened(30), opened(0)])
+    assert.deepEqual([kept.opened, dropped.opened], [["game"], ["next"]])
   })
 
   test("a loss is a big moment too, and nothing to celebrate", async () => {
@@ -217,7 +228,7 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
   test("asked for after a restart, tonight's finished game comes back", async () => {
     const league = await openLeague(), said = []
     const shell = run(`
-    Feed { id: league; ${feedOptions(league.base, { settings: { teams: ["OTT"] }, cache: "after" })} }
+    Feed { id: league; ${feedOptions(league.base, { settings: { teams: ["OTT"], barFinal: 120 }, cache: "after" })} }
     Director { id: director; feed: league }
     Timer { interval: 1200; running: true; onTriggered: root.say("tray", director.toggleTray()) }
     Timer { interval: 2200; running: true; onTriggered: {
