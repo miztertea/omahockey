@@ -26,6 +26,10 @@ What's new in each version. Until 1.0, anything may still change.
 - Home Assistant gets the team's color with it, for the lights
 - Under **Settings → Notifications**, where you can also send a test and see what came back
 
+**New: an About page**
+- The version you have, what changed in each, and where to report a bug
+- And a goalie to beat, while you wait for the puck to drop
+
 **Better: the settings line up**
 - Switches for what's on or off, and sliders with notches for times and sizes, all in one column
 - The settings are as wide as the rest of the menu, with everything in them larger

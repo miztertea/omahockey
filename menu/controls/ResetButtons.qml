@@ -33,6 +33,10 @@ Column {
 
   PanelSeparator { foreground: Commons.Color.popups.text }
   Item { width: 1; height: Style.space(2) }
-  Reset { pages: [buttons.page]; text: buttons.strings.t("reset.page").arg(buttons.strings.t("tab." + buttons.page)) }
+  Reset {
+    visible: pages.length > 0
+    pages: [buttons.page].filter(page => page in Settings.RESETS)
+    text: buttons.strings.t("reset.page").arg(buttons.strings.t("tab." + buttons.page))
+  }
   Reset { pages: Object.keys(Settings.RESETS); text: buttons.strings.t("reset.all") }
 }

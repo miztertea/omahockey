@@ -24,7 +24,7 @@ KeyboardPanel {
   readonly property var director: service.director
 
   readonly property var views: ["schedule", "calendar", "standings", "playoffs", "radio"]
-  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "general"]
+  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "general", "about"]
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
@@ -328,6 +328,12 @@ KeyboardPanel {
     taken: menu.service.hotkeys.taken
     scroller: view
     onChanged: values => menu.service.saveSettings(values)
+    onLeaving: menu.dismissed()
+  }
+
+  readonly property Component aboutPage: AboutTab {
+    strings: menu.strings
+    feed: menu.feed
     onLeaving: menu.dismissed()
   }
 

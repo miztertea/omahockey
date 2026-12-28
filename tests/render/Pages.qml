@@ -90,6 +90,10 @@ Sheet {
     width: 815
     strings: sheet.strings; feed: sheet.feed
   }
+  AboutTab {
+    width: 815
+    strings: sheet.strings; feed: sheet.feed
+  }
   GeneralTab {
     width: 815
     taken: ({ "SUPER + SHIFT + M": "Music", "SUPER + SHIFT + G": "Signal" })

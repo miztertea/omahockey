@@ -287,7 +287,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `radio` | Stops the radio, or starts the last broadcast again, or your top team's |
 | `bell <game>` | Follow a game, by the league's number for it, or keep it quiet |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications` or `general` |
+| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications`, `general` or `about` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`, `panel`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime`, `final`... An unknown name lists them all |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
