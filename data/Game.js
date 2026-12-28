@@ -6,8 +6,8 @@
 
 // One game as the league last reported it. A reading, from either feed:
 //   { id, state, start, away: { abbrev, score, shots }, home: {...},
-//     period, periodType, maxRegulation, seconds, running, intermission, taken,
-//     whistles, clock, situation, shootout, events, marks, goalies, best, plays, radio }
+//     period, periodType, maxRegulation, seconds, running, intermission, taken, clock,
+//     whistles, situation, shootout, events, marks, goalies, best, plays, radio }
 // seconds is what was left on the clock when it was taken, and clock what it does on
 // the screen, see clockFor. whistles is what was left at each in this period. From
 // whistles on, it all comes only from the play-by-play; see Shots.js for the
