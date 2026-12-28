@@ -31,8 +31,10 @@ function run(qml, { screen = false, env: more = {}, onSaid = () => {} } = {}) {
   const dir = fs.mkdtempSync(path.join(scratch, "run-"))
   fs.writeFileSync(path.join(dir, "shell.qml"), `import QtQuick
 import Quickshell
+import qs.Commons as Commons
 import "file://${root}"
 import "file://${root}/data"
+import "file://${root}/menu"
 import "file://${root}/scorebug"
 ShellRoot {
   id: root

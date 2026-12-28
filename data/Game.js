@@ -1,15 +1,17 @@
 .pragma library
 .import "Clean.js" as Clean
 .import "Events.js" as Events
+.import "Plays.js" as Plays
 .import "Shots.js" as Shots
 
 // One game as the league last reported it. A reading, from either feed:
 //   { id, state, start, away: { abbrev, score, shots }, home: {...},
-//     period, periodType, maxRegulation, seconds, running, intermission,
-//     situation, shootout, events, marks, goalies, best, radio }
-// seconds is what's left on the clock. From situation on, it all comes only from
-// the play-by-play; see Shots.js for the marks,
-// goalies and best. radio is a link to each team's own broadcast, or "".
+//     period, periodType, maxRegulation, seconds, running, intermission, taken,
+//     behind, situation, shootout, events, marks, goalies, best, plays, radio }
+// seconds is what was left on the clock when it was taken, see secondsLeft. From
+// situation on, it all comes only from the play-by-play; see Shots.js for the
+// marks, goalies and best, and Plays.js. radio is a link to each team's own
+// broadcast, or "".
 
 const MAX_PLAYS = 1500
 const PERIOD_SECONDS = 1200
@@ -66,6 +68,7 @@ function read(raw) {
     marks: Shots.marks(plays, players, teams),
     goalies: Shots.goalies(plays, players, teams),
     best: Shots.best(plays, players, teams),
+    plays: Plays.called(plays, players, teams, maxRegulation),
     radio: { away: radio(away), home: radio(home) }
   }
 }
@@ -171,6 +174,45 @@ function progress(game) {
 // real: a clock put back after a review.
 function isStale(previous, next) {
   return !!previous && previous.feed !== next.feed && progress(next) < progress(previous)
+}
+
+// ---- The clock -------------------------------------------------------------
+
+// Every clock there is goes by secondsLeft: the scorebug's, the bar's, and those
+// in the menu and the lists.
+
+// Whether it counts on by itself between readings. The league says running:
+// false in an intermission, but the break counts.
+function counts(game) { return isLive(game.state) && !!(game.running || game.intermission) }
+function sinceTaken(game, now) { return counts(game) ? Math.max(0, now - game.taken) / 1000 : 0 }
+
+// Seconds on a reading's clock by now. One that's behind the league's runs at
+// half again the speed until it has caught up.
+function secondsLeft(game, now) {
+  const since = sinceTaken(game, now)
+  return Math.max(0, game.seconds - since - Math.min(game.behind || 0, since / 2))
+}
+// And in its power play, or -1.
+function penaltyLeft(game, now) {
+  const seconds = game.situation?.seconds ?? -1
+  return seconds < 0 ? -1 : Math.max(0, seconds - sinceTaken(game, now))
+}
+
+// Makes a new reading's clock go on from the last one's without a jump, unless
+// it's really somewhere else. A copy can be older than it says, and a break only
+// runs down, so there a reading above ours is wrong, and below, we're behind.
+function goOnFrom(previous, next, now) {
+  if (!previous || !counts(previous) || !counts(next)) return
+  if (previous.period !== next.period || previous.intermission !== next.intermission) return
+  const seconds = secondsLeft(previous, now), above = secondsLeft(next, now) - seconds
+  if (Math.abs(above) < (next.intermission ? 60 : 2)) {
+    // As of when it was taken, like everything else in it.
+    const since = sinceTaken(next, now), hurry = next.intermission && above < 0 ? since / 2 : 0
+    next.behind = next.intermission && above < 0 ? hurry - above : 0
+    next.seconds = seconds + since + hurry
+  }
+  const ours = penaltyLeft(previous, now), theirs = penaltyLeft(next, now)
+  if (ours >= 0 && theirs >= 0 && Math.abs(ours - theirs) < 2) next.situation.seconds += ours - theirs
 }
 
 // The sides that scored in between. Not the point a shootout win adds.

@@ -1,6 +1,6 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const { load } = require("../load")
-const Schedule = load("data/Schedule.js"), Cache = load("data/Cache.js")
+const Schedule = load("data/Schedule.js"), Cache = load("data/Cache.js"), Game = load("data/Game.js")
 
 const HOUR = 3600000, now = Date.parse("2026-12-27T01:00:00Z")
 const follow = (teams, games = {}, favorites = teams) => ({ teams, favorites, games })
@@ -111,9 +111,9 @@ test("the board: on now, later tonight, finished, with a clock that runs", () =>
   const board = Schedule.board(games, TEAMS, { [2026020000 + LIVE_CAR]: reading("LIVE", 1, 1) }, now)
   assert.deepEqual(ids(board), [LIVE_CAR, LIVE_BOS, TIME_UNKNOWN, OVER])
   const [line, unheard] = board
-  assert.equal(Schedule.secondsLeft(line, now + 5000), 595)
-  assert.equal(Schedule.secondsLeft(line, now - 5000), 600)
-  assert.equal(Schedule.secondsLeft({ ...line, running: false }, now + 5000), 600)
+  assert.equal(Game.secondsLeft(line, now + 5000), 595)
+  assert.equal(Game.secondsLeft(line, now - 5000), 600)
+  assert.equal(Game.secondsLeft({ ...line, running: false }, now + 5000), 600)
   assert.equal(unheard.seconds, -1)
 })
 
@@ -165,4 +165,12 @@ test("one game by itself", () => {
   const landing = { ...raw(9, "CAR", "NYR", 900, "FUT"), gameDate: "2027-02-01" }
   assert.deepEqual(ids([Schedule.parseGame(JSON.stringify(landing))]), [9])
   assert.equal(Schedule.parseGame("sorry"), null)
+})
+
+test("on the radio from half an hour before, those you follow first", () => {
+  const at = (id, away, home, minutes, state) =>
+    ({ id, away, home, state, start: now + minutes * 60000, tbd: false })
+  const list = [at("a", "DAL", "STL", -60, "LIVE"), at("b", "CAR", "NYR", 30, "FUT"), at("c", "EDM", "CGY", 31, "FUT"),
+    at("d", "VAN", "SEA", -200, "FINAL"), at("e", "OTT", "BUF", -300, "LIVE"), at("f", "UTA", "SJS", 10, "PPD")]
+  assert.deepEqual(Schedule.onAir(list, TEAMS, now).map(({ id }) => id), ["b", "e", "a"])
 })

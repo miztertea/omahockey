@@ -22,7 +22,7 @@ jobs:
           - { name: Lint and unit, run: "sh tests/lint.sh && node --test tests/unit/*.test.js" }
           - { name: Feed, run: node --test tests/shell/feed.test.js }
           - { name: Director, run: node --test tests/shell/director.test.js }
-          - { name: Players and recorder, run: node --test tests/shell/missing.test.js tests/shell/record.test.js }
+          - { name: Players and recorder, run: node --test tests/shell/missing.test.js tests/shell/record.test.js tests/shell/tuner.test.js }
     timeout-minutes: 15
     container: archlinux:latest
     env:

@@ -17,10 +17,16 @@ Item {
   readonly property alias director: conductor
   readonly property alias window: scorebugWindow
   readonly property alias hotkeys: keys
+  readonly property alias radio: tuner
 
   Translations { id: catalog; directory: Qt.resolvedUrl("i18n") }
 
-  Feed { id: league; watching: conductor.watching; person: conductor.person; club: conductor.club }
+  Feed {
+    id: league
+    watching: conductor.watching; person: conductor.person; club: conductor.club
+    listening: tuner.busy ? tuner.game : root.eyed
+    onScreen: conductor.shown || conductor.panelShown
+  }
 
   Director {
     id: conductor
@@ -44,18 +50,43 @@ Item {
     config: league.config
     director: conductor
     dock: scorebugWindow
+    radio: tuner
+    onListened: (id, side) => root.listen(id, side)
     onChanged: values => root.saveSettings(values)
     onRung: id => root.ring(id)
   }
 
-  readonly property bool onAir: conductor.radioLink !== "" && !gameWindow.playing
-  // Goes on with the panel closed, and quiet for a clip.
+  // ---- Radio ---------------------------------------------------------------
+
+  property string eyed: ""              // the game on the radio's page, with nothing on
+  readonly property bool onAir: tuner.link !== "" && !gameWindow.playing
+  readonly property alias levels: player.levels
+  Tuner { id: tuner; feed: league }
+  // Goes on with everything closed, and quiet for a clip.
   Radio {
-    link: conductor.radioLink
-    name: catalog.t("radio.team").arg(conductor.game?.[conductor.radio]?.abbrev ?? "")
+    id: player
+    link: tuner.link
+    name: catalog.t("radio.team").arg(tuner.team)
     quiet: !root.onAir
-    onMissing: conductor.openRadio()
-    onFailed: conductor.loseRadio("failed")
+    onMissing: tuner.openInBrowser()
+    onFailed: tuner.drop()
+  }
+
+  // On, from that side's booth or your own team's, or off if that's what is on.
+  // A game you listen to is one you follow.
+  function listen(id, side) {
+    if (tuner.on && tuner.game === id && (!side || side === tuner.side)) { tuner.stop(); return "off" }
+    tuner.tune(id, side)
+    if (!Schedule.isFollowed(league.find(id), league.config)) { conductor.letBe(id); ring(id) }
+    return "on"
+  }
+  // The one that's on, or was, or your top team's.
+  function toggleRadio() {
+    if (tuner.on) { tuner.stop(); return "off" }
+    const id = tuner.likely()
+    if (id) return listen(id, id === tuner.game ? tuner.side : "")
+    openMenu("radio")
+    return "nothing on the air"
   }
 
   Hotkeys {
@@ -64,7 +95,7 @@ Item {
     hotkeys: league.config.hotkeys
     onPressed: action => ({
       scorebug: conductor.toggle, panel: conductor.toggleTray, pin: conductor.togglePin,
-      radio: () => conductor.toggleRadio(""), games: conductor.toggleList, menu: () => root.openMenu("")
+      radio: root.toggleRadio, games: conductor.toggleList, menu: () => root.openMenu("")
     })[action]()
   }
 
@@ -113,7 +144,7 @@ Item {
     function toggle(): string { return conductor.toggle() }
     function tray(): string { return conductor.toggleTray() }
     function pin(): string { return conductor.togglePin() }
-    function radio(): string { return conductor.toggleRadio("") }
+    function radio(): string { return root.toggleRadio() }
     function list(): string { return conductor.toggleList() }
     function select(id: string): string { return conductor.select(id) ? "ok" : "not on now" }
     function show(id: string): string { return conductor.showGame(id) }
@@ -137,7 +168,8 @@ Item {
       return JSON.stringify({
         shown: conductor.shown, teams: league.config.teams, favorites: league.config.favorites,
         games: league.config.games,
-        game: conductor.game, board: conductor.board, next: league.nextGames[0] ?? null
+        game: conductor.game && Object.assign({}, conductor.game, { plays: undefined }),
+        board: conductor.board, next: league.nextGames[0] ?? null
       })
     }
   }

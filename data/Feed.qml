@@ -21,11 +21,12 @@ import "../lib/Paths.js" as Paths
 // All of it comes from the NHL: the schedule every 30 minutes, the standings
 // and bracket every 6 hours and after a followed game, and logos once a month.
 // While a followed game is on, its play-by-play as each new copy is published;
-// when several are, one request for the scores covers the rest. More about a
+// when several are, one request for the scores covers the rest. The one on the
+// radio has its play-by-play read too. More about a
 // game, a player or a team only while somebody has it open, and who's close to
 // a milestone every 3 hours: see Almanac.qml.
 // Nothing is fetched until a team or a game is picked or somebody looks at the
-// schedule, or in the background with autoRefresh off.
+// schedule. With autoRefresh off, only what somebody has open is kept up to date.
 //
 // The league, its logos and its pictures are kept in cacheDir, so there's
 // something to show at login before the network is up.
@@ -45,10 +46,15 @@ Item {
 
   readonly property var config: Settings.read(settings)
   readonly property bool following: config.teams.length > 0 || Object.keys(config.games).length > 0
-  readonly property bool needed: following || browsing
+  // The scorebug or the panel is up. They, the league's pages and the radio are
+  // kept going, whatever autoRefresh says: that's for when they're not.
+  property bool onScreen: false
+  readonly property bool updating: config.autoRefresh || onScreen || browsing || listening !== ""
+  readonly property bool needed: following || browsing || listening !== ""
 
   property var schedule: []
   property var readings: ({})   // by game id, the latest from either live feed
+  property var calls: ({})      // by game id, its play-by-play: kept for the next look at it
   property bool browsing: false // somebody is looking at the whole schedule
   property var others: ({})     // and what that takes: readings of everybody else's games
   property var standings: []    // every team, see Standings.js
@@ -56,6 +62,7 @@ Item {
   property var savedLogos: ({}) // the ones on disk, by name
   property string pinned: ""    // the game picked by hand
   property string guest: ""     // and somebody else's, followed while it's up
+  property string listening: "" // the game on the radio, or on its page
   property string watching: ""  // the game that's open, if any
   property alias person: books.person   // and the player and team, see Almanac.qml
   property alias club: books.club
@@ -102,6 +109,8 @@ Item {
   function find(id) { return games.find(g => g.id === id) ?? further.find(g => g.id === id) ?? null }
   // What was read of a guest gets old once it's gone.
   onGuestChanged: dropOldReadings()
+  // Once whoever changed it is done: the radio's page goes by the readings.
+  onListeningChanged: Qt.callLater(dropOldReadings)
 
   // All about a game that's over, once: it's asked for after a restart, or when
   // only its score was followed.
@@ -117,7 +126,7 @@ Item {
     property string wanted: ""          // by whoever asked last
     onDone: output => {
       const reading = Game.parsePlayByPlay(output)
-      if (reading) root.take([reading], "game", 0)
+      if (reading) root.take(root.timed([reading], 0), "game")
       if (wanted !== game) root.look(wanted)
       else if (!reading) root.lookFailed()
     }
@@ -144,7 +153,7 @@ Item {
     now = Date.now()
     fetchSchedule()
     fetchStandings()
-    fetchGame()
+    liveGames.forEach(game => game.fetch())
     fetchScores()
   }
 
@@ -198,12 +207,12 @@ Item {
   function pulse() {
     now = Date.now()
     if (browsing) goFurther()
-    if (!config.autoRefresh || !needed) return
+    if (!updating || !needed) return
     if (now >= scheduleDue) fetchSchedule()
     if (now >= standingsDue) fetchStandings()
     if (now >= logosDue) fetchLogos()
     // The live feeds time themselves, once there's been a first look.
-    if (!gameTimer.running) fetchGame()
+    liveGames.filter(game => !game.timed).forEach(game => game.fetch())
     if (!scoresTimer.running) fetchScores()
   }
 
@@ -212,8 +221,7 @@ Item {
   readonly property string followKey: config.teams.concat(Object.keys(config.games)).join()
   onFollowKeyChanged: if (ready) Qt.callLater(pulse)
   onNeededChanged: if (ready) Qt.callLater(pulse)
-  // A newly shown game doesn't wait for the next beat.
-  onCurrentIdChanged: if (ready && currentId && config.autoRefresh) Qt.callLater(fetchGame)
+  onUpdatingChanged: if (ready) Qt.callLater(pulse)
 
   Component.onCompleted: {
     const saved = Cache.read(cacheFile.text(), Date.now())
@@ -398,31 +406,44 @@ Item {
 
   // ---- Live games ----------------------------------------------------------
 
-  PublishTimer { id: gameTimer; beat: root.beat; onDue: if (root.config.autoRefresh) root.fetchGame() }
+  // The one on the scorebug, and the one on the radio if that's another.
+  readonly property list<LiveGame> liveGames: [
+    LiveGame { game: root.currentId },
+    LiveGame { game: root.listening === root.currentId ? "" : root.listening }
+  ]
+  component LiveGame: Item {
+    id: live
+    property string game: ""
+    readonly property alias timed: timer.running
+    // A new one doesn't wait for the next beat.
+    onGameChanged: if (root.ready && root.updating) Qt.callLater(fetch)
+
+    function fetch() {
+      if (!game || ask.running || Game.isFinal(root.readings[game]?.state)) return
+      ask.game = game
+      ask.get(root.api + "gamecenter/" + game + "/play-by-play", ["-w", Reply.HEADERS])
+    }
+    PublishTimer { id: timer; beat: root.beat; onDue: if (root.updating) live.fetch() }
+    Ask {
+      id: ask
+      property string game: ""
+      onDone: output => {
+        const reply = Reply.parse(output)
+        const isNews = timer.heard(reply)
+        // Another game was put up meanwhile.
+        if (game !== live.game) timer.interval = 1
+        const reading = isNews ? Game.parsePlayByPlay(reply.body) : null
+        if (reading) root.take(root.timed([reading], reply.age), "game")
+      }
+    }
+  }
+  function isRead(game) { return game.id === currentId || game.id === listening }
+
   PublishTimer {
     id: scoresTimer
     beat: root.beat
     fallback: 2 * root.beat
-    onDue: if (root.config.autoRefresh) root.fetchScores()
-  }
-
-  function fetchGame() {
-    if (!currentId || gameFetch.running) return
-    gameFetch.game = currentId
-    gameFetch.get(api + "gamecenter/" + currentId + "/play-by-play", ["-w", Reply.HEADERS])
-  }
-
-  Ask {
-    id: gameFetch
-    property string game: ""
-    onDone: output => {
-      const reply = Reply.parse(output)
-      const isNews = gameTimer.heard(reply)
-      // Another game was put up meanwhile.
-      if (game !== root.currentId) gameTimer.interval = 1
-      const reading = isNews ? Game.parsePlayByPlay(reply.body) : null
-      if (reading) root.take([reading], "game", reply.age)
-    }
+    onDue: if (root.updating) root.fetchScores()
   }
 
   // The other games on now. The league files a game under its own day, which
@@ -430,7 +451,7 @@ Item {
   function fetchScores() {
     if (scoresFetch.running) return
     const looked = browsing ? leagueGames.filter(g => Schedule.isOn(g, Date.now())) : []
-    const days = [...new Set(activeGames.filter(g => g.id !== currentId).concat(looked).map(g => g.day))]
+    const days = [...new Set(activeGames.concat(looked).filter(g => !isRead(g)).map(g => g.day))]
     if (!days.length) return
     scoresFetch.turn++
     scoresFetch.get(api + "score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
@@ -442,30 +463,44 @@ Item {
     onDone: output => {
       const reply = Reply.parse(output)
       const scores = scoresTimer.heard(reply) ? Game.parseScores(reply.body) : null
-      // The one on the scorebug has the better feed.
+      // Those with a play-by-play have the better feed.
       if (!scores) return
-      root.take(scores.filter(g => g.id !== root.currentId), "scores", reply.age)
-      if (root.browsing) root.others = root.byId(scores, reply.age)
+      root.timed(scores, reply.age)
+      root.take(scores.filter(g => !root.isRead(g)), "scores")
+      if (root.browsing) root.others = root.byId(scores)
     }
   }
 
-  onBrowsingChanged: if (browsing && config.autoRefresh) fetchScores()
+  onBrowsingChanged: if (browsing) fetchScores()
 
-  function byId(list, age) {
+  function byId(list) {
     const found = {}
-    list.forEach(game => { found[game.id] = Object.assign({}, game, { taken: Date.now() - age * 1000 }) })
+    list.forEach(game => { found[game.id] = game })
     return found
   }
 
-  // New readings, from one of the two feeds, taken age seconds ago.
-  function take(list, feed, age) {
-    const latest = Object.assign({}, readings)
+  // Notes on new readings that they were taken age seconds ago, with their
+  // clocks going on from the last ones.
+  function timed(list, age) {
+    const at = Date.now()
+    list.forEach(game => {
+      game.taken = at - age * 1000
+      Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
+    })
+    return list
+  }
+
+  // New readings, from one of the two feeds.
+  function take(list, feed) {
+    const latest = Object.assign({}, readings), heard = {}
+    schedule.filter(({ id }) => calls[id]).forEach(({ id }) => { heard[id] = calls[id] })
     const starts = [], overtimes = [], ends = [], goals = [], feats = []
     list.filter(isWanted).forEach(game => {
       const previous = latest[game.id]
-      Object.assign(game, { feed, taken: Date.now() - age * 1000 })
+      game.feed = feed
       if (Game.isStale(previous, game)) return
       latest[game.id] = game
+      if (game.plays) heard[game.id] = game.plays
       if (!previous) return
       const sides = Game.goalsBetween(previous, game)
       if (sides.length) goals.push({ game, sides })
@@ -479,6 +514,7 @@ Item {
       if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
     })
     now = Date.now()
+    calls = heard
     readings = latest
     ends.forEach(game => finished(game))
     updated()
@@ -490,7 +526,7 @@ Item {
     if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)
   }
 
-  function isWanted(game) { return game.id === guest || Schedule.isFollowed(game, config) }
+  function isWanted(game) { return game.id === guest || game.id === listening || Schedule.isFollowed(game, config) }
 
   function dropOldReadings() {
     const kept = {}
@@ -512,7 +548,7 @@ Item {
     // The stars and highlights take a while anyway.
     interval: (root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching) ? 1 : 5) * root.minute
     repeat: true
-    running: root.watching !== "" && root.config.autoRefresh
+    running: root.watching !== ""
     onTriggered: root.fetchDetails()
   }
   Timer {

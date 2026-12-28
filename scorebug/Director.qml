@@ -1,5 +1,4 @@
 import QtQuick
-import qs.Commons
 import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
@@ -211,8 +210,8 @@ Item {
   }
 
   // Puts any of the games in the lists up on the scorebug. One that's over or
-  // still to come is there for what's in the panel.
-  function select(id) {
+  // still to come is there for what's in the panel. all: open that for any.
+  function select(id, all = false) {
     if (demoing) return false
     const found = feed.find(id)
     if (!found) return false
@@ -226,11 +225,12 @@ Item {
       delete dismissed[id]
       sync()
       show("game")
+      if (all) trayOpen = true
     } else if (later) {
       show("next", 10000)
       trayOpen = true
     } else {
-      lookBack(id, !on)
+      lookBack(id, all || !on)
     }
     return true
   }
@@ -326,7 +326,6 @@ Item {
   }
 
   function setGame(next) {
-    if (game?.id !== next.id) radio = radioTrouble = ""
     gameClock.set(next)
     game = next
   }
@@ -342,6 +341,9 @@ Item {
       if (shown && mode === "game") hide()
     }
   }
+
+  // One that's on already doesn't come up just because it's followed now.
+  function letBe(id) { if (Game.isLive(feed.find(id)?.state)) dropped[id] = true }
 
   function showPuckDrops() {
     if (demoing || config.show !== "game") return
@@ -440,38 +442,6 @@ Item {
   component Cue: Timer {
     property var what: []
     function play(...args) { what = args; restart() }
-  }
-
-  // ---- Radio ---------------------------------------------------------------
-
-  property string radio: ""           // whose broadcast is on: "away" or "home"
-  property string radioTrouble: ""    // "failed", or "elsewhere" for in the browser
-  property string lostRadio: ""       // the link that was for
-  readonly property string radioLink: game?.radio?.[radio] ?? ""
-
-  // side: "" for our own team's, or off if any is on.
-  function toggleRadio(side) {
-    if (!side && !radio) side = ourSide
-    radioTrouble = ""
-    radio = side !== radio && game?.radio?.[side] ? side : ""
-    return radio ? "on" : "off"
-  }
-  function loseRadio(trouble) {
-    lostRadio = radioLink || lostRadio
-    radio = ""
-    radioTrouble = trouble
-  }
-  // Without ffmpeg, or by hand when it failed.
-  function openRadio() {
-    loseRadio("elsewhere")
-    Util.execArgv(["xdg-open", lostRadio])
-  }
-
-  // Not all night, if it's forgotten.
-  Timer {
-    interval: 30 * 60000
-    running: root.radio !== "" && Game.isFinal(root.game?.state)
-    onTriggered: root.radio = ""
   }
 
   // ---- Notifications -------------------------------------------------------

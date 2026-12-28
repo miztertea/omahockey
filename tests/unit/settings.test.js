@@ -80,7 +80,7 @@ test("a team can go its own way", () => {
   assert.deepEqual(config.ownLogos, { BOS: "70s" })
 })
 
-test("the panel's place is on the screen, or none", () => {
+test("the panel's place, like the menu's, is on the screen, or none", () => {
   const at = value => read({ panelAt: value }, "panelAt")[0]
   assert.deepEqual([undefined, "left", { x: 0.5 }].map(at), [null, null, null])
   assert.deepEqual(at({ x: -3, y: 0.25 }), { x: 0, y: 0.25 })

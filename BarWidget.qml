@@ -54,6 +54,14 @@ BarWidget {
   }
   function close() { popupOpen = false }
 
+  // Pinned, the menu stays up next to the apps and the bar's other panels.
+  property bool pinned: false
+  onPopupOpenChanged: if (!popupOpen) pinned = false
+  onPinnedChanged: {
+    if (pinned) bar.releasePopout(root)
+    else if (popupOpen) bar.requestPopout(root)
+  }
+
   // Another panel in the bar is opening, and its card takes over from this one.
   property bool popoutSwitchClosing: false
   function closeForPopoutSwitch() {
@@ -73,21 +81,26 @@ BarWidget {
 
   // What the menu hangs from: the widget's place when it opened, or was moved.
   // From the widget itself the menu would slip out from under the mouse whenever
-  // the text beside the icon got longer or shorter.
+  // the text beside the icon got longer or shorter. It stays a child of the
+  // widget: in the window's own item it crashed the shell when a display went.
   Item {
     id: hook
-    parent: root.QsWindow.window?.contentItem ?? root
+    property point place
     function follow() {
-      const at = root.mapToItem(parent, 0, 0)
-      x = at.x; y = at.y
+      place = root.mapToItem(null, 0, 0)
       width = root.width; height = root.height
+      hold()
+    }
+    function hold() {
+      const at = root.mapToItem(null, 0, 0)
+      x = place.x - at.x; y = place.y - at.y
     }
     // The bar takes a moment to lay itself out.
     function settle() { follow(); settling.restart() }
   }
   TransformWatcher {
-    a: hook.parent; b: root
-    onTransformChanged: if (settling.running) hook.follow()
+    a: root.QsWindow.window?.contentItem ?? null; b: root
+    onTransformChanged: settling.running ? hook.follow() : hook.hold()
   }
   Timer { id: settling; interval: 500 }
   onSectionChanged: hook.settle()
@@ -114,7 +127,10 @@ BarWidget {
       owner: root
       open: root.popupOpen
       section: root.section
-      onDismissed: root.close()
+      pinned: root.pinned
+      onPinToggled: root.pinned = !root.pinned
+      onDismissed: if (!root.pinned) root.close()
+      onCloseAsked: root.close()
       onMoved: section => root.moveTo(section)
     }
   }
@@ -160,7 +176,7 @@ BarWidget {
     if (!following && !director.demoing) return catalog.t("pickTeams")
     const config = Object.assign({}, settings, { teams })
     if (tonight) {
-      const shown = Object.assign({}, tonight, { seconds: Schedule.secondsLeft(tonight, now) })
+      const shown = Object.assign({}, tonight, { seconds: Game.secondsLeft(tonight, now) })
       return BarLine.join(BarLine.live(shown, config, playing.includes(tonight) ? playing.length - 1 : 0, catalog))
     }
     return next ? BarLine.join(BarLine.next(next, config, feed.now, catalog, Commons.I18n.formatLocale)) : ""
@@ -208,11 +224,11 @@ BarWidget {
     bar: root.bar
     // What was left out is in the tooltip.
     tooltipText: (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
-      + (root.director?.radio ? catalog.t("radio.team").arg(root.director.game[root.director.radio].abbrev) + "\n" : "")
+      + (root.onAir ? catalog.t("radio.team").arg(root.service?.radio.team ?? "") + "\n" : "")
       + catalog.t(root.following ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
     onPressed: mouseButton => {
-      if (root.popupOpen) root.close()
+      if (root.popupOpen && (!root.pinned || mouseButton === Qt.RightButton)) root.close()
       else if (mouseButton === Qt.RightButton || !root.following) root.open()
       else if (root.director.toggle() === "nothing to show") root.open()
     }

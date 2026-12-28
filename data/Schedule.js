@@ -164,6 +164,17 @@ function around(games, follow, now) {
 // Has begun, or should have, and isn't over.
 function isOn(game, now) { return game.start <= now && !Game.isFinal(game.state) && !Game.isCalledOff(game.state) }
 
+// What's on the radio, or about to be: the pregame starts half an hour before.
+// Those you follow come first.
+function isOnAir(game, now) {
+  return Game.isLive(game.state) || Game.isAhead(game.state) && !game.tbd
+    && game.start - now <= 30 * MINUTE && now - game.start < 6 * HOUR
+}
+function onAir(games, follow, now) {
+  const place = game => Math.min(rank(game, follow), 1000)
+  return games.filter(game => isOnAir(game, now)).sort((a, b) => place(a) - place(b) || a.start - b.start)
+}
+
 // The lists of games show tonight's: on now, then later, then finished. A line
 // is shaped like a reading, whether or not there's been one, with seconds at
 // -1 for a clock not heard from.
@@ -179,11 +190,8 @@ function line(game, reading) {
     id: game.id, state: game.state, start: game.start, tbd: game.tbd, arena: game.arena, tv: game.tv,
     away: { abbrev: game.away, score: game.awayScore }, home: { abbrev: game.home, score: game.homeScore },
     period: r.period, periodType: r.periodType, maxRegulation: r.maxRegulation, seconds: r.seconds,
-    running: !!r.running && !r.intermission, intermission: !!r.intermission, taken: r.taken || 0
+    // The break counts down too.
+    running: !!r.running || !!r.intermission, intermission: !!r.intermission, taken: r.taken || 0,
+    behind: r.behind || 0
   }
-}
-
-// Seconds left on a line's clock, counted on from when it was read.
-function secondsLeft(line, now) {
-  return Math.max(0, line.seconds - (line.running ? Math.max(0, now - line.taken) / 1000 : 0))
 }

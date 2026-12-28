@@ -55,10 +55,16 @@ const pages = {
   ["score/" + day]: n => ({ games: [car(1), bos(n), dal(n), edm(n), van()] }),
   [`gamecenter/${IDS.car}/play-by-play`]: n => {
     const game = car(n)
-    game.homeTeam.radioLink = "https://example.invalid/car.m3u8"
+    // Gone at the final, as the league's are.
+    if (game.gameState === "LIVE") game.homeTeam.radioLink = "https://example.invalid/car.m3u8"
     return { ...game, plays: [] }
   },
   [`gamecenter/${IDS.bos}/play-by-play`]: () => ({ ...bos(9), plays: [] }),
+  [`gamecenter/${IDS.dal}/play-by-play`]: n => {
+    const game = dal(n)
+    game.awayTeam.radioLink = "https://example.invalid/dal.m3u8"
+    return { ...game, plays: [] }
+  },
   [`gamecenter/${IDS.over}/play-by-play`]: () => ({ ...over(), plays: [] }),
   [`gamecenter/${IDS.next}/landing`]: () => ({
     id: Number(IDS.next), gameState: "FUT", awayTeam: { id: 1, abbrev: "CAR" }, homeTeam: { id: 2, abbrev: "BOS" },

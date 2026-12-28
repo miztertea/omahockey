@@ -13,6 +13,8 @@ OverlayWindow {
 
   required property var director
   required property var dock            // the ScorebugWindow
+  required property var radio           // the Tuner
+  signal listened(string id, string side)
   signal changed(var values)            // settings to save
   signal rung(string id)                // a game's bell
   readonly property bool playing: panel.video !== ""
@@ -43,15 +45,6 @@ OverlayWindow {
     value: Qt.point(win.dock.origin.x + panel.dockX, win.dock.origin.y)
     restoreMode: Binding.RestoreNone
   }
-  readonly property point home: Qt.point(under.x, under.y + panel.dockY)
-  readonly property var saved: config.panelAt
-  property bool moving: false
-  property point start
-  property point held                   // where the drag has it
-  // Its place under the scorebug holds on to it a little.
-  readonly property bool docked: moving
-    ? Math.abs(held.x - home.x) < 48 && Math.abs(held.y - home.y) < 48 : !saved
-  readonly property point spot: docked ? home : moving ? held : Qt.point(saved.x * areaW, saved.y * areaH)
 
   Binding { target: win.director; property: "person"; value: panel.person }
   Binding { target: win.director; property: "club"; value: panel.club }
@@ -62,14 +55,19 @@ OverlayWindow {
     bug: win.dock.bug
     shown: win.director.panelShown
     pinned: win.director.pinned
-    radio: win.director.radio
-    radioTrouble: win.director.radioTrouble
-    onRadioOpened: win.director.openRadio()
-    sliding: win.docked
-    room: win.docked ? dockRoom : win.areaH - 2 * (win.gap + pad)
+    readonly property bool tuned: win.radio.game === win.director.game?.id
+    radio: tuned && win.radio.on ? win.radio.side : ""
+    radioTrouble: tuned ? win.radio.trouble : ""
+    onRadioOpened: win.radio.openInBrowser()
+    room: mover.docked ? dockRoom : win.areaH - 2 * (win.gap + pad)
 
-    x: Math.round(Util.clamp(win.spot.x, win.gap, Math.max(win.gap, win.areaW - width - win.gap)))
-    y: Math.round(Util.clamp(win.spot.y, win.gap, Math.max(win.gap, win.areaH - height - win.gap)))
+    mover.home: Qt.point(win.under.x, win.under.y + dockY)
+    mover.saved: win.config.panelAt
+    mover.areaW: win.areaW
+    mover.areaH: win.areaH
+    mover.onPlaced: at => win.changed({ panelAt: at })
+    x: mover.xIn(win.gap, win.gap)
+    y: mover.yIn(win.gap, win.gap)
 
     // There's none to ring once it's over.
     bell: {
@@ -79,14 +77,7 @@ OverlayWindow {
     }
     onBellToggled: win.rung(win.director.subject.id)
     onPinToggled: win.director.pinned = !win.director.pinned
-    onRadioToggled: side => win.director.toggleRadio(side)
+    onRadioToggled: side => win.listened(win.director.game.id, side)
     onClosed: win.director.trayOpen = false
-
-    onMoveStarted: { win.start = Qt.point(x, y); win.held = win.start; win.moving = true }
-    onMoved: (dx, dy) => win.held = Qt.point(win.start.x + dx, win.start.y + dy)
-    onMoveEnded: {
-      win.changed({ panelAt: win.docked ? null : { x: x / win.areaW, y: y / win.areaH } })
-      win.moving = false
-    }
   }
 }

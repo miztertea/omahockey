@@ -38,7 +38,8 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 |---|---|
 | **Live scorebug** | Score, clock, period, shots, power plays, pulled goalies and shootouts, in six designs |
 | **Game panel** | Goals, penalties, a shot map, stats, lineups, player and team pages, recaps |
-| **Video and radio** | The league's clips and your team's own radio broadcast, without a browser |
+| **Radio** | Any game's broadcast, from either team's booth, with the play-by-play as it comes in |
+| **Video** | The league's clips, without a browser |
 | **Calendar** | The whole season, for your teams, a division or any one team |
 | **Standings** | All four divisions on one page |
 | **Playoffs** | This season's bracket, and every one since 1918, game by game |
@@ -62,6 +63,14 @@ Click any player or team in it for a page of their own. Drag the panel anywhere 
 it to keep it up.
 
 ![A preview, projected lineups, a goal, a player's page and the shot map](docs/pages.png)
+
+### Listen in
+
+<p align="center"><img src="docs/radio.webp" alt="The Radio page: the matchup, the player, the play-by-play, and what else is on the air" width="900"></p>
+
+Pick any game that's on the air, and either team's booth. It plays on with the menu closed,
+whatever the scorebug shows, and through the postgame. A game you listen to joins the ones
+you follow. Broadcasts start about half an hour before the game.
 
 ### Relive any playoffs since 1918
 
@@ -161,14 +170,17 @@ later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 |---|---|
 | Drag its top bar | Put it anywhere. Near the scorebug, it snaps back |
 | Pin | Keep it up after the scorebug goes |
-| Headphones | Your team's radio broadcast. It plays on with the panel closed |
+| Headphones | This game's radio broadcast. It plays on with the panel closed |
 | Bell | Follow this one game, or keep it quiet |
 | Click a goal, a player or a team | All about it |
 
 | Menu | |
 |---|---|
 | Click a game | Its preview, its recap, or the live game |
+| Drag its top bar | Put it anywhere. Near its place under the bar, it snaps back |
+| Pin | Keep it up while you do something else |
 | Right click a game, or click its bell | Follow it, or keep it quiet |
+| Radio | Click a game on the air to listen. Space starts and stops it |
 | Calendar keys | Arrows by day and week, Page Up and Page Down by month, Home for today |
 | Playoffs keys | Left and right by year, Page Up and Page Down by ten, up and down by game, Space to play, Home for this season |
 
@@ -202,7 +214,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `notifyAgainst` | `false` | The other team scores |
 | `notifyOvertime` | `true` | Overtime |
 | `notifyFinal` | `true` | Final score |
-| `autoRefresh` | `true` | Update in the background |
+| `autoRefresh` | `true` | Update in the background. Off, only what you have open is kept up to date |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
 | `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
 | `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, a team's `logo`, or `none` |
@@ -219,6 +231,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `scale` | `1` | How big `custom` is next to medium, 0.5 to 3. The slider and resizing set it |
 | `edge` | `top` | `top` or `bottom` of the screen |
 | `x` | `0` | How far from the middle toward the left (`-1`) or right (`1`). Dragging sets it |
+| `menuAt` | none | Where the menu is, the same way as `panelAt` |
 | `panelAt` | none | Where the panel about the game is, as shares of the screen: `{ "x": 0, "y": 0 }` is the top left. Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
@@ -233,10 +246,10 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 |---|---|
 | `toggle`, `tray`, `list` | The scorebug, the panel under it, the other games |
 | `pin` | Keep that panel open when the scorebug goes, or not |
-| `radio` | Your team's broadcast, on or off |
+| `radio` | Stops the radio, or starts the last broadcast again, or your top team's |
 | `bell <game>` | Follow a game, by the league's number for it, or keep it quiet |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
+| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`, `panel`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
@@ -258,17 +271,19 @@ sent anywhere, and nothing is fetched until you pick a team or open the menu.
 | Logos and photos | `assets.nhle.com`, `media.d3.nhle.com` | Once, then from your disk. Checked again after a week or a month |
 | Clips | The league's video host, Brightcove | When you play one |
 | Radio | The team's own stream | While you listen |
+| Its play-by-play | `api-web.nhle.com` | About every 20 seconds, while you listen or have the Radio page open |
 | Past playoffs | They come with the plugin. Who scored is from `api-web.nhle.com` | When you open a series |
 
 To stop all background updates, turn off **Update in the background** under Settings,
-General. That's also where you see how much space the saved pictures take, set a limit, and
+General. What you have open still keeps up. That's also where you see how much space the saved pictures take, set a limit, and
 clear them. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 
 ## Questions
 
 | | |
 |---|---|
-| **Can I watch games with it?** | No. It plays the clips the league puts up for free, and your team's radio broadcast. The panel says which channels have the game |
+| **Can I watch games with it?** | No. It plays the clips the league puts up for free, and the teams' radio broadcasts. The panel says which channels have the game |
+| **Why isn't the play-by-play in step with the radio?** | They come separately, so either can be a little ahead |
 | **Will it spoil my stream?** | It can be ahead of one. Set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
 | **Is it heavy?** | About 10 MB of memory. A video takes some 230 MB while it's open, and about 80 MB of that stays until the shell restarts |
 | **Do I need an account?** | No, and no API key |
