@@ -169,13 +169,14 @@ Item {
     poppedUp = false
     held = ""
     sync()
+    const latest = feed.finals.find(feed.isJustOver)
     if (game && feed.currentId === game.id) {
       delete dismissed[game.id]
       show("game")
-    } else if (game && Schedule.isRecent(game, Date.now())) {
+    } else if (game && feed.isJustOver(game)) {
       show("game", 20000)
-    } else if (feed.finals.some(g => Schedule.isRecent(g, Date.now()))) {
-      lookBack(feed.finals[0].id, false)
+    } else if (latest) {
+      lookBack(latest.id, false)
     } else if (nextGame) {
       show("next", 10000)
     } else {

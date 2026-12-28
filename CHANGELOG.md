@@ -25,9 +25,10 @@ What's new in each version. Until 1.0, anything may still change.
 **New: the menu goes where you want it**
 - Drag it by its top bar, and pin it to keep it up next to your apps
 
-**New: the bar moves on after a game**
-- Half an hour after the final horn, your next game takes the score's place. It used to take
-  most of the night. Choose how long under **Settings → Bar**
+**New: on to the next game sooner**
+- Half an hour after the final horn, your next game takes the score's place in the bar,
+  and when you open the scorebug. It used to take most of the night. Choose how long under
+  **Settings → Bar**
 
 **New: a steady clock, in step with your broadcast**
 - Everything runs 25 seconds behind the game, so the clock knows where it's headed and

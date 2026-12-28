@@ -4,7 +4,6 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "data/Game.js" as Game
-import "data/Schedule.js" as Schedule
 import "data/Teams.js" as Teams
 import "lib"
 import "lib/BarLine.js" as BarLine
@@ -160,8 +159,7 @@ BarWidget {
     if (!director || !feed) return null
     const id = director.demoing && director.game ? director.game.id : feed.currentId
     return playing.find(g => g.id === id) ?? playing[0]
-      ?? director.board.find(g => Schedule.isJustOver(g, feed.horns[g.id], feed.config.barFinal, feed.now))
-      ?? null
+      ?? director.board.find(feed.isJustOver) ?? null
   }
   // Or else the next one.
   readonly property var next: feed?.nextGames[0] ?? null

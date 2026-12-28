@@ -84,6 +84,8 @@ Item {
   readonly property var results: Schedule.results(games, config)
   readonly property var leagueGames: Schedule.around(games, config, now)
   readonly property var finals: Schedule.finals(games, config, now)
+  // Its score is still worth a look, for as long as the settings say.
+  function isJustOver(game) { return Schedule.isJustOver(game, horns[game.id], config.barFinal, now) }
   // The game for the scorebug: the one picked, while it's on, or the top one.
   readonly property var current: games.find(g => g.id === guest && Schedule.isOn(g, now))
     ?? activeGames.find(g => g.id === pinned) ?? activeGames[0] ?? null

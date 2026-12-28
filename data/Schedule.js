@@ -136,9 +136,6 @@ function startingSoon(games, follow, now, minutes) {
     .filter(game => hasBell(game, follow) && !game.tbd && game.start - now <= minutes * MINUTE)
 }
 
-// The latest score is still worth a look, though it's no longer up.
-function isRecent(game, now) { return Game.isFinal(game.state) && now - game.start < 8 * HOUR }
-
 // In the first minutes after it ended. The league doesn't say when that was:
 // horn is when we heard it, and without one it took as long as they usually do.
 function isJustOver(game, horn, minutes, now) {
