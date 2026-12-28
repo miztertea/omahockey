@@ -393,8 +393,8 @@ sh ~/.config/omarchy/plugins/miztertea.omahockey/tools/report.sh
 ```
 
 It copies what's needed to find out: versions, screens, settings, what the plugin knows and
-its lines in the log, without your user name or where your webhooks go. Look through it, then paste it in a
-[new issue](https://github.com/miztertea/omahockey/issues/new/choose).
+its lines in the log, without your user name or where your webhooks go. Look through it,
+then paste it in a [new issue](https://github.com/miztertea/omahockey/issues/new/choose).
 
 ## Contributing
 
