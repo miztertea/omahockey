@@ -104,6 +104,7 @@ Row {
     Section {
       title: root.strings.t("schedule.around")
       corner: PanelActionButton {
+        focusable: true
         foreground: Commons.Color.accent
         iconText: Settings.PAGE_ICONS.calendar
         tooltipText: root.strings.t("tab.calendar")
@@ -113,8 +114,7 @@ Row {
       }
       Games {
         visible: lines.length > 0
-        lines: root.feed.leagueGames
-          .map(game => Schedule.line(game, root.feed.readings[game.id] ?? root.feed.others[game.id]))
+        lines: root.feed.leagueGames.map(root.feed.lineOf)
       }
       Label {
         visible: root.feed.leagueGames.length === 0
@@ -140,20 +140,14 @@ Row {
     property var lines: []
     width: parent.width
     spacing: Style.space(6)
-    Repeater {
-      // A game that changes keeps its row.
-      model: ScriptModel { values: list.lines; objectProp: "id" }
-      delegate: GameRow {
-        required property var modelData
-        entry: modelData
-        strings: root.strings
-        feed: root.feed
-        unit: width / 380
-        now: clock.date.getTime()
-        selected: modelData.id === root.shownId
-        onPicked: root.picked(modelData.id)
-        onRung: root.rung(modelData.id)
-      }
+    GameRows {
+      lines: list.lines
+      strings: root.strings
+      feed: root.feed
+      now: clock.date.getTime()
+      selected: root.shownId
+      onPicked: id => root.picked(id)
+      onRung: id => root.rung(id)
     }
   }
 

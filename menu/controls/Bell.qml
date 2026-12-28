@@ -6,6 +6,7 @@ import qs.Ui
 PanelActionButton {
   property bool on: false
 
+  focusable: true
   foreground: on ? Commons.Color.accent : Commons.Color.popups.text
   iconText: on ? "\u{F009A}" : "\u{F0A91}"        // bell, and one crossed out
   opacity: on ? 1 : 0.7

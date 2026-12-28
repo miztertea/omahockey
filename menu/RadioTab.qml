@@ -31,14 +31,13 @@ Row {
   readonly property var broadcasts: Schedule.onAir(feed.games, feed.config, feed.now)
   readonly property var game: (radio.busy ? feed.find(radio.game) : null)
     ?? feed.activeGames[0] ?? feed.nextGames[0] ?? broadcasts[0] ?? null
-  function lineOf(game) { return Schedule.line(game, feed.readings[game.id] ?? feed.others[game.id]) }
   // Whose play-by-play to read, with nothing on.
   // By id: with new readings the games are new ones, and not all at once.
   readonly property string eyed: isOnAir(game) ? game.id : ""
   function isOnAir(game) { return broadcasts.some(({ id }) => id === game?.id) }
   readonly property var plays: feed.calls[game?.id] ?? []
   // Room is kept for those of a live game, which take a moment to come.
-  readonly property bool called: plays.length > 0 || playable && Game.isLive(lineOf(game).state)
+  readonly property bool called: plays.length > 0 || playable && Game.isLive(feed.lineOf(game).state)
   readonly property bool playable: eyed !== "" || radio.busy
   readonly property var coming: feed.nextGames.filter(next => next.id !== game?.id && !isOnAir(next))
 
@@ -75,7 +74,7 @@ Row {
       visible: active
       width: parent.width
       sourceComponent: Matchup {
-        line: root.lineOf(root.game)
+        line: root.feed.lineOf(root.game)
         strings: root.strings
         feed: root.feed
         now: clock.date.getTime()
@@ -106,19 +105,15 @@ Row {
       Column {
         width: parent.width
         spacing: Style.space(6)
-        Repeater {
-          model: ScriptModel { values: root.broadcasts.map(root.lineOf); objectProp: "id" }
-          delegate: GameRow {
-            required property var modelData
-            entry: modelData
-            strings: root.strings
-            feed: root.feed
-            unit: Math.min(width / 380, (live.each - Style.space(6)) / 34)
-            now: clock.date.getTime()
-            selected: root.radio.busy && modelData.id === root.radio.game
-            onPicked: root.listened(modelData.id, "")
-            onRung: root.rung(modelData.id)
-          }
+        GameRows {
+          lines: root.broadcasts.map(root.feed.lineOf)
+          strings: root.strings
+          feed: root.feed
+          now: clock.date.getTime()
+          selected: root.radio.busy ? root.radio.game : ""
+          rowH: live.each - Style.space(6)
+          onPicked: id => root.listened(id, "")
+          onRung: id => root.rung(id)
         }
         About { text: root.strings.t(root.broadcasts.length ? "radio.pick" : "radio.nobody") }
       }

@@ -302,22 +302,15 @@ Column {
 
   SystemClock { id: clock; enabled: root.chosen.matching.concat(root.chosen.others).some(g => Game.isLive(g.state)) }
 
-  component Games: Repeater {
+  component Games: GameRows {
     property var games: []
-    model: ScriptModel {
-      values: games.map(game => Schedule.line(game, root.feed.readings[game.id] ?? root.feed.others[game.id]))
-      objectProp: "id"
-    }
-    delegate: GameRow {
-      required property var modelData
-      entry: modelData
-      strings: root.strings
-      feed: root.feed
-      unit: Math.min(width / 380, rows.each / 34)
-      now: clock.date.getTime()
-      selected: modelData.id === root.shownId
-      onPicked: root.picked(modelData.id)
-      onRung: root.rung(modelData.id)
-    }
+    lines: games.map(root.feed.lineOf)
+    strings: root.strings
+    feed: root.feed
+    now: clock.date.getTime()
+    selected: root.shownId
+    rowH: rows.each
+    onPicked: id => root.picked(id)
+    onRung: id => root.rung(id)
   }
 }

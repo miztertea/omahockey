@@ -234,6 +234,7 @@ KeyboardPanel {
   function edge(side) { return side === barPos ? barThickness + gap : margin }
 
   component CornerButton: PanelActionButton {
+    focusable: true
     anchors.verticalCenter: parent.verticalCenter
     foreground: Commons.Color.popups.text
     fontSize: Style.font.icon

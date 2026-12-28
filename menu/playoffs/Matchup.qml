@@ -17,7 +17,12 @@ Item {
   property bool lit: false              // the latest game was one of these
   signal clicked()
 
-  scale: mouse.containsMouse && mouse.enabled ? 1.03 : 1
+  activeFocusOnTab: mouse.enabled
+  Keys.onSpacePressed: clicked()
+  Keys.onReturnPressed: clicked()
+
+  readonly property bool eyed: mouse.containsMouse || activeFocus
+  scale: eyed && mouse.enabled ? 1.03 : 1
   Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
 
   Repeater {
@@ -35,14 +40,14 @@ Item {
   }
   Rectangle {
     anchors { fill: parent; margins: -Math.max(1, Math.round(2 * matchup.unit)) }
-    visible: matchup.lit || matchup.ours || mouse.containsMouse
+    visible: matchup.lit || matchup.ours || matchup.eyed
     color: "transparent"
     border.width: Math.max(1, Math.round((matchup.lit ? 2.5 : 1.5) * matchup.unit))
-    border.color: matchup.lit ? Skins.GOLD : mouse.containsMouse ? Commons.Color.popups.text : matchup.accent
+    border.color: matchup.lit ? Skins.GOLD : matchup.eyed ? Commons.Color.popups.text : matchup.accent
   }
   ClickArea {
     id: mouse
     enabled: matchup.sides.every(side => side.team && side.playing)
-    onClicked: matchup.clicked()
+    onClicked: { matchup.forceActiveFocus(); matchup.clicked() }
   }
 }

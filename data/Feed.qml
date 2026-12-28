@@ -157,6 +157,9 @@ Item {
     return { logo, primary, accent }
   }
 
+  // A game for a list, with the latest there is about it: see Schedule.line.
+  function lineOf(game) { return Schedule.line(game, readings[game.id] ?? others[game.id]) }
+
   // The same for a team of another year, see Springs.js.
   function oldKit({ logo, primary, accent }) {
     const file = logo.replace(/^.*\//, "")

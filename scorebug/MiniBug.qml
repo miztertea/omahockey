@@ -23,6 +23,11 @@ Item {
   property bool themed: false           // in Omarchy's colors, not a broadcast's
   signal clicked()
 
+  // In the menu. The scorebug never takes the keyboard.
+  activeFocusOnTab: themed
+  Keys.onSpacePressed: clicked()
+  Keys.onReturnPressed: clicked()
+
   function px(n) { return Math.round(n * unit) }
 
   readonly property bool live: Game.isLive(entry.state)
@@ -77,11 +82,11 @@ Item {
   }
   Rectangle {
     anchors.fill: parent
-    visible: mini.selected
+    visible: mini.selected || mini.activeFocus
     radius: strip.radius
     color: "transparent"
     border.color: mini.markColor
-    border.width: Math.max(1, mini.px(1.5))
+    border.width: Math.max(1, mini.px(mini.activeFocus ? 2.5 : 1.5))
   }
   ClickArea { id: mouse; onClicked: mini.clicked() }
 

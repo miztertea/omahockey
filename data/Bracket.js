@@ -21,9 +21,11 @@ function inOrder({ series }) {
   return all.sort((a, b) => a.game.day < b.game.day ? -1 : a.game.day > b.game.day ? 1 : a.game.id < b.game.id ? -1 : 1)
 }
 
+// A side that isn't known yet.
+const NOBODY = { team: null, seed: "", wins: 0, won: false, lost: false, playing: false, locked: false }
+
 // The series as they were after so many of those games, by letter:
 //   { round, sides: [{ team, seed, wins, won, lost, playing, locked }, ...] }
-// A side that wasn't known yet has no team.
 function after(spring, games, count) {
   const from = feeders(spring.series), at = {}
   const played = games.slice(0, count)
@@ -34,12 +36,10 @@ function after(spring, games, count) {
     const known = from[letter].map(earlier => !earlier || isOver(earlier))
     at[letter] = {
       round, left,
-      sides: sides.map(({ team, seed }, i) => !known[i]
-        ? { team: null, seed: "", wins: 0, won: false, lost: false, playing: false, locked: false }
-        : {
-          team, seed, wins: seen.filter(score => score[i] > score[1 - i]).length,
-          won: over && won === i, lost: over && won === 1 - i, playing: known[0] && known[1], locked: true
-        })
+      sides: sides.map(({ team, seed }, i) => !known[i] ? NOBODY : {
+        team, seed, wins: seen.filter(score => score[i] > score[1 - i]).length,
+        won: over && won === i, lost: over && won === 1 - i, playing: known[0] && known[1], locked: true
+      })
     }
   })
   return at

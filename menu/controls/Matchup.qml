@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons as Commons
 import "../../data/Game.js" as Game
 import "../../lib"
 import "../../scorebug"
@@ -14,6 +15,10 @@ Billboard {
   property real now: Date.now()         // for its clock
   signal picked()
 
+  activeFocusOnTab: true
+  Keys.onSpacePressed: picked()
+  Keys.onReturnPressed: picked()
+
   bug: ScoreBug {
     still: true
     unit: matchup.width / 640
@@ -23,6 +28,12 @@ Billboard {
     now: matchup.feed.now
     game: matchup.line
     clockSeconds: Game.secondsLeft(matchup.line, matchup.now)
+  }
+  Rectangle {
+    anchors.fill: parent
+    visible: matchup.activeFocus
+    color: "transparent"
+    border { width: 2; color: Commons.Color.accent }
   }
   ClickArea { onClicked: matchup.picked() }
 }
