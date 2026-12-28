@@ -209,8 +209,8 @@ test("into overtime, once", () => {
 })
 
 // A game's readings as [published, left, more], in seconds, each in half a second later and
-// on the screen after the delay: what the clock says every second.
-function watch(readings, delay = 25) {
+// on the screen after the delay: what the clock says every second, or what read makes of it.
+function watch(readings, delay = 25, read = Game.secondsLeft) {
   const copies = readings.map(([taken, seconds, more]) => ({ state: "LIVE", period: 1, running: true,
     intermission: false, seconds, taken: (taken + delay) * 1000, came: taken + 1, whistles: [], ...more }))
   let shown = null, waiting = []
@@ -221,9 +221,11 @@ function watch(readings, delay = 25) {
     else if (shown && waiting.length) shown = { ...shown, clock: Game.clockFor(shown, shown, waiting, now) }
     for (const due of waiting.filter(({ taken }) => taken <= now)) {
       waiting = waiting.filter(next => next !== due)
-      shown = { ...due, clock: Game.clockFor(shown, due, waiting, now) }
+      const previous = shown
+      shown = { ...due, clock: Game.clockFor(previous, due, waiting, now) }
+      Game.smoothPenalty(previous, shown, now)
     }
-    return shown && Game.secondsLeft(shown, now)
+    return shown && read(shown, now)
   }).filter(left => left !== null)
 }
 const steps = shown => shown.slice(1).map((left, i) => shown[i] - left)
@@ -286,11 +288,23 @@ test("a power play goes by the clock", () => {
   assert.equal(Game.penaltyLeft(at(600, 60), 15000), 45)
   assert.equal(Game.penaltyLeft(at(600, -1), 0), -1)
   assert.equal(Game.penaltyLeft(at(600, 120, { clock: { seconds: 605, since: 0, until: 590 } }), 0), 120, "not yet")
-  const next = at(590, 51)
-  Game.smoothPenalty(at(600, 60), next, 0)
-  assert.equal(next.situation.seconds, 51, "another one")
-  Game.smoothPenalty(at(590, 50), next, 0)
-  assert.equal(next.situation.seconds, 50, "the same")
+  const smoothed = (left, side) => {
+    const next = at(590, left, { situation: { seconds: left, side } })
+    Game.smoothPenalty(at(600, 60, { situation: { seconds: 60, side: "home" } }), next, 0)
+    return next.situation.seconds
+  }
+  assert.deepEqual([48, 51, 52, 53, 120].map(left => smoothed(left, "home")), [50, 50, 50, 53, 120])
+  assert.equal(smoothed(51, "away"), 51, "the other side's")
+
+  // Called at 990 after a faceoff's wait, so the clock on the screen is behind every copy.
+  const on = seconds => ({ situation: { side: "home", seconds }, whistles: [1000] })
+  const shown = watch([[0, 1020, { running: false }], [20, 1000, { running: false, whistles: [1000] }],
+    [40, 990, on(120)], [60, 972, on(101)], [80, 952, on(80)], [100, 932, on(62)], [120, 912, on(42)]], 25,
+    (game, now) => [Game.secondsLeft(game, now), Game.penaltyLeft(game, now)]).filter(([, left]) => left >= 0)
+  const game = steps(shown.map(([clock]) => clock)), power = steps(shown.map(([, left]) => left))
+  power.forEach((step, i) => assert.equal(step, shown[i + 1][1] === 120 ? 0 : game[i], `at ${shown[i][0]}`))
+  assert.ok(shown.some(([clock, left]) => clock > 990 && left === 120), "not before the clock gets there")
+  assert.ok(shown[shown.length - 1][1] < 60, "and it does count")
 })
 
 test("with nothing new for a minute, the clock waits", () => {
