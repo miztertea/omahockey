@@ -38,10 +38,17 @@ What's new in each version. Until 1.0, anything may still change.
 - Hotkeys are now **Keybindings**, as Omarchy calls them, and are under **General**
 - General shows what was downloaded in the last hour or day, how many requests that took, and what for
 - Labels in place of explanations
+- The preview is of your own team
 - **Reset**, under the list of pages, puts the one you're on back the way it came, or all of them.
   Hold it for three seconds
 - The value we suggest is in the middle of every slider, where it turns yellow
 - Teams: a bar for all of a division, or the league, and a jersey on each of your teams for a logo set of its own
+
+**Better: the standings**
+- A line under the three of each division that are in
+
+**Easier on the league**
+- Logos wait their turn like everything else, and are always shown from your disk
 
 **Fixed**
 - The report for a bug leaves out the addresses and tokens of your webhooks
@@ -54,7 +61,13 @@ What's new in each version. Until 1.0, anything may still change.
   league changes its mind or puts time back on the clock
 - A game called off while it was on is told too
 - The shot map stays readable at the largest sizes
-- The menu can be used with only the keyboard: what has the focus shows, and scrolls into view
+- The menu can be used with only the keyboard: every game, bell and playoff series too. What has
+  the focus shows, and scrolls into view
+- With animations off, a goal is up as long as with them, and the score stays gold
+- Letters are dark on the Ducks' orange and the Golden Knights' gold, where white was hard to read
+- Pages say when they're still loading or can't reach the NHL, not that there's nothing
+- The playoffs' old games go by the teams' names, as the bracket does
+- Longer words fit in the settings
 
 ## 0.21.0
 

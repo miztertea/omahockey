@@ -84,9 +84,9 @@ const after = (...plays) => parse({ rosterSpots, plays: period.concat(plays) })
 
 test("events: fights are listed, offsetting penalties and misconducts aren't", () => {
   assert.deepEqual(after().events.map(e => [e.kind, e.time, e.team, e.who, e.what, e.mins, e.major]), [
-    ["goal", "02:00", "CAR", "Aho", "Goal", 0, false],
+    ["goal", "02:00", "CAR", "Aho", "even", 0, false],
     ["penalty", "03:00", "CAR", "Svechnikov", "High-Sticking", 2, false],
-    ["goal", "04:00", "CAR", "Aho", "Short-Handed Goal", 0, false],
+    ["goal", "04:00", "CAR", "Aho", "shortHanded", 0, false],
     ["penalty", "05:00", "BOS", "Lucic", "Fighting", 5, true],
     ["penalty", "05:00", "CAR", "Martinook", "Fighting", 5, true]
   ])
@@ -103,7 +103,7 @@ test("a delayed penalty, from the raised arm to the whistle", () => {
 test("a pulled goalie shows from the plays, and a goal into the empty net is one", () => {
   const { situation } = after(play("18:30", "shot-on-goal", "0651", BOS))
   assert.deepEqual([situation.kind, situation.abbrev, situation.strength], ["EN", "BOS", "6v5"])
-  assert.equal(after(goal("19:00", "0651", CAR, AHO)).events.at(-1).what, "Empty-Net Goal")
+  assert.equal(after(goal("19:00", "0651", CAR, AHO)).events.at(-1).what, "emptyNet")
 })
 
 test("infractions go by the rulebook's names", () => {

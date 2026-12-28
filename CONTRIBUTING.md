@@ -75,7 +75,8 @@ then draw it in every situation with `tests/render.sh`.
 
 Copy `i18n/en.json` to your language's code, such as `fr.json`, and translate the values.
 What's missing falls back to English. `%1` and the like are filled in, so keep them, in
-whatever order your language needs.
+whatever order your language needs. What the league writes itself stays as it is: names, penalties,
+and short forms such as a W3 streak.
 
 ## Releasing
 

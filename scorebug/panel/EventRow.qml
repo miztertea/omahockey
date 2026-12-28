@@ -32,7 +32,8 @@ Rectangle {
   Words {
     id: who
     x: badge.width + row.bug.px(10)
-    text: [row.event.number && "#" + row.event.number, row.event.who].filter(Boolean).join("  ")
+    text: [row.event.number && "#" + row.event.number, row.event.who || row.bug.strings.t("bench")]
+      .filter(Boolean).join("  ")
     color: "#FFFFFF"
   }
   Words {

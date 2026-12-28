@@ -95,6 +95,8 @@ Item {
   readonly property var situation: live && !intermission ? game.situation : null
 
   readonly property string locale: Commons.I18n.formatLocale
+  // .907, for a goalie's share of saves.
+  function saves(share) { return share < 0 ? "" : Commons.I18n.formatNumber(share, 3).replace(/^.(?=\D)/, "") }
   // Miles and feet where the clock has its AM and PM to go with them.
   readonly property bool miles: Qt.locale(locale).measurementSystem !== Locale.MetricSystem
   readonly property string periodLabel: nextMode ? Format.date(nextGame.start, locale)

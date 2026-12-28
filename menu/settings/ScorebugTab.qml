@@ -124,6 +124,15 @@ SettingsPage {
     Steps { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS; labelOf: root.time }
   }
 
+  component Sample: ScoreBug {
+    still: true
+    strings: root.strings
+    kitFor: root.feed.kit
+    records: root.feed.records
+    game: root.sample
+    clockSeconds: root.sample.seconds
+  }
+
   // Where it goes on the screen, larger than life next to it.
   component Onscreen: Stage {
     id: screen
@@ -145,10 +154,9 @@ SettingsPage {
         }
       }
     }
-    ScoreBug {
+    Sample {
       low: root.config.edge === "bottom"
       readonly property real factor: root.trying || Settings.sizeFactor(root.config)
-      still: true
       design: root.config.style
       unit: Style.space(100) / 100 * 0.62
       scale: Math.min(factor, (screen.width - Style.space(20)) / width)
@@ -158,11 +166,6 @@ SettingsPage {
         - height * (1 - scale) / 2
       Behavior on y { EaseOut { ms: 260 } }
       Behavior on scale { EaseOut { ms: 180 } }
-      strings: root.strings
-      kitFor: root.feed.kit
-      records: root.feed.records
-      game: root.sample
-      clockSeconds: root.sample.seconds
     }
   }
 
@@ -180,20 +183,14 @@ SettingsPage {
       text: root.strings.t("design." + tile.modelData)
       font.bold: true
     }
-    ScoreBug {
+    Sample {
       id: picture
-      still: true
       design: tile.modelData
       // All to one scale, so their sizes compare, but for those too wide for it.
       unit: (tile.width - Style.space(12)) / 440
       scale: Math.min(1, (tile.width - Style.space(14)) / width)
       x: Math.round((tile.width - width) / 2)
       y: Math.round((name.y + name.height + tile.height - height) / 2)
-      strings: root.strings
-      kitFor: root.feed.kit
-      records: root.feed.records
-      game: root.sample
-      clockSeconds: root.sample.seconds
     }
   }
 }

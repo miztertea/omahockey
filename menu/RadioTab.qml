@@ -115,7 +115,8 @@ Row {
           onPicked: id => root.listened(id, "")
           onRung: id => root.rung(id)
         }
-        About { text: root.strings.t(root.broadcasts.length ? "radio.pick" : "radio.nobody") }
+        About { text: root.strings.t(root.broadcasts.length ? "radio.pick"
+            : root.feed.whyEmpty(root.feed.season.today !== "", "radio.nobody")) }
       }
     }
     Section {
@@ -155,7 +156,8 @@ Row {
     }
     About {
       visible: !root.coming.length
-      text: root.strings.t(root.feed.following ? "schedule.none" : "schedule.noTeams")
+      text: root.strings.t(!root.feed.following ? "schedule.noTeams"
+        : root.feed.whyEmpty(root.feed.season.today !== "", "schedule.none"))
     }
   }
 

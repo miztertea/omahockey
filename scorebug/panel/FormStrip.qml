@@ -18,7 +18,13 @@ Row {
       width: strip.bug.px(22); height: strip.bug.px(24)
       radius: strip.bug.px(3)
       color: ({ W: "#2C9A5B", L: "#5A2A2E", O: "#8A6A1F" })[modelData]
-      BugText { bug: strip.bug; anchors.centerIn: parent; text: parent.modelData; size: 17; color: "#FFFFFF" }
+      BugText {
+        bug: strip.bug
+        anchors.centerIn: parent
+        text: strip.bug.strings.t("form." + parent.modelData)
+        size: 17
+        color: "#FFFFFF"
+      }
     }
   }
 }

@@ -152,18 +152,18 @@ Item {
   function eraOf(abbrev) { return config.ownLogos[abbrev] ?? config.logos }
   function kit(abbrev, era = eraOf(abbrev)) {
     const { file, primary, accent } = Throwbacks.kit(abbrev, era)
-    const logo = !file ? "" : savedLogos[file] ? Util.fileUrl(cacheDir + "/logos/" + file + ".svg")
-      : logoBase + file + "_dark.svg"
-    return { logo, primary, accent }
+    return { logo: file && logoOf("nhl/" + file), primary, accent }
   }
 
   // A game for a list, with the latest there is about it: see Schedule.line.
   function lineOf(game) { return Schedule.line(game, readings[game.id] ?? others[game.id]) }
 
-  // The same for a team of another year, see Springs.js.
+  // What to say where there's nothing: that there isn't any, once that's known.
+  function whyEmpty(isKnown, none) { return isKnown ? none : line.lost ? "unreachable" : "loading" }
+
+  // The same as kit for a team of another year, see Springs.js.
   function oldKit({ logo, primary, accent }) {
-    const file = logo.replace(/^.*\//, "")
-    return { logo: savedLogos[file] ? Util.fileUrl(cacheDir + "/logos/" + file + ".svg") : "", primary, accent }
+    return { logo: logoOf(logo), primary, accent }
   }
 
   function refresh() {
@@ -197,7 +197,7 @@ Item {
     onCleared: {
       root.savedLogos = {}
       line.log = []
-      oldLogosFetch.asked = {}
+      wantedFetch.asked = {}
       pictures.forget()
       root.fetchLogos()
       root.refresh()
@@ -249,6 +249,7 @@ Item {
       playoffs = saved.playoffs
     }
     ready = true
+    onDisk.run(["sh", logosScript, cacheDir, "", ""])
     pulse()
   }
 
@@ -658,38 +659,49 @@ Item {
   function readLogos(output) {
     const saved = {}
     output.split("\n").filter(Boolean).forEach(name => { saved[name] = true })
-    savedLogos = saved
+    // Whoever shows one looks again when they change.
+    if (Object.keys(saved).join() !== Object.keys(savedLogos).join()) savedLogos = saved
     return saved
   }
 
+  // At once, whatever has to be fetched. If that was faster, it knows better.
+  Fetch { id: onDisk; onDone: output => { if (!Object.keys(root.savedLogos).length) root.readLogos(output) } }
   Ask {
     id: logosFetch
     rank: Traffic.Picture
     onDone: output => {
       const saved = root.readLogos(output)
       if (root.logoNames.every(name => saved[name])) root.logosDue = Date.now() + 24 * root.hour
+      wantedFetch.next()
     }
   }
 
-  // Those of other years, when somebody looks: "nhl/HFD_19791980-19911992", or
-  // from a league that's no more.
-  function wantLogos(logos) {
-    const names = logos.filter(logo => logo && !oldLogosFetch.asked[logo] && !savedLogos[logo.replace(/^.*\//, "")])
-    names.forEach(logo => { oldLogosFetch.asked[logo] = true })
-    oldLogosFetch.waiting = oldLogosFetch.waiting.concat(names)
-    oldLogosFetch.next()
+  // The copy on disk of one, such as "nhl/CAR", "nhl/HFD_19791980-19911992", or
+  // one from a league that's no more. Until it's there it's "", and on its way.
+  function logoOf(logo) {
+    const file = fileOf(logo)
+    if (savedLogos[file]) return Util.fileUrl(cacheDir + "/logos/" + file + ".svg")
+    if (logo && !wantedFetch.asked[logo]) {
+      wantedFetch.asked[logo] = true
+      wantedFetch.waiting.push(logo)
+      Qt.callLater(wantedFetch.next)
+    }
+    return ""
   }
+  function fileOf(logo) { return logo.replace(/^.*\//, "") }
   Ask {
-    id: oldLogosFetch
+    id: wantedFetch
     rank: Traffic.Picture
     property var asked: ({})
     property var waiting: []
     property var asking: []
     function next() {
-      if (running || !waiting.length) return
-      const league = waiting[0].split("/")[0] + "/", isIts = logo => logo.startsWith(league)
-      asking = waiting.filter(isIts)
-      waiting = waiting.filter(logo => !isIts(logo))
+      if (running || logosFetch.running) return
+      const left = waiting.splice(0).filter(logo => !root.savedLogos[root.fileOf(logo)])
+      if (!left.length) return
+      const league = left[0].split("/")[0] + "/", isIts = logo => logo.startsWith(league)
+      asking = left.filter(isIts)
+      waiting.push(...left.filter(logo => !isIts(logo)))
       const names = asking.map(logo => logo.replace(league, ""))
       enqueue(["sh", root.logosScript, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols]
         .concat(names), 0)
@@ -697,7 +709,7 @@ Item {
     onDone: output => {
       const saved = root.readLogos(output)
       // What didn't come can be asked for again, the next time somebody looks.
-      asking.filter(logo => !saved[logo.replace(/^.*\//, "")]).forEach(logo => { delete asked[logo] })
+      asking.filter(logo => !saved[root.fileOf(logo)]).forEach(logo => { delete asked[logo] })
       next()
     }
   }

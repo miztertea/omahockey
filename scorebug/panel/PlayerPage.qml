@@ -28,7 +28,7 @@ Column {
   }
   function cell(line, column) {
     const value = line[column]
-    return column === "average" ? value.toFixed(2) : column === "saved" ? Format.saves(value)
+    return column === "average" ? Commons.I18n.formatNumber(value, 2) : column === "saved" ? bug.saves(value)
       : column === "plusMinus" && value > 0 ? "+" + value : Commons.I18n.formatNumber(value, 0)
   }
   readonly property var milestone: player

@@ -64,7 +64,7 @@ Column {
     id: scorer
     bug: card.bug
     team: card.goal.team; photo: card.goal.photo
-    over: [card.goal.what, Format.goalTime(card.goal, card.strings)].join(" · ")
+    over: [card.strings.t("scored." + card.goal.what), Format.goalTime(card.goal, card.strings)].join(" · ")
     title: [card.goal.first, card.goal.who].filter(Boolean).join(" ")
     under: [card.goal.total ? card.strings.t("goal.total").arg(card.goal.total) : "",
       card.goal.assists.length ? "" : card.strings.t("goal.alone"),

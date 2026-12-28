@@ -56,7 +56,7 @@ Item {
     : Object.assign(Demo.almanac(), { player: feed.almanac.player, team: feed.almanac.team })
   readonly property string ourSide: {
     const team = side => ({ abbrev: mode === "next" ? nextGame?.[side] : game?.[side].abbrev })
-    return Teams.topSide({ away: team("away"), home: team("home") }, demoing ? ["CAR"] : config.teams)
+    return demoing ? "home" : Teams.topSide({ away: team("away"), home: team("home") }, config.teams)
   }
   property string person: ""          // the player and the team that are open, to look up
   property string club: ""
@@ -73,8 +73,8 @@ Item {
     game: root.game; shown: root.shown || root.panelShown; listShown: root.shown && root.listOpen
   }
 
-  function isFavorite(abbrev) { return demoing ? abbrev === "CAR" : config.favorites.includes(abbrev) }
-  function isFollowed(abbrev) { return demoing ? abbrev === "CAR" : config.teams.includes(abbrev) }
+  function isFavorite(abbrev) { return demoing ? abbrev === game?.home.abbrev : config.favorites.includes(abbrev) }
+  function isFollowed(abbrev) { return demoing ? isFavorite(abbrev) : config.teams.includes(abbrev) }
   // Whether a game may come up and be told about, and who we're for in it: a
   // favorite, or else a followed team, or both if it's followed for itself.
   function cares(g) {
@@ -537,7 +537,7 @@ Item {
       show("next", 10000)
       return nextGame ? "ok" : "no next game"
     }
-    const steps = Demo.story(name)
+    const steps = Demo.story(name, config.teams)
     if (!steps) return "one of: " + Demo.NAMES.join(" ")
 
     demoing = true

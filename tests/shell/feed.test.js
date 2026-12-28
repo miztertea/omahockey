@@ -47,7 +47,7 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual([end.active, end.next, end.over], [[IDS.bos], [IDS.next], [IDS.over, IDS.car]])
     assert.deepEqual([end.records, end.playoffs], [{ CAR: "22-4-3" }, playoffs])
     assert.match(end.logo, /^file:.*cache%20dir/)
-    assert.match(end.badLogo, /^http/, "a page that isn't a logo is not kept")
+    assert.equal(end.badLogo, "", "a page that isn't a logo is not kept")
     assert.ok(!league.looks[`gamecenter/${IDS.dal}/play-by-play`], "nobody follows that one")
     league.stop()
 
@@ -150,7 +150,7 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     { onSaid: (name, value) => logos.push(value.split("/").pop()) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(logos, ["CAR_dark.svg", "CAR.svg", "HFD_19791980-19911992.svg"], "the league's, then our own")
+    assert.deepEqual([...new Set(logos.filter(Boolean))], ["CAR.svg", "HFD_19791980-19911992.svg"])
   })
 
   test("looks further into a game only while it's open", async () => {
@@ -613,21 +613,47 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(said.filter(Boolean), ["/b for b"])
   })
 
-  test("logos of other years: one without a name is nothing, and one that failed can be tried again", async () => {
-    const league = await openLeague(), said = []
+  test("a logo is asked for once somebody shows it, and one that failed when there's a new one", async () => {
+    const asked = [], said = []
+    const server = await listen(({ url }, response) => {
+      asked.push(url)
+      const isThere = !url.includes("BOS")
+      response.statusCode = isThere ? 200 : 404
+      response.end(isThere ? "<svg/>" : "")
+    })
     const shell = run(`
     Feed {
       id: feed
-      ${feedOptions(league.base, { cache: "old logos" })}
-      onSavedLogosChanged: root.say("read", 0)
+      ${feedOptions(server.base, { cache: "logos" })}
     }
-    function want() { feed.wantLogos(["", "nhl/BOS_19991999"]) }
-    Timer { interval: 1000; running: true; onTriggered: { root.say("start", 0); root.want() } }
-    Timer { interval: 2500; running: true; onTriggered: root.want() }
+    function show(...logos) {
+      logos.forEach(logo => feed.oldKit({ logo, primary: "", accent: "" }))
+      root.say("shown", [feed.kit("CAR").logo, feed.oldKit({ logo: "nhl/HFD_1", primary: "", accent: "" }).logo])
+    }
+    Timer { interval: 500; running: true; onTriggered: root.show("", "nhl/BOS_1") }
+    Timer { interval: 2500; running: true; onTriggered: root.show("nhl/BOS_1") }
     Timer { interval: 4000; running: true; onTriggered: Qt.quit() }`,
-    { onSaid: name => said.push(name) })
+    { onSaid: (name, value) => said.push(value) })
     assert.deepEqual(await shell.exited, [])
-    league.stop()
-    assert.deepEqual(said.slice(said.indexOf("start") + 1), ["read", "read"])
+    server.stop()
+    assert.deepEqual(said[0], ["", ""], "never the league's own address")
+    assert.deepEqual(said[1].map(logo => /^file:.*svg$/.test(logo)), [true, true])
+    const times = name => asked.filter(url => url.includes(name)).length
+    assert.deepEqual(["CAR", "HFD_1", "BOS_1"].map(times), [1, 1, 2])
+  })
+
+  test("with no way to the league it says so, and with nothing to show, that it's looking", async () => {
+    const said = []
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions("http://127.0.0.1:1", { cache: "nobody", settings: { teams: ["CAR"] } })}
+    }
+    function why() { root.say("why", [feed.whyEmpty(false, "none"), feed.whyEmpty(true, "none")]) }
+    Component.onCompleted: why()
+    Timer { interval: 1500; running: true; onTriggered: { root.why(); Qt.quit() } }`,
+    { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    assert.deepEqual(said, [["loading", "none"], ["unreachable", "none"]])
   })
 })

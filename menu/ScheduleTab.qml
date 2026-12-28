@@ -87,7 +87,8 @@ Row {
       visible: root.headline === null
       width: parent.width
       wrapMode: Text.WordWrap
-      text: root.strings.t(root.feed.following ? "schedule.none" : "schedule.noTeams")
+      text: root.strings.t(!root.feed.following ? "schedule.noTeams"
+        : root.feed.whyEmpty(root.feed.season.today !== "", "schedule.none"))
       muted: true
     }
   }
@@ -118,7 +119,7 @@ Row {
       }
       Label {
         visible: root.feed.leagueGames.length === 0
-        text: root.strings.t("schedule.aroundNone")
+        text: root.strings.t(root.feed.whyEmpty(root.feed.season.today !== "", "schedule.aroundNone"))
         muted: true
       }
     }

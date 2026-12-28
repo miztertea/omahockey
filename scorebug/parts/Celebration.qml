@@ -18,6 +18,8 @@ SequentialAnimation {
   property int beatEasing: Easing.OutCubic
   property int hold: 500
   property int leave: 160
+  // With animations off it doesn't move, but it's up as long.
+  readonly property int moving: enter + 2 * beats * beat
 
   EaseOut { target: celebration; property: "reveal"; from: 0; to: 1; ms: celebration.enter }
   SequentialAnimation {
@@ -25,7 +27,7 @@ SequentialAnimation {
     Beat { from: 1; to: celebration.swell }
     Beat { from: celebration.swell; to: 1 }
   }
-  PauseAnimation { duration: celebration.hold }
+  PauseAnimation { duration: celebration.hold + celebration.moving - Style.duration(celebration.moving) }
   NumberAnimation {
     target: celebration; property: "reveal"; from: 1; to: 0
     duration: Style.duration(celebration.leave); easing.type: Easing.OutCubic

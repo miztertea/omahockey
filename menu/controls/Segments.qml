@@ -76,6 +76,10 @@ Item {
         Label {
           id: label
           anchors.centerIn: parent
+          width: segments.stretch ? parent.width - Style.space(6) : implicitWidth
+          horizontalAlignment: Text.AlignHCenter
+          fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8
+          elide: Text.ElideRight
           text: (cell.option.icon ? cell.option.icon + "  " : "") + cell.option.label
           muted: !cell.on && !mouse.containsMouse
           Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }

@@ -46,7 +46,7 @@ Column {
   }
   About {
     visible: root.feed.standings.length === 0
-    text: root.strings.t(root.feed.config.teams.length ? "standings.none" : "standings.noTeams")
+    text: root.strings.t(root.feed.whyEmpty(root.feed.standingsAt > 0, "standings.none"))
   }
 
   component Division: Card {
@@ -83,6 +83,13 @@ Column {
     radius: Math.min(Style.cornerRadius, Style.space(6))
     color: followed ? Util.alpha(Commons.Color.accent, 0.2) : "transparent"
     Rectangle { visible: row.followed; width: Style.space(3); height: parent.height; color: Commons.Color.accent }
+    // The first three of each are in, and the rest play for the wild cards.
+    Rectangle {
+      visible: row.modelData.rank === 3
+      anchors.bottom: parent.bottom
+      width: parent.width; height: 1
+      color: Util.alpha(Commons.Color.popups.text, 0.3)
+    }
 
     Words {
       id: rank

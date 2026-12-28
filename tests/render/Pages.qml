@@ -31,7 +31,7 @@ Sheet {
     config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, webhooks,
       size: "custom", scale: 1.2, logos: era,
       hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),
-    kit: kitFor, lineOf: game => Schedule.line(game), now: evening, current: null,
+    kit: kitFor, lineOf: game => Schedule.line(game), whyEmpty: (isKnown, none) => none, now: evening, current: null,
     records: { TOR: "12-21-6", CAR: "27-6-3" },
     standings: [["TOR", 8, "1-6-3"], ["CAR", 1, "7-3-0"]].map(([abbrev, rank, lastTen]) => ({ abbrev, rank, lastTen })),
     others: ({}), readings: ({}), games: [], following: true,

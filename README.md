@@ -195,8 +195,9 @@ later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 | Pin | Keep it up while you do something else |
 | Right click a game, or click its bell | Follow it, or keep it quiet |
 | Radio | Click a game on the air to listen. Space starts and stops it |
+| Keys | Tab to anything, Return or Space for a click, Escape to close |
 | Calendar keys | Arrows by day and week, Page Up and Page Down by month, Home for today |
-| Playoffs keys | Left and right by year, Page Up and Page Down by ten, up and down by game, Space to play, Home for this season |
+| Playoffs keys | Left and right by year, Page Up and Page Down by ten, up and down by game, also in an open series, Space to play, Home for this season |
 
 | Videos | |
 |---|---|
@@ -369,8 +370,8 @@ a [webhook](#webhooks), the events you picked for it go to that address, and not
 | Its play-by-play | `api-web.nhle.com` | About every 20 seconds, while you listen or have the Radio page open |
 | Past playoffs | They come with the plugin. Who scored is from `api-web.nhle.com` | When you open a series |
 
-Live games go first, and everything else waits its turn: never more than 60 requests a
-minute, and none for a while if the league says it's too many. Pick how often to look for
+Live games go first, and everything else waits its turn: no page once 60 were asked for in the
+last minute, pictures a few at a time, and nothing for a while if the league says it's too many. Pick how often to look for
 the rest under Settings, General. Pictures and logos come at 2 MB a second at most.
 
 To stop all background updates, turn off **Background Refresh** under Settings, General.

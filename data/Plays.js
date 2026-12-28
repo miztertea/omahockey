@@ -51,7 +51,7 @@ function read(play, players, teams, maxRegulation) {
   const blocked = kind === "blocked-shot" && details.reason !== "teammate-blocked"
   const side = !blocked ? owner : owner === "away" ? "home" : "away"
   let what = "", more = ""
-  if (kind === "goal") what = Events.goalName(play.situationCode, side)
+  if (kind === "goal") what = Events.goalKind(play.situationCode, side)
   if (kind === "penalty") what = Events.infraction(details.descKey)
   if (kind === "missed-shot") what = missed(details.reason)
   if (kind === "stoppage") {

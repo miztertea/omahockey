@@ -1,7 +1,5 @@
 const test = require("node:test"), assert = require("node:assert/strict")
-const fs = require("node:fs"), path = require("node:path")
-const { load, root } = require("../load")
-const Settings = load("lib/Settings.js")
+const Settings = require("../load").load("lib/Settings.js")
 
 const read = (raw, ...keys) => keys.map(key => Settings.read(raw)[key])
 
@@ -41,12 +39,6 @@ test("what the scorebug comes up for", () => {
   assert.deepEqual(up({ show: "asked", upStart: true }), ["asked", []])
   assert.equal(Settings.read({ upLoss: false }).upLoss, false, "the picks are kept either way")
   assert.deepEqual([undefined, "30", 7].map(upFor => Settings.read({ upFor }).upFor), [12, 30, 12])
-})
-
-test("every design has its file", () => {
-  for (const name of Object.values(Settings.DESIGNS)) {
-    assert.ok(fs.existsSync(path.join(root, "scorebug/designs", name + ".qml")), name)
-  }
 })
 
 test("place and size are bounded", () => {

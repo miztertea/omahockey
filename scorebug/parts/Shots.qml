@@ -20,7 +20,7 @@ Column {
     anchors.horizontalCenter: parent.horizontalCenter
     text: shots.bug.strings.t("shots")
     color: shots.dimColor
-    size: 12
+    size: 15
     bold: false
   }
   BugText {

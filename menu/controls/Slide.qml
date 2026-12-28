@@ -106,6 +106,7 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     width: Style.space(76)
     horizontalAlignment: Text.AlignRight
+    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 8
     text: slide.nameOf(slide.liveValue)
     color: slide.ideal ? slide.tone : Commons.Color.popups.text
     font.bold: true

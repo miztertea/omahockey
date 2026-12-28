@@ -293,7 +293,7 @@ Column {
         Games { games: root.chosen.others }
         Label {
           visible: !rows.count
-          text: root.strings.t(root.loading ? "calendar.loading" : "calendar.none")
+          text: root.strings.t(root.feed.whyEmpty(!root.loading, "calendar.none"))
           muted: true
         }
       }

@@ -40,7 +40,9 @@ Rectangle {
     glowFade.stop()
     glowEnd.interval = ms
     glowEnd.restart()
-    glowPulse.restart()
+    // With animations off it stays gold.
+    if (Style.duration(1)) glowPulse.restart()
+    else glow = 1
   }
   function fadeGlow() {
     glowEnd.stop()

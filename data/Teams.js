@@ -85,13 +85,14 @@ function luminance(color) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-function textOn(color) { return luminance(color) > 0.4 ? "#111111" : "#FFFFFF" }
-
 // How far apart two colors are, 1 to 21, as WCAG has it.
 function contrast(a, b) {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (light + 0.05) / (dark + 0.05)
 }
+
+// White, unless that's hard to read: 3 is what WCAG asks of large letters.
+function textOn(color) { return contrast(color, "#FFFFFF") >= 3 ? "#FFFFFF" : "#111111" }
 
 // Which of a team's colors marks things on this background, or the other one
 // if they'd both be lost there.

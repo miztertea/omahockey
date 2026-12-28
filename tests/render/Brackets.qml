@@ -33,7 +33,7 @@ Sheet {
   color: Commons.Color.popups.background
   columns: 2; columnSpacing: 50; rowSpacing: 50; margin: 30
 
-  Traffic { id: line; protocols: "=https"; beat: 10000 }
+  Traffic { id: line; protocols: sheet.protocols; beat: 10000 }
   Repeater {
     model: sheet.args.length ? sheet.args : ["projected", "clinching", "running", "1918", "1930", "1967", "1979",
       "2006", "2006:60", "2020"]
@@ -44,9 +44,10 @@ Sheet {
       feed: ({
         config: { teams: ["CAR", "BOS"] }, kit: sheet.kitFor, album: sheet.album, traffic: line,
         api: "", almanac: { recordsApi: "" },
-        playoffs: sheet.playoffsIn(modelData), wantLogos: () => {},
+        playoffs: sheet.playoffsIn(modelData),
         oldKit: ({ logo, primary, accent }) => ({
-          logo: "https://assets.nhle.com/logos/" + logo.replace("/", "/svg/") + "_dark.svg", primary, accent
+          primary, accent,
+          logo: sheet.offline ? "" : "https://assets.nhle.com/logos/" + logo.replace("/", "/svg/") + "_dark.svg"
         })
       })
       Component.onCompleted: {

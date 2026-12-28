@@ -105,19 +105,8 @@ Item {
   }
   // Today's teams go by their nickname, as everywhere else.
   function nameIn({ abbrev, name }) { return Teams.find(abbrev) ? Teams.nickname(abbrev) : name }
-  // Everybody in it, once for each series.
-  readonly property var teams: (spring?.series ?? []).reduce((all, { sides }) =>
-    all.concat(sides.map(({ team }) => team)), [])
   readonly property var finalists: series[shape.final] ?? []
   readonly property var champion: finalists.find(side => side.won)?.team ?? null
-
-  function fetchLogos() {
-    const winners = Object.values(history.champions)
-    feed.wantLogos(teams.concat(winners).map(({ logo }) => logo)
-      .filter((logo, i, all) => all.indexOf(logo) === i))
-  }
-  onSpringChanged: Qt.callLater(fetchLogos)
-  Component.onCompleted: fetchLogos()
 
   // ---- In whose colors -----------------------------------------------------------
 
@@ -153,6 +142,7 @@ Item {
   readonly property var people: {
     if (!spring) return []
     const { mvp, clincher, scorer } = spring, all = []
+    const teams = spring.series.reduce((all, { sides }) => all.concat(sides.map(({ team }) => team)), [])
     const kitOf = abbrev => {
       const team = teams.find(team => team.abbrev === abbrev)
       return team ? feed.oldKit(team) : feed.kit(abbrev)

@@ -38,7 +38,7 @@ Column {
       visible: page.stars.length > 0
       players: page.stars.map((star, i) => ({
         player: star.player, team: star.team, photo: star.photo, who: star.who, over: "★".repeat(i + 1),
-        under: star.goalie ? page.strings.t("recap.saved").arg(Format.saves(star.saved))
+        under: star.goalie ? page.strings.t("recap.saved").arg(bug.saves(star.saved))
           : page.strings.t("recap.points").arg(star.goals).arg(star.assists)
       }))
     }

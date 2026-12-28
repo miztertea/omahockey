@@ -94,7 +94,7 @@ Design {
             anchors.verticalCenter: parent.verticalCenter
             text: design.bug.strings.t("shots")
             color: "#BDBDBD"
-            size: 13
+            size: 15
             bold: false
           }
           ShotsBox { team: design.bug.home }

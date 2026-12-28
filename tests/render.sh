@@ -5,6 +5,7 @@
 #   sh tests/render.sh Designs designs.png [--low] [--80s] [situation...]
 #   sh tests/render.sh Panels panels.png
 #   sh tests/render.sh Brackets brackets.png
+# With OFFLINE=1 it asks the NHL for nothing, and draws no logos or photos.
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 sheet=$1; out=$(realpath -m "$2"); shift 2
