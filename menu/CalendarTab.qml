@@ -45,7 +45,7 @@ Column {
       : has(game.away) || has(game.home))
   }
 
-  readonly property var byDay: Month.byDay(Schedule.join([feed.further, feed.games], 3000)
+  readonly property var byDay: Month.byDay(Schedule.join([feed.season.games, feed.games], 3000)
     .filter(game => !Game.isCalledOff(game.state)))
   // As { matching, others }.
   function on(ms) {
@@ -74,7 +74,7 @@ Column {
   // From September, with the first games that don't count, to the last that's
   // known.
   readonly property int firstPage: -((new Date(today).getMonth() + 4) % 12)
-  readonly property bool atEnd: !feed.horizon && !Object.keys(byDay).some(key => key > Month.key(lastDay))
+  readonly property bool atEnd: !!feed.season.end && !Object.keys(byDay).some(key => key > Month.key(lastDay))
 
   // The next of that team's, or of those you follow, whatever is shown.
   readonly property string nextUp: {
@@ -86,12 +86,10 @@ Column {
 
   // A day more either way, as the league's day isn't always yours.
   readonly property var span: [Month.key(Month.noon(days[0], -1)), Month.key(Month.noon(lastDay, 1))]
-  onSpanChanged: feed.reach(...span)
-  Component.onCompleted: feed.reach(...span)
-  readonly property bool loading: {
-    const key = Month.key(day)
-    return !!feed.horizon && key >= feed.horizon || !!feed.weekEarlier && key < feed.since
-  }
+  onSpanChanged: feed.season.reach(...span)
+  Component.onCompleted: feed.season.reach(...span)
+  Component.onDestruction: feed.season.span = null
+  readonly property bool loading: !feed.season.knows(Month.key(day))
 
   function turn(pages) {
     if (page + pages < firstPage || pages > 0 && atEnd) return

@@ -57,9 +57,11 @@ Item {
       ? { lineups: Lineups.parse(story, teams, { away, home }), meetings: Meetings.parse(record) } : null
   }
 
+  // Their numbers change overnight.
   Lookup {
     id: someone
     topic: root.person
+    minutes: 60
     protocols: root.protocols
     pages: [
       root.api + "player/" + topic + "/landing",
@@ -72,6 +74,7 @@ Item {
     id: side
     readonly property int number: Teams.find(topic)?.id ?? 0
     topic: root.club
+    minutes: 60
     protocols: root.protocols
     pages: [
       root.api + "roster/" + topic + "/current", root.api + "club-stats/" + topic + "/now",

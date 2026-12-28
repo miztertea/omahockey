@@ -121,6 +121,8 @@ async function openLeague() {
     looks[page] = (looks[page] || 0) + 1
     if (logo && logo[1] === "BOS") return response.end("<html>sorry</html>")
     if (logo) return response.end("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    // Any day is the first of a week.
+    if (!pages[page] && page.startsWith("schedule/2")) return response.end('{"gameWeek":[]}')
     if (!pages[page]) return response.writeHead(404).end()
     response.end(JSON.stringify(pages[page](looks[page])))
   })

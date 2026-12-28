@@ -14,14 +14,14 @@ pictures() { find pictures -maxdepth 1 -type f ! -name '*[!A-Za-z0-9_.-]*' "$@" 
 drop() { while read -r name; do rm -f "pictures/$name" && echo "gone $name"; done; }
 
 if [ "$what" = clear ]; then
-  rm -rf league.json logos pictures
+  rm -rf league.json season.json logos pictures
 else
   [ "$days" -eq 0 ] || pictures -atime "+$days" -printf '%f\n' | drop
   pictures -printf '%A@ %s %f\n' | sort -rn |
-    awk -v room=$((max - $(size league.json logos))) '{ sum += $2 } sum > room { print $3 }' | drop
+    awk -v room=$((max - $(size league.json season.json logos))) '{ sum += $2 } sum > room { print $3 }' | drop
 fi
 
 echo "pictures $(size pictures)"
 echo "logos $(size logos)"
-echo "league $(size league.json)"
+echo "league $(size league.json season.json)"
 echo "free $(df -B1 --output=avail . | tail -n 1)"

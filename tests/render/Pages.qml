@@ -24,7 +24,8 @@ Sheet {
       hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),
     kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
     standings: [["TOR", 8, "1-6-3"], ["CAR", 1, "7-3-0"]].map(([abbrev, rank, lastTen]) => ({ abbrev, rank, lastTen })),
-    others: ({}), readings: ({}), games: [], further: [], horizon: "", following: true, reach: () => {},
+    others: ({}), readings: ({}), games: [], following: true,
+    season: { games: [], end: "", knows: () => true, reach: () => {} },
     nextGames: [
       [1, "PIT", "CAR"], [2, "NYI", "BOS"], [2, "CAR", "NYR"], [5, "BOS", "TOR"]
     ].map(([days, away, home], i) => madeUp(i, days, away, home, { state: "FUT", tbd: i === 3 })),

@@ -27,6 +27,7 @@ const games = schedule(...season)
 test("a week of the schedule", () => {
   const page = Schedule.parseWeek(week(season, "2027-01-02"))
   assert.equal(page.next, "2027-01-02")
+  assert.equal(page.from, "2026-12-26")
   assert.equal(page.games.length, 7, "all but the one with no real team")
   assert.equal(Schedule.parseWeek("nope"), null)
   assert.equal(Schedule.parseWeek(week([], "../x")).next, "")
