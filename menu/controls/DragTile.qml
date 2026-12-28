@@ -37,8 +37,9 @@ Tile {
       tile.carry(event.x, event.y)
     }
     function onReleased() {
-      if (tile.carried) tile.dropped()
+      // First: dropping can rebuild the line, and this tile with it.
       Qt.callLater(tile.settle)
+      if (tile.carried) tile.dropped()
     }
     function onCanceled() {
       tile.canceled()

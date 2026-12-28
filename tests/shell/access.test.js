@@ -194,16 +194,26 @@ test("a tile that was carried off still takes Return and Space", { timeout: 2000
       onTapped: root.say("tile", "tapped")
       onDropped: root.say("tile", "dropped")
     }
+    // One whose line is built anew by the drop.
+    Repeater {
+      id: line
+      model: 1
+      DragTile {
+        y: 300; width: 100
+        onDropped: { root.say("tile", "gone"); line.model = 0 }
+      }
+    }
     TestCase { id: fingers; when: false }
   }
-  function drag(x, y) {
+  function drag(x, y, tile) {
     fingers.mousePress(tile, 10, 10)
     fingers.mouseMove(tile, x, y)
     fingers.mouseRelease(tile, x, y)
   }
   Timer { interval: 700; running: true; onTriggered: {
-    root.drag(60, 20)     // let go on the tile itself
-    root.drag(60, 200)
+    root.drag(60, 20, tile)     // let go on the tile itself
+    root.drag(60, 200, tile)
+    root.drag(60, 200, line.itemAt(0))
     keys.start()
   } }
   Timer { id: keys; interval: 100; onTriggered: {
@@ -213,7 +223,7 @@ test("a tile that was carried off still takes Return and Space", { timeout: 2000
     Qt.quit()
   } }`, { imports: ["QtTest", '"menu/controls"'], onSaid: (name, value) => said.push(value) })
   assert.deepEqual(await shell.exited, [])
-  assert.deepEqual(said, ["dropped", "dropped", "tapped", "tapped"])
+  assert.deepEqual(said, ["dropped", "dropped", "gone", "tapped", "tapped"])
 })
 
 test("with animations off, a goal is up as long", { timeout: 20000 }, async () => {
