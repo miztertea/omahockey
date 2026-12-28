@@ -87,14 +87,10 @@ Sheet {
     width: 815
     strings: sheet.strings; feed: sheet.feed
   }
-  HotkeysTab {
+  GeneralTab {
     width: 815
     taken: ({ "SUPER + SHIFT + M": "Music", "SUPER + SHIFT + G": "Signal" })
     asking: ({ action: "games", keys: "SUPER + SHIFT + G" })
-    strings: sheet.strings; feed: sheet.feed
-  }
-  GeneralTab {
-    width: 815
     strings: sheet.strings; feed: sheet.feed
   }
   BarTab {

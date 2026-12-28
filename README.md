@@ -47,7 +47,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 | **Playoffs** | This season's bracket, and every one since 1918, game by game |
 | **Notifications** | Goals, fights, power plays, hat tricks, the final score and more, each on its own switch |
 | **Bar** | The score or your next game, on any side of the screen, in a line you build yourself |
-| **Hotkeys** | For the scorebug, the panel, the radio and more, set in the menu |
+| **Keybindings** | For the scorebug, the panel, the radio and more, set in the menu |
 | **Throwbacks** | Logos and colors of the '70s, '80s, '90s and 2000s |
 | **Your theme** | The menu takes its colors, font and text size from Omarchy |
 
@@ -118,12 +118,12 @@ the Canes are the Whalers.
 <tr>
 <td width="33%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
 <td width="33%" valign="top"><b>Menu Bar</b><br>Build your own line, piece by piece</td>
-<td width="33%" valign="top"><b>Hotkeys</b><br>Click one, press the keys</td>
+<td width="33%" valign="top"><b>Keybindings</b><br>Click one, press the keys</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
 <td valign="top"><img src="docs/bar.png" alt="Settings: Menu Bar"></td>
-<td valign="top"><img src="docs/hotkeys.png" alt="Settings: Hotkeys"></td>
+<td valign="top"><img src="docs/hotkeys.png" alt="Settings: Keybindings"></td>
 </tr>
 </table>
 
@@ -196,7 +196,7 @@ later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 |---|---|
 | Fullscreen keys | Space to pause, arrows to skip and for the volume, M to mute, Escape to leave |
 
-**Hotkeys** are yours to pick under Settings. If something else has the keys, it says
+**Keybindings** are yours to pick under Settings, General. If something else has the keys, it says
 what, and only takes them over if you agree. Your Hyprland config isn't touched.
 
 ## Settings
@@ -244,7 +244,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `barNext` | puck, opponent, day and time | The line in the bar between games, a list of bricks: see below |
 | `barLive` | puck, teams, score, clock | The same during a game |
 | `barFinal` | `30` | Minutes a final score stays, in the bar and when you open the scorebug, before your next game takes its place: `15`, `30`, `60` or `120`, or `0` for none |
-| `hotkeys` | none | Such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
+| `hotkeys` | none | The keybindings, such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `logos` | `today` | Whose logos and colors: `today`, or from the `2000s`, `90s`, `80s` or `70s` |
 | `ownLogos` | none | Teams that go their own way, such as `{ "CAR": "80s" }`. In the menu, it's all under Teams |
@@ -287,7 +287,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `radio` | Stops the radio, or starts the last broadcast again, or your top team's |
 | `bell <game>` | Follow a game, by the league's number for it, or keep it quiet |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
+| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications` or `general` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`, `panel`... An unknown name lists them all, and `off` stops |
 | `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime`, `final`... An unknown name lists them all |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |

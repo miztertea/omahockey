@@ -24,7 +24,7 @@ KeyboardPanel {
   readonly property var director: service.director
 
   readonly property var views: ["schedule", "calendar", "standings", "playoffs", "radio"]
-  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "hotkeys", "general"]
+  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "general"]
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
@@ -49,7 +49,7 @@ KeyboardPanel {
   }
 
   // Pinned, it leaves the rest of the screen, and the keyboard, to the apps. But
-  // not while the hotkeys' page is waiting for some keys.
+  // not while a keybinding is waiting for some keys.
   readonly property Item catcher: current.item?.catcher ?? null
   yielding: pinned && !catcher
   WlrLayershell.layer: pinned && feed.config.fullscreen !== "over" ? WlrLayer.Top : WlrLayer.Overlay
@@ -322,16 +322,10 @@ KeyboardPanel {
     onChanged: values => menu.service.saveSettings(values)
   }
 
-  readonly property Component hotkeysPage: HotkeysTab {
-    strings: menu.strings
-    feed: menu.feed
-    taken: menu.service.hotkeys.taken
-    onChanged: values => menu.service.saveSettings(values)
-  }
-
   readonly property Component generalPage: GeneralTab {
     strings: menu.strings
     feed: menu.feed
+    taken: menu.service.hotkeys.taken
     scroller: view
     onChanged: values => menu.service.saveSettings(values)
     onLeaving: menu.dismissed()

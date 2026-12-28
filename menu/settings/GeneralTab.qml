@@ -5,7 +5,7 @@ import "../../lib"
 import "../../lib/Settings.js" as Settings
 import "../controls"
 
-// Fetching in the background, and what's kept on disk.
+// The keybindings, fetching in the background, and what's kept on disk.
 SettingsPage {
   id: root
   name: "general"
@@ -20,6 +20,9 @@ SettingsPage {
     { key: "league", color: Util.alpha(Commons.Color.popups.text, 0.6) }
   ]
   signal leaving()                      // for the file manager
+  property alias taken: keyBox.taken
+  property alias asking: keyBox.asking
+  readonly property Item catcher: keyBox.catcher
 
   function sized(bytes) {
     const unit = bytes >= 1e9 ? "gb" : bytes >= 1e6 ? "mb" : "kb", n = bytes / { gb: 1e9, mb: 1e6, kb: 1e3 }[unit]
@@ -32,6 +35,11 @@ SettingsPage {
     function onCleared() { justCleared.restart() }
   }
   Timer { id: justCleared; interval: 2000 }
+
+  Section {
+    title: root.strings.t("hotkeys.title")
+    KeyBox { id: keyBox; page: root }
+  }
 
   Section {
     title: root.strings.t("general.updates")

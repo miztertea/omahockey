@@ -31,6 +31,7 @@ What's new in each version. Until 1.0, anything may still change.
 - The settings are as wide as the rest of the menu, with everything in them larger
 - The scorebug's size is one slider, and there's one for how far it is from the center
 - Bar is now **Menu Bar**, as Omarchy calls it, and where the line goes is picked by name
+- Hotkeys are now **Keybindings**, as Omarchy calls them, and are under **General**
 - Labels in place of explanations
 - **Reset**, under the list of pages, puts the one you're on back the way it came, or all of them.
   Hold it for three seconds
