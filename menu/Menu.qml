@@ -64,8 +64,8 @@ KeyboardPanel {
   readonly property real room: fittedContentHeight(Infinity) - verticalContentInset - aboveView
   readonly property real tableGrow: Util.clamp(Math.min(fittedContentWidth(Infinity) / Style.space(1050),
     room / Style.space(640)), 1, 1.4)
-  readonly property real fullW: fittedContentWidth(Style.space(inSettings ? 700
-    : page === "standings" ? 1050 * tableGrow : page === "playoffs" ? bracketW : 1050)) - sidesW - sideW
+  readonly property real fullW: fittedContentWidth(Style.space(page === "standings" ? 1050 * tableGrow
+    : page === "playoffs" ? bracketW : 1050)) - sidesW - sideW
   // The bracket is as wide as it's of use for its height.
   readonly property real bracketW: Util.clamp((room / 0.62 + sidesW) / Style.space(1), 1050, 1560)
   readonly property real shrink: inSettings ? 1 : Math.min(1, room / Math.max(1, current.implicitHeight))

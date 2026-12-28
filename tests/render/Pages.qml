@@ -46,7 +46,7 @@ Sheet {
 
   name: "Pages"
   color: Commons.Color.popups.background
-  columns: 4; columnSpacing: 50; rowSpacing: 50
+  columns: 3; columnSpacing: 50; rowSpacing: 50
   Notifier { id: words; strings: sheet.strings; kitFor: sheet.kitFor; isFavorite: () => true }
 
   ScheduleTab {
@@ -56,36 +56,36 @@ Sheet {
     shownId: "2099020001"
   }
   ScorebugTab {
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
   }
   TeamsTab {
-    width: 520
+    width: 815
     dressing: "CAR"
     strings: sheet.strings; feed: sheet.feed
   }
   NotificationsTab {
     words: words
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
   }
   HotkeysTab {
-    width: 520
+    width: 815
     taken: ({ "SUPER + SHIFT + M": "Music", "SUPER + SHIFT + G": "Signal" })
     asking: ({ action: "games", keys: "SUPER + SHIFT + G" })
     strings: sheet.strings; feed: sheet.feed
   }
   GeneralTab {
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
   }
   BarTab {
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
     section: "centerEnd"
   }
   BarTab {
-    width: 520
+    width: 815
     strings: sheet.strings
     feed: Object.assign({}, sheet.feed, {
       config: Object.assign({}, sheet.feed.config, { barLive: Bricks.READY.barLive[0] })
@@ -94,7 +94,7 @@ Sheet {
     live: true
   }
   BarTab {
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
     section: "left"
     vertical: true

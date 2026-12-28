@@ -353,7 +353,6 @@
   "scorebug.whenAbout": "For teams with their bell on.",
   "scorebug.moments": "Bring it up for",
 
-  "option.logos": "All teams",
   "option.size": "Size",
   "option.edge": "At the bottom of the screen",
   "option.monitor": "Monitor",
@@ -427,6 +426,7 @@
   "teams.drop": "Stop following",
   "teams.logos": "Logo Sets",
   "teams.select": "Select Teams",
+  "teams.league": "NHL",
   "teams.all": "ALL",
   "teams.dress": "Logo set for this team",
   "teams.noBell": "None of your teams has its bell on, so nothing comes up by itself. Turn one on under Teams.",

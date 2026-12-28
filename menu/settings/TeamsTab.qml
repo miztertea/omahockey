@@ -39,6 +39,13 @@ SettingsPage {
 
   Section {
     title: root.strings.t("teams.select")
+    AllBar {
+      width: parent.width
+      strings: root.strings
+      title: root.strings.t("teams.league")
+      on: root.config.teams.length === Teams.TEAMS.length
+      onClicked: root.changed(Settings.toggleTeams(root.config, Teams.TEAMS.map(team => team.abbrev)))
+    }
     TeamGrid {
       page: root
       picked: root.config.teams
@@ -46,17 +53,17 @@ SettingsPage {
       whole: true
       onWholeClicked: abbrevs => root.changed(Settings.toggleTeams(root.config, abbrevs))
     }
-    corner: AllButton {
-      height: Style.space(32)
-      strings: root.strings
-      on: root.config.teams.length === Teams.TEAMS.length
-      onClicked: root.changed(Settings.toggleTeams(root.config, Teams.TEAMS.map(team => team.abbrev)))
-    }
   }
 
   Section {
     title: root.strings.t("teams.logos")
-    Choice { page: root; key: "logos"; values: Throwbacks.ERAS }
+    Segments {
+      width: parent.width; height: Style.space(40)
+      stretch: true
+      options: Throwbacks.ERAS.map(value => ({ value, label: root.strings.t("logos." + value) }))
+      value: root.config.logos
+      onPicked: logos => root.changed({ logos })
+    }
   }
 
   // The team whose other logos are out.
@@ -95,7 +102,7 @@ SettingsPage {
           TeamBadge {
             abbrev: wardrobe.abbrev
             kitFor: abbrev => root.feed.kit(abbrev, choice.modelData)
-            width: Style.space(64); height: Style.space(46)
+            width: Style.space(96); height: Style.space(65)
             readonly property bool on: root.feed.kit(abbrev).logo === kit.logo
               && root.feed.kit(abbrev).primary === kit.primary
             border.color: Commons.Color.accent
@@ -110,7 +117,6 @@ SettingsPage {
           Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.strings.t("logos." + choice.modelData)
-            font.pixelSize: Style.font.caption
             muted: true
           }
         }
@@ -126,7 +132,7 @@ SettingsPage {
     readonly property bool favorite: root.config.favorites.includes(abbrev)
     readonly property var kit: root.feed.kit(abbrev)
     readonly property color ink: Teams.textOn(kit.primary)
-    height: Style.space(root.many ? 36 : 44)
+    height: Style.space(root.many ? 44 : 56)
     radius: Style.cornerRadius
     clip: true
     gradient: Gradient {
@@ -152,12 +158,12 @@ SettingsPage {
       width: Style.space(18)
       text: Commons.I18n.formatNumber(row.index + 1)
       color: row.ink
-      font { pixelSize: Style.font.heading; bold: true }
+      font { pixelSize: Style.font.display * 0.8; bold: true }
     }
     Rectangle {
       id: badge
       anchors.left: place.right
-      width: Style.space(root.many ? 48 : 62); height: parent.height
+      width: Style.space(root.many ? 60 : 82); height: parent.height
       color: Qt.rgba(0, 0, 0, wardrobeButton.containsMouse ? 0.45 : 0.22)
       Logo { anchors { fill: parent; margins: Style.space(3) } source: row.kit.logo }
       ClickArea {
@@ -171,9 +177,9 @@ SettingsPage {
       anchors.right: buttons.left
       anchors.verticalCenter: parent.verticalCenter
       elide: Text.ElideRight
-      text: root.many ? row.abbrev : Teams.find(row.abbrev).name
+      text: root.many ? Teams.nickname(row.abbrev) : Teams.find(row.abbrev).name
       color: row.ink
-      font { pixelSize: Style.font.title; bold: true }
+      font { pixelSize: root.many ? Style.font.title : Style.font.heading; bold: true }
     }
     Row {
       id: buttons
@@ -187,8 +193,6 @@ SettingsPage {
         onClicked: root.changed((root.many ? Settings.moveToTop : Settings.moveUp)(root.config, row.abbrev))
       }
       RowButton {
-        // Two abreast there's only room for the logo to click.
-        visible: !root.many
         foreground: row.ink
         iconText: row.abbrev in root.config.ownLogos ? "\u{F0A7B}" : "\u{F053F}"   // a jersey, filled in for its own
         tooltipText: root.strings.t("teams.dress")
@@ -212,6 +216,6 @@ SettingsPage {
 
   component RowButton: PanelActionButton {
     fontSize: Style.font.iconLarge
-    size: Style.space(root.many ? 26 : 32)
+    size: Style.space(root.many ? 30 : 38)
   }
 }

@@ -16,7 +16,7 @@ Column {
   signal changed(var values)
 
   // Questions on the left, and all their answers from here to the far end.
-  readonly property real answersAt: Style.space(180)
+  readonly property real answersAt: Style.space(280)
 
   // Seconds, as "90 s", "5 min" or "1 h".
   function time(seconds) {
@@ -26,7 +26,7 @@ Column {
   }
   function timeOrOff(seconds) { return seconds ? time(seconds) : strings.t("option.off") }
 
-  spacing: Style.space(12)
+  spacing: Style.space(16)
 
   Banner {
     feed: page.feed
