@@ -17,6 +17,8 @@ What's new in each version. Until 1.0, anything may still change.
 - One page for the game: goals and shots by period, every goal with the score it made it, and
   the penalties in a list of their own. It's the preview before the game, and has the three
   stars after it
+- Shots has a list of every shot under the rink: what kind, what came of it and from how far.
+  Point at one to find it on the ice, and click a goal for its video
 - A goal's page says what score it made, and that its video is pending until the league has it
 - The tabs stay where they are. Projected lineups are on each team's page
 

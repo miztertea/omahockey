@@ -56,13 +56,13 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 | Before the game | During it | After it |
 |---|---|---|
 | Goalies and projected lineups | The score by period, every goal, and the penalties | The three stars |
-| Who's hot, who's hurt, who's near a milestone | Shots and hits on the rink, by period | The recap and highlights |
+| Who's hot, who's hurt, who's near a milestone | Every shot, on the rink and in a list, by period | The recap and highlights |
 | Last ten, head to head, where to watch | Team stats, and who leads the way | Every goal, with its clip |
 
 Click any player or team in it for a page of their own. Drag the panel anywhere and pin
 it to keep it up.
 
-![The preview of a game, a goal with its clip, the shot map, and a finished game with its three stars](docs/pages.webp)
+![The preview of a game, every shot of one on the ice and in a list, and a finished game with its three stars](docs/pages.webp)
 
 ### Listen in
 

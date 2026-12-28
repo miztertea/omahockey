@@ -1,6 +1,7 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const { load } = require("../load")
 const Details = load("data/Details.js"), Game = load("data/Game.js"), Demo = load("lib/Demo.js")
+const Shots = load("data/Shots.js")
 
 const parse = (landing, rail) => Details.parse(JSON.stringify({ id: 2026020606, ...landing }), JSON.stringify(rail))
 const MUGS = "https://assets.nhle.com/mugs/nhl/20262027/CAR/8478427.png"
@@ -93,6 +94,9 @@ test("where it happened, and who stopped it", () => {
   assert.deepEqual(marks.map(({ kind, side, x, y }) => [kind, side, x, y]),
     [["shot", "home", 80, -5], ["goal", "away", -70, 14], ["hit", "home", 10, 10]], "the home team shoots right")
   assert.deepEqual(marks.map(mark => mark.turned), [true, true, false], "but didn't always")
+  assert.deepEqual(marks.map(({ feet }) => feet).slice(0, 2), [10, 24], "from the net they shoot at")
+  const { tries, onNet, close } = Shots.shooting(marks, "home")
+  assert.deepEqual([tries, onNet, close, Shots.shooting([], "home").feet], [1, 1, 1, -1], "a hit isn't a shot")
   const lines = side => goalies[side].map(({ who, saves, shots }) => [who, saves, shots])
   assert.deepEqual(lines("away"), [["Silovs", 1, 1]], "a shootout doesn't count")
   assert.deepEqual(lines("home"), [["Bussi", 1, 1], ["Kochetkov", 1, 2]], "in the order they came in")

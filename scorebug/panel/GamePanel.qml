@@ -204,6 +204,7 @@ DropPanel {
     room: content.room
     only: panel.period
     onPeriodPicked: period => panel.period = period
+    onOpened: what => panel.open(what)
   }
   readonly property Component statsPage: Stats { bug: panel.bug }
   readonly property Component videosPage: Videos {
