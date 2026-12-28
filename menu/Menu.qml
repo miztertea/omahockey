@@ -296,7 +296,8 @@ KeyboardPanel {
     maxScale: menu.service.window.maxScale
     onChanged: values => menu.service.saveSettings(values)
     onSizing: scale => menu.service.window.previewSize(scale)
-    onSized: menu.service.window.endPreview()
+    onPlacing: x => menu.service.window.previewPlace(x)
+    onSettled: menu.service.window.endPreview()
     demoing: menu.director.demoing
     // Out of the way, to see it.
     onDemo: name => { menu.director.demo(name); if (name !== "off") menu.dismissed() }

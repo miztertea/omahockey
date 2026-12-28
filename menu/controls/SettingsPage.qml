@@ -12,6 +12,7 @@ Column {
   required property var strings
   required property var feed
   readonly property var config: feed.config
+  readonly property var defaults: Settings.read({})
   property Flickable scroller: null     // what it scrolls in
   signal changed(var values)
 

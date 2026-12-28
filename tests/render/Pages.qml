@@ -63,7 +63,8 @@ Sheet {
     width: 815
     strings: sheet.strings
     feed: Object.assign({}, sheet.feed, {
-      config: Settings.read({ teams: ["CAR", "BOS"], show: "moments", edge: "bottom", style: "topshelf" })
+      config: Settings.read({ teams: ["CAR", "BOS"], show: "moments", edge: "bottom", style: "topshelf", x: 0.4,
+        upFor: 30 })
     })
   }
   TeamsTab {

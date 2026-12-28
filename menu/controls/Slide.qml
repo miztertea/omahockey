@@ -4,13 +4,15 @@ import qs.Commons as Commons
 import qs.Ui
 
 // One of the settings that's a number, by its key: a slider, with the value
-// at the end.
+// at the end. It turns yellow at the value we suggest, which has a mark.
 Item {
   id: slide
 
   required property SettingsPage page
   required property string key
   required property var nameOf          // of a value
+  required property real suggested
+  property bool centered: false         // filled from the middle, not from the start
   property alias minimum: slider.minimum
   property alias maximum: slider.maximum
   property alias step: slider.step
@@ -19,6 +21,8 @@ Item {
   property alias notches: slider.tickCount
   // Where the knob is, also on its way.
   readonly property alias liveValue: slider.liveValue
+  readonly property bool ideal: nameOf(liveValue) === nameOf(suggested)
+  readonly property color tone: ideal ? Commons.Color.warning : Commons.Color.accent
   signal moved(real value)
   signal released(real value)
 
@@ -36,6 +40,26 @@ Item {
     text: slide.page.strings.t("option." + slide.key)
     anchors.verticalCenter: parent.verticalCenter
   }
+  // Where a value is along the slider.
+  function spot(value) {
+    const part = (value - slider.minimum) / slider.range
+    return slider.x + slider.knobSize / 2 + (slider.width - slider.knobSize) * (slider.mirrored ? 1 - part : part)
+  }
+  Rectangle {
+    readonly property real middle: slide.spot((slider.minimum + slider.maximum) / 2)
+    readonly property real knob: slide.spot(slider.liveValue)
+    visible: slide.centered
+    x: Math.min(middle, knob); width: Math.abs(knob - middle)
+    anchors.verticalCenter: parent.verticalCenter
+    height: slider.trackHeight
+    color: slide.tone
+  }
+  Rectangle {
+    x: Math.round(slide.spot(slide.suggested) - width / 2)
+    anchors.verticalCenter: parent.verticalCenter
+    width: Style.space(2); height: Style.space(14)
+    color: Commons.Color.warning
+  }
   PanelSlider {
     id: slider
     anchors {
@@ -44,9 +68,9 @@ Item {
       verticalCenter: parent.verticalCenter
     }
     height: parent.height
-    trackColor: Util.alpha(Commons.Color.popups.text, 0.2)
-    fillColor: Commons.Color.accent
-    knobColor: slide.activeFocus ? Commons.Color.accent : Commons.Color.popups.text
+    trackColor: slide.ideal ? Util.alpha(slide.tone, 0.45) : Util.alpha(Commons.Color.popups.text, 0.2)
+    fillColor: slide.centered ? "transparent" : slide.tone
+    knobColor: slide.ideal || slide.activeFocus ? slide.tone : Commons.Color.popups.text
     tickColor: Commons.Color.popups.background
     onMoved: value => slide.moved(value)
     onReleased: value => slide.released(value)
@@ -61,9 +85,10 @@ Item {
     id: name
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
-    width: Style.space(66)
+    width: Style.space(76)
     horizontalAlignment: Text.AlignRight
     text: slide.nameOf(slider.liveValue)
+    color: slide.ideal ? slide.tone : Commons.Color.popups.text
     font.bold: true
   }
 }

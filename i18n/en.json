@@ -351,6 +351,7 @@
   "scorebug.show": "Auto-Show",
 
   "option.size": "Size",
+  "option.x": "Offset",
   "option.edge": "Position",
   "option.monitor": "Monitor",
   "option.off": "Off",
@@ -405,6 +406,10 @@
   "show.game": "Full Game",
   "show.moments": "Events Only",
   "show.asked": "Off",
+
+  "offset.left": "%1% left",
+  "offset.center": "Center",
+  "offset.right": "%1% right",
 
   "edge.top": "Top",
   "edge.bottom": "Bottom",

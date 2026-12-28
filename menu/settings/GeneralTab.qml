@@ -49,7 +49,7 @@ SettingsPage {
         readonly property int seconds: Math.round(liveValue)
         page: root; key: "delay"
         maximum: Settings.MAX_DELAY; step: 1
-        value: root.config.delay
+        value: root.config.delay; suggested: root.defaults.delay
         nameOf: value => root.time(Math.round(value))
         onReleased: value => root.changed({ delay: Math.round(value) })
       }

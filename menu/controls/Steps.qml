@@ -14,6 +14,7 @@ Slide {
   step: 1
   notches: values.length
   value: values.indexOf(page.config[key])
+  suggested: values.indexOf(page.defaults[key])
   onReleased: index => {
     const value = values[Math.round(index)]
     page.changed({ [key]: value })
