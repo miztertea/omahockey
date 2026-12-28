@@ -13,6 +13,8 @@ import "../controls"
 SettingsPage {
   id: root
   name: "teams"
+  // The teams themselves stay.
+  fresh: Object.assign(standard(["logos", "ownLogos"]), { favorites: config.teams.slice(0, 1) })
   // For someone with half the league, two abreast.
   readonly property bool many: config.teams.length > 6
 

@@ -47,7 +47,11 @@ Sheet {
   name: "Pages"
   color: Commons.Color.popups.background
   columns: 3; columnSpacing: 50; rowSpacing: 50
-  Notifier { id: words; strings: sheet.strings; kitFor: sheet.kitFor; isFavorite: () => true }
+  Notifier {
+    id: words
+    strings: sheet.strings; config: sheet.feed.config
+    kitFor: sheet.kitFor; isFavorite: () => true
+  }
 
   ScheduleTab {
     width: 1000

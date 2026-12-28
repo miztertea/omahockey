@@ -35,7 +35,11 @@ Item {
   }
 
   readonly property alias words: notifier
-  Notifier { id: notifier; strings: catalog; kitFor: league.kit; isFavorite: conductor.isFavorite }
+  Notifier {
+    id: notifier
+    strings: catalog; config: league.config
+    kitFor: league.kit; isFavorite: conductor.isFavorite
+  }
 
   ScorebugWindow {
     id: scorebugWindow

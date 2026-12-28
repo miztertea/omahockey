@@ -16,6 +16,7 @@ Item {
   property string about: ""
   property real textX: stage + Style.space(24)
   property real textW: 0                // centered in this, if it's set
+  default property alias corner: corner.data
 
   property string team: feed.config.teams[0] ?? ""
   readonly property var kit: team ? feed.kit(team)
@@ -69,7 +70,7 @@ Item {
     id: words
     readonly property int side: banner.textW ? Text.AlignHCenter : Text.AlignLeft
     x: banner.textX
-    width: banner.textW || crest.x - x
+    width: banner.textW || corner.x - x
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(2)
     Label {
@@ -88,5 +89,9 @@ Item {
       color: banner.ink
       opacity: 0.9
     }
+  }
+  Row {
+    id: corner
+    anchors { right: crest.left; rightMargin: Style.space(4); verticalCenter: parent.verticalCenter }
   }
 }

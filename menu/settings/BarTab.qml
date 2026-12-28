@@ -14,11 +14,20 @@ import "../controls"
 SettingsPage {
   id: root
   name: "bar"
+  fresh: standard(["barNext", "barLive", "barFinal"])
+  displaced: target !== "center"
+  onRestored: sendTo("center")
 
   property bool vertical: false         // the bar is down a side of the screen
   property string section: ""           // the part of the bar it's in
   property string target: section       // where it was just sent; the bar follows in a moment
   signal moved(string section)
+  function sendTo(place) {
+    if (place === target) return
+    gliding.restart()
+    target = place
+    moved(place)
+  }
 
   property bool live: feed.current !== null
   readonly property string locale: Commons.I18n.formatLocale
@@ -64,12 +73,7 @@ SettingsPage {
       options: Settings.BAR_SECTIONS.map(value =>
         ({ value, label: root.strings.t((root.vertical ? "sideSection." : "section.") + value) }))
       value: root.target
-      onPicked: value => {
-        if (value === root.target) return
-        gliding.restart()
-        root.target = value
-        root.moved(value)
-      }
+      onPicked: value => root.sendTo(value)
     }
   }
 

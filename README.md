@@ -229,6 +229,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `notifyPowerPlay`, `notifyKill` | `false` | A favorite's power play, or the other team's |
 | `notifyHatTrick`, `notifyMilestone`, `notifyFight`, `notifyPulled` | `false` | A hat trick, a round number for one of your players, a fight, a pulled goalie |
 | `notifyOff` | `false` | A game is postponed or canceled |
+| `noteLogo`, `notePlayer`, `noteScore`, `noteClock` | `true` | What a notification shows |
 | `autoRefresh` | `true` | Update in the background. Off, only what you have open is kept up to date |
 | `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |

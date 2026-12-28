@@ -12,6 +12,7 @@ import "../controls"
 SettingsPage {
   id: root
   name: "hotkeys"
+  fresh: standard(["hotkeys"])
 
   property var taken: ({})              // what else has a hotkey, by its keys
   property string recording: ""         // the action whose keys are awaited

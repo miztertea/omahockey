@@ -10,19 +10,45 @@ import "../controls"
 SettingsPage {
   id: root
   name: "notifications"
+  // Whether there are any at all stays.
+  fresh: standard(Object.values(Settings.NOTIFY).concat(Settings.NOTE_PARTS))
 
   required property var words           // see Notifier
-  property string shown: "goal"         // the kind that's up
+  property string shown: "goal"         // the kind to try
 
   Section {
     title: root.strings.t("notifications.preview")
-    corner: TextButton {
-      text: root.strings.t("notifications.test")
-      onClicked: root.words.sendSample(root.shown, root.config.teams)
+    Item {
+      width: parent.width; height: events.height
+      Label { text: root.strings.t("notifications.event"); anchors.verticalCenter: parent.verticalCenter }
+      Dropdown {
+        id: events
+        x: root.answersAt
+        width: parent.width - x - send.width - Style.space(8)
+        options: root.words.kinds.map(value =>
+          ({ value, label: root.strings.t("option." + Settings.NOTIFY[value]) }))
+        value: root.shown
+        onChanged: kind => root.shown = kind
+      }
+      TextButton {
+        id: send
+        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+        text: root.strings.t("notifications.test")
+        onClicked: root.words.sendSample(root.shown, root.config.teams)
+      }
     }
     Stage {
       height: Style.space(112)
       Toast { anchors { right: parent.right; top: parent.top; margins: Style.space(12) } }
+    }
+  }
+
+  Section {
+    title: root.strings.t("bar.look")
+    Chips {
+      page: root
+      columns: 4
+      icons: ({ noteLogo: "\u{F113B}", notePlayer: "\u{F0004}", noteScore: "\u{F127E}", noteClock: "\u{F0954}" })
     }
   }
 
@@ -34,7 +60,6 @@ SettingsPage {
       visible: root.config.notifications
       page: root; key: "notifySoon"; values: Settings.MINUTES_BEFORE
       labelOf: minutes => root.timeOrOff(minutes * 60)
-      onPicked: root.shown = "soon"
     }
     Chips {
       visible: root.config.notifications
@@ -48,7 +73,6 @@ SettingsPage {
         notifyPowerPlay: "\u{F140B}", notifyKill: "\u{F0499}", notifyPulled: "\u{F0A48}",
         notifyFight: "\u{F0B65}", notifyOff: "\u{F0A31}"
       })
-      onToggled: key => root.shown = Object.keys(Settings.NOTIFY).find(kind => Settings.NOTIFY[kind] === key)
     }
   }
 
@@ -83,13 +107,15 @@ SettingsPage {
     Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
     Logo {
       id: logo
+      visible: toast.note.image !== ""
       x: Style.space(10)
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(66); height: Style.space(46)
       source: toast.note.image
     }
     Column {
-      anchors { left: logo.right; leftMargin: Style.space(10); right: parent.right; rightMargin: Style.space(8) }
+      anchors { left: logo.visible ? logo.right : parent.left; leftMargin: Style.space(10) }
+      anchors { right: parent.right; rightMargin: Style.space(8) }
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(3)
       Label {

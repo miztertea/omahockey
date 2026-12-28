@@ -9,7 +9,6 @@ Grid {
 
   required property SettingsPage page
   required property var icons           // by key
-  signal toggled(string key, bool on)
 
   width: parent.width
   columns: 3
@@ -22,7 +21,7 @@ Grid {
       required property string modelData
       on: chips.page.config[modelData]
       width: (chips.width - (chips.columns - 1) * chips.spacing) / chips.columns; height: Style.space(62)
-      onClicked: { const next = !on; chips.page.changed({ [modelData]: next }); chips.toggled(modelData, next) }
+      onClicked: chips.page.changed({ [modelData]: !on })
 
       Column {
         anchors.centerIn: parent

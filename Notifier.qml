@@ -16,6 +16,7 @@ QtObject {
   required property var strings
   required property var kitFor
   required property var isFavorite
+  required property var config          // for which parts to leave out
 
   readonly property var kinds: Object.keys(Settings.NOTIFY)
 
@@ -32,7 +33,7 @@ QtObject {
 
   function write(kind, game, side, about) {
     const { title, body, team } = side ? aboutTeam(kind, game, side, about) : aboutGame(kind, game, about)
-    return { title, body, image: kitFor(team).logo }
+    return { title, body: body.filter(Boolean).join(" · "), image: config.noteLogo ? kitFor(team).logo : "" }
   }
 
   // Made up, with these teams.
@@ -51,20 +52,23 @@ QtObject {
   function writeSample(kind, teams) { return write(...sample(kind, teams)) }
   function sendSample(kind, teams) { send(...sample(kind, teams)) }
 
-  function moment(game) { return Format.period(game, strings) + " " + Format.clock(game.seconds) }
+  function player(who) { return config.notePlayer ? who : "" }
+  function score(game) { return config.noteScore ? Format.score(game) : "" }
+  function clock(game) {
+    return config.noteClock ? Format.period(game, strings) + " " + Format.clock(game.seconds) : ""
+  }
 
   function aboutGame(kind, game, about) {
     const away = game.away.abbrev || game.away, home = game.home.abbrev || game.home
-    const say = (...args) => args.reduce((text, arg) => text.arg(arg), strings.t("notify." + kind + "Body"))
+    const what = strings.t(kind === "off" ? "notify.off." + game.state : "notify." + kind + "Body")
     const body = {
-      soon: () => say(Format.timeOfDay(game.start, Commons.I18n.formatLocale)),
-      period: () => say(Format.period(game, strings), Format.score(game)),
-      break: () => say(Format.period(about, strings), Format.score(game)),
-      overtime: () => say(Format.score(game)),
-      shootout: () => say(Format.score(game)),
-      fight: () => say(about, moment(game)),
-      off: () => strings.t("notify.off." + game.state)
-    }[kind] ?? (() => say())
+      soon: () => [what.arg(Format.timeOfDay(game.start, Commons.I18n.formatLocale))],
+      period: () => [what.arg(Format.period(game, strings)), score(game)],
+      break: () => [what.arg(Format.period(about, strings)), score(game)],
+      overtime: () => [what, score(game)],
+      shootout: () => [what, score(game)],
+      fight: () => [what, player(about), clock(game)]
+    }[kind] ?? (() => [what])
     return {
       title: strings.t("matchup").arg(Teams.nickname(away)).arg(Teams.nickname(home)),
       body: body(),
@@ -73,11 +77,11 @@ QtObject {
   }
 
   function aboutTeam(kind, game, side, about) {
-    const team = game[side].abbrev, score = Format.score(game), isGoal = kind === "goal" || kind === "against"
-    const parts = kind === "final" ? [Format.final(game, strings), score]
-      : [isGoal ? Game.lastScorer(game, side) : "", score, moment(game)]
+    const team = game[side].abbrev, isGoal = kind === "goal" || kind === "against"
     const title = kind === "milestone" ? strings.t("notify.milestone." + about.kind).arg(about.who).arg(about.target)
       : strings.t("notify." + kind + "Title").arg(about || Teams.nickname(team))
-    return { title, body: parts.filter(Boolean).join(" · "), team }
+    const body = kind === "final" ? [Format.final(game, strings), score(game)]
+      : [isGoal ? player(Game.lastScorer(game, side)) : "", score(game), clock(game)]
+    return { title, body, team }
   }
 }
