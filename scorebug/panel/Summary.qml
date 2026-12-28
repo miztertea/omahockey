@@ -10,21 +10,24 @@ Column {
   required property var bug
   signal opened(var what)
 
+  // The last there was: the scorebug's goes first when they close.
+  readonly property var kept: ({})
+  readonly property var game: bug.game ? kept.game = bug.game : kept.game
   readonly property var strings: bug.strings
   readonly property var details: bug.details
   readonly property var stars: bug.ended ? details?.stars ?? [] : []
   // Only replaced when something in them has changed, not at every reading.
-  readonly property string goalsKey: JSON.stringify(Linescore.goals(bug.game).reverse())
+  readonly property string goalsKey: JSON.stringify(Linescore.goals(game).reverse())
   readonly property string penaltiesKey:
-    JSON.stringify(bug.game.events.filter(({ kind }) => kind === "penalty").reverse())
+    JSON.stringify(game.events.filter(({ kind }) => kind === "penalty").reverse())
   readonly property var goals: JSON.parse(goalsKey)
   readonly property var penalties: JSON.parse(penaltiesKey)
   // The scores are in first, and don't say who.
-  readonly property bool waiting: bug.game.feed === "scores"
+  readonly property bool waiting: game.feed === "scores"
 
   spacing: bug.px(8)
 
-  ScoreTable { bug: page.bug; width: parent.width }
+  ScoreTable { bug: page.bug; game: page.game; width: parent.width }
 
   Section {
     bug: page.bug

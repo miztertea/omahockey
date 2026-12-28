@@ -12,7 +12,8 @@ Column {
   id: board
 
   required property var bug
-  readonly property var table: Linescore.table(bug.game)
+  required property var game
+  readonly property var table: Linescore.table(game)
   readonly property real nameW: bug.px(196)
   readonly property real lineH: bug.px(42)
   readonly property real totalW: bug.px(52)
@@ -40,7 +41,7 @@ Column {
         delegate: Cell {
           required property var modelData
           // The one that's on.
-          readonly property bool now: board.bug.live && modelData.period === board.bug.game.period
+          readonly property bool now: board.bug.live && modelData.period === board.game.period
           text: Format.period(modelData, board.bug.strings)
           size: 17
           color: now ? board.bug.gold : "#B0B0B0"
