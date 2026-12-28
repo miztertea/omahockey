@@ -25,11 +25,21 @@ Rectangle {
       : "https://assets.nhle.com/logos/nhl/svg/" + file + "_dark.svg"
     return { logo, primary, accent }
   }
+  // What isn't a page of the menu goes over the default theme's wallpaper.
+  property bool wallpaper: false
+  readonly property string art: (Quickshell.env("OMARCHY_PATH") || "/usr/share/omarchy")
+    + "/themes/tokyo-night/backgrounds/0-liftoff.webp"
   // Everything is in place: time to start what moves.
   signal ready()
 
   width: grid.width + 2 * margin; height: grid.height + 2 * margin
 
+  Image {
+    visible: sheet.wallpaper
+    anchors.fill: parent
+    source: sheet.wallpaper ? "file://" + sheet.art : ""
+    fillMode: Image.PreserveAspectCrop
+  }
   Grid { id: grid; x: sheet.margin; y: sheet.margin }
 
   Timer { interval: 2500; running: true; onTriggered: { sheet.ready(); shot.start() } }

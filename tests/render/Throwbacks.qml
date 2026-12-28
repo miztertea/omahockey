@@ -9,7 +9,7 @@ Sheet {
   id: sheet
 
   name: "Throwbacks"
-  color: "#5A6B78"
+  wallpaper: true
   columns: 10; columnSpacing: 8; rowSpacing: 8
 
   Repeater {
