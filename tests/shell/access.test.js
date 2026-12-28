@@ -183,6 +183,39 @@ test("arrows get to any team and setting, and Shift moves a piece of the bar's l
     ["line", ["score", "clock", "puck"]], ["line", ["score", "clock"]], ["on", "clock"]])
 })
 
+test("a tile that was carried off still takes Return and Space", { timeout: 20000 }, async () => {
+  const said = []
+  const shell = run(`
+  FloatingWindow {
+    implicitWidth: 400; implicitHeight: 400
+    DragTile {
+      id: tile
+      width: 100
+      onTapped: root.say("tile", "tapped")
+      onDropped: root.say("tile", "dropped")
+    }
+    TestCase { id: fingers; when: false }
+  }
+  function drag(x, y) {
+    fingers.mousePress(tile, 10, 10)
+    fingers.mouseMove(tile, x, y)
+    fingers.mouseRelease(tile, x, y)
+  }
+  Timer { interval: 700; running: true; onTriggered: {
+    root.drag(60, 20)     // let go on the tile itself
+    root.drag(60, 200)
+    keys.start()
+  } }
+  Timer { id: keys; interval: 100; onTriggered: {
+    tile.forceActiveFocus()
+    fingers.keyClick(Qt.Key_Return)
+    fingers.keyClick(Qt.Key_Space)
+    Qt.quit()
+  } }`, { imports: ["QtTest", '"menu/controls"'], onSaid: (name, value) => said.push(value) })
+  assert.deepEqual(await shell.exited, [])
+  assert.deepEqual(said, ["dropped", "dropped", "tapped", "tapped"])
+})
+
 test("with animations off, a goal is up as long", { timeout: 20000 }, async () => {
   const goal = async isStill => {
     const said = {}

@@ -20,12 +20,15 @@ Tile {
     if (event.accepted) nudged(way)
   }
 
+  // Put off, so the release's own click still sees it. A key's click never should.
+  function settle() { carried = false }
+
   implicitHeight: Style.space(32)
   area.preventStealing: true
   onClicked: if (!carried) tapped()
   Connections {
     target: tile.area
-    function onPressed(event) { tile.start = Qt.point(event.x, event.y); tile.carried = false }
+    function onPressed(event) { tile.start = Qt.point(event.x, event.y) }
     function onPositionChanged(event) {
       if (!tile.area.pressed) return
       const far = Math.hypot(event.x - tile.start.x, event.y - tile.start.y) > Style.space(6)
@@ -33,7 +36,13 @@ Tile {
       tile.carried = true
       tile.carry(event.x, event.y)
     }
-    function onReleased() { if (tile.carried) tile.dropped() }
-    function onCanceled() { tile.canceled() }
+    function onReleased() {
+      if (tile.carried) tile.dropped()
+      Qt.callLater(tile.settle)
+    }
+    function onCanceled() {
+      tile.canceled()
+      tile.settle()
+    }
   }
 }
