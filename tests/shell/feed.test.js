@@ -255,6 +255,35 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(waiting > 0, "with the next ones here already")
   })
 
+  test("both feeds at the same moment: every game moves on, the one on the scorebug too", async () => {
+    // A copy every 2 seconds, stamped with when it runs out, as the league's are.
+    const PERIOD = 2000, seen = []
+    const league = await listen(({ url }, response) => {
+      const mark = Math.floor(Date.now() / PERIOD), score = mark % 60
+      const cars = game(IDS.car, "NYR", "CAR", -2, "LIVE", 0, score, 900)
+      const games = [cars, game(IDS.bos, "BOS", "TOR", -2, "LIVE", 0, score, 900)]
+      const page = url === "/v1/schedule/now" ? { gameWeek: [{ date: day, games }] }
+        : url.endsWith("/play-by-play") ? { ...cars, plays: [] } : url.startsWith("/v1/score/") ? { games } : null
+      const stamp = ((mark + 1) * PERIOD / 1000).toString(16)
+      response.writeHead(page ? 200 : 404, { "Cache-Control": "max-age=1", ETag: `W/"${stamp}--gzip"` })
+      // The scores are always in last.
+      setTimeout(() => response.end(JSON.stringify(page)), url.startsWith("/v1/score/") ? 500 : 0)
+    })
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { beat: 1000, cache: "both", settings: { teams: ["CAR", "TOR"], delay: 3 } })}
+      onGoal: game => root.say("goal", game.home.abbrev)
+    }
+    Timer { interval: 12000; running: true; onTriggered: { root.say("on", feed.currentId); Qt.quit() } }`,
+    { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.equal(seen.pop(), IDS.car)
+    const goals = team => seen.filter(scorer => scorer === team).length
+    assert.ok(goals("CAR") >= 2 && goals("TOR") >= 2, `${goals("CAR")} for CAR, ${goals("TOR")} for TOR`)
+  })
+
   test("news that keeps coming in doesn't hold up what's due", async () => {
     let count = 0
     const shell = run(`

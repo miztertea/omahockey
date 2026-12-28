@@ -444,14 +444,15 @@ Item {
   // On the screen, their clocks going on from the last ones.
   function put(list) {
     const at = tick(), fresh = {}
-    list.forEach(game => {
+    // Those with a play-by-play have the better feed. Both are due at once, so
+    // the scores are left out first, or they'd take its place.
+    list.filter(game => game.feed === "game" || !isRead(game)).forEach(game => {
       Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
       fresh[game.id] = game
     })
-    const latest = Object.values(aimed(fresh))
-    // Those with a play-by-play have the better feed.
-    take(latest.filter(game => game.feed === "game" || !isRead(game)))
-    if (browsing) others = Object.assign({}, others, aimed(fresh))
+    const latest = aimed(fresh)
+    take(Object.values(latest))
+    if (browsing) others = Object.assign({}, others, latest)
   }
 
   Timer {
