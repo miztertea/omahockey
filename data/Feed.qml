@@ -244,7 +244,7 @@ Item {
 
   // ---- Schedule ------------------------------------------------------------
 
-  Calendar {
+  Fixtures {
     id: book
     api: root.api; cacheDir: root.cacheDir; protocols: root.protocols
     onReady: root.pulse()
