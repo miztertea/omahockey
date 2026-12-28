@@ -13,9 +13,12 @@ Item {
   required property color team
   property string number: ""
   property string label: ""
+  property bool lit: false              // pointed at elsewhere
+  readonly property bool told: hover.hovered || lit
 
   width: bug.px({ goal: 24, shot: 12, miss: 12, hit: 8 }[kind]); height: width
-  z: hover.hovered ? 2 : kind === "goal" ? 1 : 0
+  scale: lit ? 1.5 : 1
+  z: told ? 2 : kind === "goal" ? 1 : 0
 
   // A soft edge, to lift it off the ice.
   Rectangle {
@@ -45,7 +48,8 @@ Item {
   HoverHandler { id: hover; enabled: mark.label !== "" }
   Rectangle {
     readonly property real gap: mark.bug.px(5)
-    visible: hover.hovered
+    visible: mark.told
+    scale: 1 / mark.scale
     // On the rink, whichever edge the mark is near.
     x: Math.max(-mark.x, Math.min(mark.parent.width - mark.x - width, (mark.width - width) / 2))
     y: mark.y > height + gap ? -height - gap : mark.height + gap

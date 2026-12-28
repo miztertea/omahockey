@@ -48,7 +48,7 @@ Rectangle {
       anchors.horizontalCenter: parent.horizontalCenter
       text: frame.trouble ? frame.bug.strings.t("clip." + frame.trouble) : ""
       size: 20
-      color: "#9A9A9A"
+      color: "#B0B0B0"
     }
     Pill {
       bug: frame.bug

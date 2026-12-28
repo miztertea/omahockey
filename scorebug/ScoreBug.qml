@@ -95,6 +95,8 @@ Item {
   readonly property var situation: live && !intermission ? game.situation : null
 
   readonly property string locale: Commons.I18n.formatLocale
+  // Miles and feet where the clock has its AM and PM to go with them.
+  readonly property bool miles: Qt.locale(locale).measurementSystem !== Locale.MetricSystem
   readonly property string periodLabel: nextMode ? Format.date(nextGame.start, locale)
     : pregame ? strings.t("pregame")
     : shootout ? strings.t("shootout")

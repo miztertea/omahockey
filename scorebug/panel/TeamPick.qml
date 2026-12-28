@@ -21,8 +21,8 @@ Row {
       required property var modelData
       readonly property bool on: modelData.side === pick.side
       width: (pick.width - pick.spacing) / 2; height: pick.bug.px(36)
-      radius: pick.bug.px(6)
-      color: on || mouse.containsMouse ? modelData.primary : Qt.rgba(1, 1, 1, 0.06)
+      radius: pick.bug.px(3)
+      color: on || mouse.containsMouse ? modelData.primary : Qt.darker(modelData.primary, 2.6)
       border.color: on ? pick.bug.gold : "transparent"
       border.width: Math.max(1, pick.bug.px(2))
       Row {

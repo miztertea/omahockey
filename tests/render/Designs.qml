@@ -28,7 +28,7 @@ Sheet {
   }
 
   name: "Designs"
-  color: "#5A6B78"
+  wallpaper: true
   columns: Number(columnsArg.split("=")[1]); columnSpacing: 24; rowSpacing: 18
 
   Repeater {

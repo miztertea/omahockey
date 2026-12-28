@@ -12,7 +12,7 @@ Rectangle {
   property int lines: 1
 
   height: Math.max(bug.px(28), words.height + bug.px(10))
-  radius: bug.px(6)
+  radius: bug.px(3)
   color: Qt.rgba(1, 1, 1, 0.06)
 
   Row {

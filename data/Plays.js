@@ -29,6 +29,7 @@ const STOPS = {
   injury: /injury$/, saved: /^goalie-stopped/
 }
 function named(reason, names) { return Object.keys(names).find(name => names[name].test(String(reason))) ?? "" }
+function missed(reason) { return named(reason, MISSES) }
 
 // teams and players as for Events.fromPlays.
 function called(plays, players, teams, maxRegulation) {
@@ -52,7 +53,7 @@ function read(play, players, teams, maxRegulation) {
   let what = "", more = ""
   if (kind === "goal") what = Events.goalName(play.situationCode, side)
   if (kind === "penalty") what = Events.infraction(details.descKey)
-  if (kind === "missed-shot") what = named(details.reason, MISSES)
+  if (kind === "missed-shot") what = missed(details.reason)
   if (kind === "stoppage") {
     [what, more] = [details.reason, details.secondaryReason].map(reason => named(reason, STOPS))
     // The save has just been called.

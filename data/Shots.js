@@ -1,18 +1,23 @@
 .pragma library
 .import "Clean.js" as Clean
 .import "Events.js" as Events
+.import "Plays.js" as Plays
 
 // Where on the ice things happened, and who has been in the middle of it, from
 // the play-by-play.
 
 const KINDS = { "goal": "goal", "shot-on-goal": "shot", "missed-shot": "miss", "hit": "hit" }
 const MAX_MARKS = 600
+const TYPES = ["wrist", "snap", "slap", "backhand", "tip-in", "deflected", "wrap-around", "poke", "bat", "between-legs"]
+const GOAL_LINE = 89                    // from center ice
+const CLOSE = 20
 
 const inShootout = play => play.periodDescriptor?.periodType === "SO"
 
-// { kind, side, period, time, who, number, x, y, turned }, in feet from center
-// ice. Teams change ends every period; here the home team always shoots at the
-// right one, and turned is for when it really was the left.
+// { kind, side, period, time, player, who, number, x, y, turned, type, miss, feet },
+// in feet from center ice. Teams change ends every period; here the home team
+// always shoots at the right one, and turned is for when it really was the left.
+// type is one of TYPES or "", miss how it did, and feet how far from the net.
 function marks(plays, players, teams) {
   const found = []
   plays.forEach(play => {
@@ -22,12 +27,30 @@ function marks(plays, players, teams) {
     if (!kind || !side || !on(xCoord) || !on(yCoord) || inShootout(play)) return
     const turned = play.homeTeamDefendingSide === "right", turn = turned ? -1 : 1
     const by = details.scoringPlayerId ?? details.shootingPlayerId ?? details.hittingPlayerId
-    const { who, number } = players[Clean.id(by)] || { who: "", number: "" }
+    const { player, who, number } = players[Clean.id(by)] || { player: "", who: "", number: "" }
     const period = Clean.integer(play.periodDescriptor?.number, 20)
     const time = Clean.periodTime(play.timeInPeriod)
-    found.push({ kind, side, period, time, who, number, x: turn * xCoord, y: turn * yCoord, turned })
+    const x = turn * xCoord, y = turn * yCoord
+    found.push({
+      kind, side, period, time, player, who, number, x, y, turned,
+      type: TYPES.includes(details.shotType) ? details.shotType : "",
+      miss: kind === "miss" ? Plays.missed(details.reason) : "",
+      feet: Math.round(Math.hypot(x - (side === "home" ? GOAL_LINE : -GOAL_LINE), y))
+    })
   })
   return found.slice(-MAX_MARKS)
+}
+
+// How a team has been shooting, in some of those: { tries, onNet, close, feet },
+// with feet on average, or -1 without any.
+function shooting(marks, side) {
+  const tries = marks.filter(mark => mark.side === side && mark.kind !== "hit")
+  return {
+    tries: tries.length,
+    onNet: tries.filter(({ kind }) => kind !== "miss").length,
+    close: tries.filter(({ feet }) => feet <= CLOSE).length,
+    feet: tries.length ? tries.reduce((sum, { feet }) => sum + feet, 0) / tries.length : -1
+  }
 }
 
 // Each team's goalies, in the order they came in:

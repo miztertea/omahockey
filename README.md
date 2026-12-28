@@ -21,7 +21,7 @@ A live, broadcast-style NHL scorebug for <a href="https://omarchy.org">Omarchy</
 <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-<p align="center"><img src="preview.gif" alt="Carolina scores on the power play, Toronto pulls its goalie, and the Canes win" width="960"></p>
+<p align="center"><img src="preview.gif" alt="Carolina scores on the power play against Pittsburgh, the panel opens on the goals, and the Canes win" width="960"></p>
 
 It comes up at puck drop, celebrates when your team scores, and leaves when the game
 is over. No account, no ads, no tracking, and no browser.
@@ -37,7 +37,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 | | |
 |---|---|
 | **Live scorebug** | Score, clock, period, shots, power plays, pulled goalies and shootouts, in six designs |
-| **Game panel** | Goals, penalties, a shot map, stats, lineups, player and team pages, recaps |
+| **Game panel** | The score by period, goals, penalties, a shot map, stats, lineups, player and team pages, recaps |
 | **Radio** | Any game's broadcast, from either team's booth, with the play-by-play as it comes in |
 | **Video** | The league's clips, without a browser |
 | **Calendar** | The whole season, for your teams, a division or any one team |
@@ -51,18 +51,18 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 ### Click the scorebug for the whole story
 
-<p align="center"><img src="docs/panel.webp" alt="The panel under the scorebug: goals, the shot map, stats, a team, a player and videos" width="640"></p>
+<p align="center"><img src="docs/panel.webp" alt="The panel under the scorebug: the score by period, the three stars and the goals, a goal and its clip, the shot map, stats, a team, a player and videos" width="640"></p>
 
 | Before the game | During it | After it |
 |---|---|---|
-| Goalies and projected lineups | Every goal and penalty | The three stars |
-| Who's hot, who's hurt, who's near a milestone | Shots and hits on the rink, by period | The recap and highlights |
+| Goalies and projected lineups | The score by period, every goal, and the penalties | The three stars |
+| Who's hot, who's hurt, who's near a milestone | Every shot, on the rink and in a list, by period | The recap and highlights |
 | Last ten, head to head, where to watch | Team stats, and who leads the way | Every goal, with its clip |
 
 Click any player or team in it for a page of their own. Drag the panel anywhere and pin
 it to keep it up.
 
-![A preview, projected lineups, a goal, a player's page and the shot map](docs/pages.png)
+![The preview of a game, every shot of one on the ice and in a list, and a finished game with its three stars](docs/pages.webp)
 
 ### Listen in
 
@@ -96,15 +96,22 @@ Click a logo for that team's season. Click a bell to follow any one game, whoeve
 </tr>
 </table>
 
+### It wears your theme
+
+<p align="center"><img src="docs/themes.webp" alt="The menu in Tokyo Night, Everforest, Gruvbox, Rosé Pine, Kanagawa, Ethereal, Hackerman and Retro 82, on a different page each time" width="900"></p>
+
+Switch your Omarchy theme and the menu switches with it: colors, font and text size, dark
+or light. Nothing to set.
+
 ### Make it yours
 
 Six designs, any size, along the top or bottom of the screen:
 
-![Barn Burner, Top Shelf, Face-Off, Fresh Sheet, Five-Hole and Bar Down, on a power play](docs/designs.png)
+![Barn Burner, Top Shelf, Face-Off, Fresh Sheet, Five-Hole and Bar Down, on a power play](docs/designs.webp)
 
 And in the '80s, when the Canes were the Whalers:
 
-![The same game in '80s logos, with Carolina as the Hartford Whalers](docs/throwbacks.png)
+![The same game in '80s logos, with Carolina as the Hartford Whalers](docs/throwbacks.webp)
 
 <table>
 <tr>

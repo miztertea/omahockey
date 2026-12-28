@@ -5,5 +5,5 @@ BugText {
   text: bug.strings.t("panel.loading")
   size: 20
   bold: false
-  color: "#9A9A9A"
+  color: "#B0B0B0"
 }

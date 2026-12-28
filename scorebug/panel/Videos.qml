@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import "../../data/Teams.js" as Teams
 import "../../lib"
+import "../parts"
 
 // Everything the league has put up from this game, or before it, from either
 // team's last ones.
@@ -26,11 +27,13 @@ Column {
     bug: page.bug; side: page.side
     onPicked: side => page.picked(side)
   }
-  Heading {
+  BugText {
     id: heading
     visible: page.older
     bug: page.bug
     text: page.strings.t("videos.latest").arg(Teams.nickname(page.bug[page.side].abbrev))
+    size: 19
+    color: page.bug.gold
   }
   GridView {
     id: grid

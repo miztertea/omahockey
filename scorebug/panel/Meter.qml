@@ -14,19 +14,19 @@ Rectangle {
   required property real part           // of the bar
 
   readonly property var strings: bug.strings
-  // Miles where the clock has its AM and PM to go with them.
-  readonly property bool miles: Qt.locale(bug.locale).measurementSystem !== Locale.MetricSystem
   function number(value, decimals) { return Commons.I18n.formatNumber(value, decimals) }
   readonly property string amount: {
-    const { key, value } = stat, measured = miles ? stat.imperial : stat.metric
-    if (key === "speed" || key === "shot") return strings.t(miles ? "unit.mph" : "unit.kmh").arg(number(measured, 1))
-    if (key === "distance") return strings.t(miles ? "unit.miles" : "unit.km").arg(number(Math.round(measured), 0))
+    const { key, value } = stat, measured = bug.miles ? stat.imperial : stat.metric
+    if (key === "speed" || key === "shot") return strings.t(bug.miles ? "unit.mph" : "unit.kmh")
+      .arg(number(measured, 1))
+    if (key === "distance") return strings.t(bug.miles ? "unit.miles" : "unit.km")
+      .arg(number(Math.round(measured), 0))
     if (key === "zone") return strings.t("percent").arg(number(value * 100, 1))
     return key.startsWith("saved") ? Format.saves(value) : number(value, 0)
   }
 
   height: bug.px(62)
-  radius: bug.px(6)
+  radius: bug.px(3)
   color: Qt.rgba(1, 1, 1, 0.06)
 
   BugText {
@@ -46,7 +46,7 @@ Rectangle {
     text: meter.note
     size: 17
     bold: false
-    color: "#9A9A9A"
+    color: "#B0B0B0"
   }
   BugText {
     id: amountText

@@ -56,19 +56,14 @@ Column {
 
   Billboard { bug: page.bug }
 
-  component Title: Heading { bug: page.bug }
-  component Pair: PlatePair { bug: page.bug; width: page.width }
+  component Part: Section { bug: page.bug }
+  component Pair: PlatePair { bug: page.bug; width: parent.width }
   // A title, and under it the players of both teams it's about.
-  component Players: Column {
+  component Players: Part {
     id: players
-    property string title: ""
-    property string note: ""
     required property var away
     required property var home
-    width: page.width
-    spacing: page.bug.px(6)
     visible: away.length + home.length > 0
-    Title { text: players.title; note: players.note }
     Repeater {
       model: Math.max(players.away.length, players.home.length)
       delegate: CardPair {
@@ -83,12 +78,12 @@ Column {
     title: page.strings.t("lineups.goalies")
     note: page.strings.t("preview.thisSeason")
     away: page.goalies.away.slice(0, 1).map(page.goalie); home: page.goalies.home.slice(0, 1).map(page.goalie)
-  }
-  Pair {
-    readonly property var backups: [page.goalies.away[1], page.goalies.home[1]]
-      .map(goalie => goalie ? [goalie.who, goalie.record].join("  ") : "")
-    label: page.strings.t("preview.backups")
-    away: backups[0]; home: backups[1]
+    Pair {
+      readonly property var backups: [page.goalies.away[1], page.goalies.home[1]]
+        .map(goalie => goalie ? [goalie.who, goalie.record].join("  ") : "")
+      label: page.strings.t("preview.backups")
+      away: backups[0]; home: backups[1]
+    }
   }
   Players {
     title: page.strings.t("preview.watch")
@@ -100,21 +95,18 @@ Column {
     away: page.nearing("away"); home: page.nearing("home")
   }
 
-  Column {
-    width: parent.width
-    spacing: page.bug.px(6)
-    visible: outs.visible
-    Title { text: page.strings.t("preview.out") }
+  Part {
+    visible: outs.away !== "" || outs.home !== ""
+    title: page.strings.t("preview.out")
     Pair {
       id: outs
       away: page.details?.out.away.join(", ") ?? ""; home: page.details?.out.home.join(", ") ?? ""
     }
   }
 
-  Column {
-    width: parent.width
+  Part {
     visible: !!page.details
-    Title { text: page.strings.t("preview.compare"); note: page.strings.t("preview.ranks") }
+    title: page.strings.t("preview.compare"); note: page.strings.t("preview.ranks")
     Item {
       width: parent.width; height: page.bug.px(32)
       visible: (page.details?.form.away.length ?? 0) > 0
@@ -126,7 +118,7 @@ Column {
         size: 18
         bold: false
         maxWidth: page.bug.px(110)
-        color: "#9A9A9A"
+        color: "#B0B0B0"
       }
       FormStrip {
         bug: page.bug
@@ -140,10 +132,9 @@ Column {
     }
   }
 
-  Column {
-    width: parent.width
+  Part {
     visible: !!page.details
-    Title { text: page.strings.t("preview.meetings"); note: page.strings.t("preview.wins") }
+    title: page.strings.t("preview.meetings"); note: page.strings.t("preview.wins")
     Repeater {
       model: ["series", "season", "playoffs"].filter(type => page.meetings[type])
       delegate: Versus {
@@ -157,11 +148,9 @@ Column {
     }
   }
 
-  Column {
-    width: parent.width
-    spacing: page.bug.px(6)
+  Part {
     visible: page.channels !== ""
-    Title { text: page.strings.t("preview.tv") }
+    title: page.strings.t("preview.tv")
     Plate { bug: page.bug; width: parent.width; text: page.channels }
   }
   Notice { bug: page.bug; visible: !page.details }

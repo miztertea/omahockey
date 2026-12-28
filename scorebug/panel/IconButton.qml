@@ -10,7 +10,7 @@ BugText {
   property string name: ""              // what it does, see "button." in i18n
   property bool above: false            // says so over it, not under it
   property real unit: 1                 // against its size on the panel
-  readonly property color idle: mouse.containsMouse ? "#FFFFFF" : "#9A9A9A"
+  readonly property color idle: mouse.containsMouse ? "#FFFFFF" : "#B0B0B0"
   readonly property alias hovered: mouse.containsMouse
   signal clicked()
 

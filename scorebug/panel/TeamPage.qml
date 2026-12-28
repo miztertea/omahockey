@@ -2,13 +2,14 @@ import QtQuick
 import "../../data/Teams.js" as Teams
 import "../../lib/Format.js" as Format
 
-// All about a team: how it compares, who leads it, its news, the numbers in the
-// rafters, and everybody on it.
+// All about a team: how it's expected to line up, how it compares, who leads it,
+// its news, the numbers in the rafters, and everybody on it.
 Column {
   id: page
 
   required property var bug
   required property string side
+  property var lineup: null             // before a game, see Lineups.js
   signal picked(string side)
   signal opened(var what)
 
@@ -41,49 +42,68 @@ Column {
     under: page.half.record
   }
   Loader {
+    active: page.lineup !== null
+    visible: active
+    width: parent.width
+    sourceComponent: Lineups { bug: page.bug; side: page.side; team: page.lineup }
+  }
+  Loader {
     active: !!page.team
     visible: active
     width: parent.width
     sourceComponent: Column {
       spacing: page.spacing
-      Title { text: page.strings.t("team.leaders") }
-      Cards { bug: page.bug; players: page.leaders }
-      Title { visible: page.team.tracked.length > 0; text: page.strings.t("tracked.title") }
-      Meters {
-        bug: page.bug
-        stats: page.team.tracked
-        noteFor: ({ rank, who }) => [page.strings.t("tracked.rank").arg(rank), who].filter(Boolean).join(" · ")
-        partFor: ({ rank }) => (33 - rank) / 32
+      Part {
+        title: page.strings.t("team.leaders")
+        Cards { bug: page.bug; players: page.leaders }
       }
-      Title { visible: page.team.news.length > 0; text: page.strings.t("team.news") }
-      Row {
-        id: news
-        width: parent.width
-        spacing: page.bug.px(8)
-        Repeater {
-          model: page.team.news.slice(0, 3)
-          delegate: Tile {
-            required property var modelData
-            bug: page.bug
-            width: (news.width - 2 * news.spacing) / 3
-            picture: modelData.picture; title: modelData.title
-            onClicked: page.opened({ story: modelData })
+      Part {
+        visible: page.team.tracked.length > 0
+        title: page.strings.t("tracked.title")
+        Meters {
+          bug: page.bug
+          stats: page.team.tracked
+          noteFor: ({ rank, who }) => [page.strings.t("tracked.rank").arg(rank), who].filter(Boolean).join(" · ")
+          partFor: ({ rank }) => (33 - rank) / 32
+        }
+      }
+      Part {
+        visible: page.team.news.length > 0
+        title: page.strings.t("team.news")
+        Row {
+          id: news
+          width: parent.width
+          spacing: page.bug.px(8)
+          Repeater {
+            model: page.team.news.slice(0, 3)
+            delegate: Tile {
+              required property var modelData
+              bug: page.bug
+              width: (news.width - 2 * news.spacing) / 3
+              picture: modelData.picture; title: modelData.title
+              onClicked: page.opened({ story: modelData })
+            }
           }
         }
       }
-      Title { visible: page.team.retired.length > 0; text: page.strings.t("team.rafters") }
-      Rafters { bug: page.bug; team: page.half; numbers: page.team.retired }
-      Title { text: page.strings.t("team.roster") }
-      Cards {
-        bug: page.bug
-        small: true
-        players: page.skaters.concat(page.goalies).map(p => page.card(p,
-          [p.number && "#" + p.number, p.position && page.strings.t("position.short." + p.position)]
-            .filter(Boolean).join(" · ")))
+      Part {
+        visible: page.team.retired.length > 0
+        title: page.strings.t("team.rafters")
+        Rafters { bug: page.bug; team: page.half; numbers: page.team.retired }
+      }
+      Part {
+        title: page.strings.t("team.roster")
+        Cards {
+          bug: page.bug
+          small: true
+          players: page.skaters.concat(page.goalies).map(p => page.card(p,
+            [p.number && "#" + p.number, p.position && page.strings.t("position.short." + p.position)]
+              .filter(Boolean).join(" · ")))
+        }
       }
     }
   }
   Notice { bug: page.bug; visible: !page.team }
 
-  component Title: Heading { bug: page.bug }
+  component Part: Section { bug: page.bug }
 }

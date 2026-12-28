@@ -36,7 +36,7 @@ Item {
     text: row.label
     size: 18
     bold: false
-    color: "#9A9A9A"
+    color: "#B0B0B0"
   }
 
   // A team's colors that aren't lost on the panel, the best first.

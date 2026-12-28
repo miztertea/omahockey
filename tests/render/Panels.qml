@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../../data"
+import "../../data/Linescore.js" as Linescore
 import "../../lib/Demo.js" as Demo
 import "../../scorebug"
 import "../../scorebug/panel"
@@ -12,7 +13,7 @@ Sheet {
   id: sheet
 
   name: "Panels"
-  color: "#5A6B78"
+  wallpaper: true
   Traffic { id: line; protocols: "=https"; beat: 10000 }
   readonly property var album: Album {
     cacheDir: Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey"; traffic: line
@@ -20,8 +21,8 @@ Sheet {
   columns: 2; columnSpacing: 24; rowSpacing: 24
 
   Repeater {
-    model: sheet.args.length ? sheet.args : ["goals", "goal", "shots", "period2", "stats", "recap", "preview",
-      "lineups", "videos", "player", "goalie", "teams"]
+    model: sheet.args.length ? sheet.args : ["game", "recap", "shootout", "shots", "period2", "stats",
+      "goal", "preview", "lineup", "videos", "player", "goalie", "teams"]
     delegate: Item {
       id: cell
       required property string modelData
@@ -37,9 +38,9 @@ Sheet {
         records: ({ TOR: "15-15-5", CAR: "27-6-3" })
         now: Date.parse("2026-12-26T16:46:00")
         clickable: true
-        mode: cell.modelData === "preview" || cell.modelData === "lineups" ? "next" : "game"
+        mode: ["preview", "lineup"].includes(cell.modelData) ? "next" : "game"
         nextGame: ({ away: "TOR", home: "CAR", start: Date.parse("2026-12-26T19:00:00") })
-        game: Object.assign(Demo.game(cell.modelData === "recap" ? "final" : "live"),
+        game: Object.assign(Demo.game({ recap: "final", shootout: "so" }[cell.modelData] ?? "live"),
           { radio: { away: "-", home: "-" } })
         details: Demo.details()
         videos: Demo.videos()
@@ -54,10 +55,11 @@ Sheet {
           radio: cell.modelData === "stats" ? "home" : ""
           Component.onCompleted: {
             if (cell.modelData === "period2") period = 2
-            if (cell.modelData === "goal") open({ goal: bug.game.events.find(e => e.who === "Svechnikov") })
+            if (cell.modelData === "goal")
+              open({ goal: Linescore.goals(bug.game).find(({ who }) => who === "Svechnikov") })
             else if (cell.modelData === "player") open({ player: "8478427" })
             else if (cell.modelData === "goalie") open({ player: "8481611" })
-            else picked = cell.modelData === "period2" ? "shots" : cell.modelData
+            else picked = ({ period2: "shots", lineup: "teams" })[cell.modelData] ?? cell.modelData
           }
         }
       }
