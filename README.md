@@ -274,7 +274,7 @@ sent anywhere, and nothing is fetched until you pick a team or open the menu.
 | Standings and bracket | `api-web.nhle.com` | Every 6 hours, and every 5 minutes while you look at them |
 | Milestones | `api.nhle.com` | Every 3 hours, but not during your games |
 | A game, a player, a team | `api-web.nhle.com`, `records.nhl.com`, `forge-dapi.d3.nhle.com` | While you look at it: a live game every minute, its videos every 5, a player or a team every hour |
-| Logos and photos | `assets.nhle.com`, `media.d3.nhle.com` | Once, then from your disk. Checked again after a week or a month |
+| Logos and photos | `assets.nhle.com`, `media.d3.nhle.com` | Once, then from your disk. After a week or a month it asks whether they've changed, and only then gets them again |
 | Clips | The league's video host, Brightcove | When you play one |
 | Radio | The team's own stream | While you listen |
 | Its play-by-play | `api-web.nhle.com` | About every 20 seconds, while you listen or have the Radio page open |
@@ -282,7 +282,7 @@ sent anywhere, and nothing is fetched until you pick a team or open the menu.
 
 Live games go first, and everything else waits its turn: never more than 60 requests a
 minute, and none for a while if the league says it's too many. Pick how often to look for
-the rest under Settings, General.
+the rest under Settings, General. Pictures and logos come at 2 MB a second at most.
 
 To stop all background updates, turn off **Update in the background** under Settings,
 General. What you have open still keeps up. That's also where you see how much space the saved pictures take, set a limit, and

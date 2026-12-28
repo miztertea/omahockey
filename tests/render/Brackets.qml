@@ -25,7 +25,9 @@ Sheet {
     if (stage === "clinching") playoffs.clinched = ["CAR", "COL", "DAL", "MTL", "OTT"]
     return playoffs
   }
-  readonly property var album: Album { cacheDir: Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey" }
+  readonly property var album: Album {
+    cacheDir: Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey"; traffic: line
+  }
 
   name: "Brackets"
   color: Commons.Color.popups.background

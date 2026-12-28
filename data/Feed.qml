@@ -174,7 +174,7 @@ Item {
 
   Album {
     id: pictures
-    cacheDir: root.cacheDir; protocols: root.protocols
+    cacheDir: root.cacheDir; traffic: line
     onSavedChanged: disk.tidy()
   }
 
@@ -353,7 +353,7 @@ Item {
     function fetch() {
       if (!game || ask.running || Game.isFinal(root.readings[game]?.state)) return
       ask.game = game
-      ask.get(root.api + "gamecenter/" + game + "/play-by-play", ["-w", Reply.HEADERS])
+      ask.get(root.api + "gamecenter/" + game + "/play-by-play", Reply.HEADERS)
     }
     PublishTimer { id: timer; beat: root.beat; onDue: if (root.updating) live.fetch() }
     Ask {
@@ -387,7 +387,7 @@ Item {
     const days = [...new Set(activeGames.concat(looked).filter(g => !isRead(g)).map(g => g.day))]
     if (!days.length) return
     scoresFetch.turn++
-    scoresFetch.get(api + "score/" + days[scoresFetch.turn % days.length], ["-w", Reply.HEADERS])
+    scoresFetch.get(api + "score/" + days[scoresFetch.turn % days.length], Reply.HEADERS)
   }
 
   Ask {
@@ -606,7 +606,7 @@ Item {
   function fetchLogos() {
     if (logosFetch.running) return
     logosDue = Date.now() + 10 * minute
-    logosFetch.run(["sh", logosScript, cacheDir, logoBase, protocols].concat(logoNames))
+    logosFetch.enqueue(["sh", logosScript, cacheDir, logoBase, protocols].concat(logoNames), 0)
   }
 
   function readLogos(output) {
@@ -618,6 +618,7 @@ Item {
 
   Ask {
     id: logosFetch
+    rank: Traffic.Picture
     onDone: output => {
       const saved = root.readLogos(output)
       if (root.logoNames.every(name => saved[name])) root.logosDue = Date.now() + 24 * root.hour
@@ -634,6 +635,7 @@ Item {
   }
   Ask {
     id: oldLogosFetch
+    rank: Traffic.Picture
     property var asked: ({})
     property var waiting: []
     property var asking: []
@@ -643,7 +645,8 @@ Item {
       asking = waiting.filter(isIts)
       waiting = waiting.filter(logo => !isIts(logo))
       const names = asking.map(logo => logo.replace(league, ""))
-      run(["sh", root.logosScript, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols].concat(names))
+      enqueue(["sh", root.logosScript, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols]
+        .concat(names), 0)
     }
     onDone: output => {
       const saved = root.readLogos(output)

@@ -324,32 +324,40 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual([said.closed, said.again], [[null], ["Hall"]], "kept for the next time")
   })
 
-  test("fetches a picture once, and only keeps pictures", async () => {
+  test("fetches a picture once, again only if it changed, and only keeps pictures", async () => {
     const asked = [], png = Buffer.from("89504e470d0a1a0a", "hex")
-    const server = await listen(({ url }, response) => {
+    let unchanged = 0
+    const server = await listen(({ url, headers }, response) => {
       asked.push(url)
+      if (Date.parse(headers["if-modified-since"]) > 0) { unchanged++; response.writeHead(304).end(); return }
       response.end(url.endsWith(".png") ? png : "<html>sorry</html>")
     })
     const look = async () => {
       const said = []
       const shell = run(`
+      Traffic { id: line; protocols: "=http"; beat: 10000 }
       Album {
         id: album
-        cacheDir: "${scratch}/album"; protocols: "=http"
+        cacheDir: "${scratch}/album"; traffic: line
         Component.onCompleted: ["/a/1.png", "/a/1.png", "/b/2.png", "/c"].forEach(path => want("${server.base}" + path))
-        onSavedChanged: {
-          if (!Object.keys(saved).length) return
-          root.say("saved", Object.values(saved))
-          Qt.quit()
-        }
-      }`, { onSaid: (name, value) => said.push(value) })
+      }
+      Timer { interval: 1500; running: true; onTriggered: {
+        root.say("saved", Object.values(album.saved))
+        Qt.quit()
+      } }`, { onSaid: (name, value) => said.push(value) })
       assert.deepEqual(await shell.exited, [])
-      return said[0].map(file => file.split("/pictures/")[1])
+      return said[0].map(file => file.split("/pictures/")[1]).sort()
     }
     assert.deepEqual(await look(), ["a_1.png", "b_2.png"])
     assert.deepEqual(asked.splice(0).sort(), ["/a/1.png", "/b/2.png", "/c"])
     assert.deepEqual(await look(), ["a_1.png", "b_2.png"])
-    assert.deepEqual(asked, ["/c"], "the rest from disk")
+    assert.deepEqual(asked.splice(0), ["/c"], "the rest from disk")
+    const file = path.join(scratch, "album/pictures/a_1.png"), lastMonth = new Date(Date.now() - 30 * 24 * 3600000)
+    fs.utimesSync(file, lastMonth, lastMonth)
+    assert.deepEqual(await look(), ["a_1.png", "b_2.png"], "an old one is still of use")
+    assert.deepEqual(asked.sort(), ["/a/1.png", "/c"])
+    assert.equal(unchanged, 1)
+    assert.ok(Date.now() - fs.statSync(file).mtimeMs < 60000, "and good for another week when it hasn't changed")
 
     server.stop()
   })
@@ -422,7 +430,7 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
       other.go("nobody's")
       other.go("quieter")
       open.go("open")
-      many.get("${server.base}/many", ["${server.base}/more"])
+      many.get(["${server.base}/many", "${server.base}/more"])
       late.go("full")
       live.go("live")
       root.say("line", line.line.length)

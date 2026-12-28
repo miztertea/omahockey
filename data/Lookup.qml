@@ -24,7 +24,7 @@ Item {
     fetch.topic = topic
     fetch.read = read
     // A character that JSON can't have in it ends each page.
-    fetch.get(pages[0], pages.slice(1).concat(["-w", "\u001e"]))
+    fetch.get(pages, "\u001e")
   }
 
   Fetch {

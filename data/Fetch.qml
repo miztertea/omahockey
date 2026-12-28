@@ -18,12 +18,16 @@ Item {
   property var argv: []
   property int pages: 1
 
-  // options are more of curl's own, and more addresses.
-  function get(url, options = []) {
+  // Each page, and after it what curl is to add. How much came goes to traffic.
+  function get(urls, end = "") {
+    const all = [].concat(urls)
+    enqueue(["curl", "-fsSL", "--compressed", "--proto", traffic.protocols, "--max-time", "9",
+      "--max-filesize", "3000000", "-w", end + "%{stderr}bytes %{size_download}\n"].concat(all), all.length)
+  }
+  function enqueue(command, count) {
     if (sent) return
-    argv = ["curl", "-fsSL", "--compressed", "--proto", traffic.protocols, "--max-time", "9",
-      "--max-filesize", "3000000", url].concat(options)
-    pages = 1 + options.filter(option => option.startsWith("http")).length
+    argv = command
+    pages = count
     inLine = true
     traffic.join(fetch)
   }
@@ -48,7 +52,7 @@ Item {
     stderr: StdioCollector { waitForEnd: true; onStreamFinished: process.trouble = text }
     // Later, as a process can't be started again from inside its own exit.
     onExited: code => Qt.callLater(() => {
-      if (fetch.traffic) fetch.traffic.heard(/error: 429/.test(process.trouble))
+      if (fetch.traffic) fetch.traffic.heard(fetch, process.trouble)
       fetch.done(code === 0 || fetch.partial ? process.output : "")
     })
   }

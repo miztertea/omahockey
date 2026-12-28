@@ -1,12 +1,12 @@
 import QtQuick
 
 // The line everything asked of the league waits in, so that it never gets many
-// requests at once. A live game doesn't wait, then comes what somebody has
-// open, and what's only kept up to date fits in between.
+// requests at once, nor takes the whole connection. A live game doesn't wait,
+// then comes what somebody has open, its pictures, and what's only kept up to date.
 Timer {
   id: traffic
 
-  enum Rank { Live, Open, Quiet }
+  enum Rank { Live, Open, Picture, Quiet }
 
   required property string protocols    // for curl
   // The pace of things in ms: 10 seconds, but for the tests.
@@ -16,6 +16,8 @@ Timer {
 
   property var line: []                 // Fetches, in the order they came
   property var sent: []                 // when each page of the last minute was asked for
+  property var loads: []                // { at, bytes } of the last hour
+  property Fetch pictures: null         // under way, one batch at a time
   property real pausedUntil: 0
   property int refusals: 0
 
@@ -27,10 +29,13 @@ Timer {
 
   // How each went. Too many for the league: nobody asks for a minute, then two,
   // four, up to a quarter of an hour.
-  function heard(isRefused) {
-    const now = Date.now()
+  function heard(fetch, trouble) {
+    const now = Date.now(), sizes = trouble.match(/^bytes \d+$/gm) ?? []
+    const bytes = sizes.reduce((sum, line) => sum + Number(line.slice(6)), 0)
+    loads = loads.filter(({ at }) => at > now - 3600000).concat({ at: now, bytes })
+    if (fetch === pictures) pictures = null
     if (now < pausedUntil) return
-    if (!isRefused) { refusals = 0; return }
+    if (!/error: 429/.test(trouble)) { refusals = 0; go(); return }
     pausedUntil = now + Math.min(15, Math.pow(2, refusals)) * 6 * beat
     refusals++
   }
@@ -39,6 +44,7 @@ Timer {
     if (now < pausedUntil) return false
     if (rank === Traffic.Live) return true
     if (rank === Traffic.Open) return sent.length < most
+    if (rank === Traffic.Picture) return !pictures
     return sent.length < most / 2 && now - (sent[sent.length - 1] ?? 0) >= beat / 5
   }
 
@@ -50,6 +56,7 @@ Timer {
       if (!next || !isClear(next.rank, now)) return
       leave(next)
       sent = sent.concat(Array(next.pages).fill(now))
+      if (next.rank === Traffic.Picture) pictures = next
       next.send()
     }
   }

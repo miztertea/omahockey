@@ -26,6 +26,8 @@ What's new in each version. Until 1.0, anything may still change.
 - The plugin asks for the schedule about a quarter as often
 - Requests wait their turn: live games first, then what you have open, then the rest. Never
   more than 60 a minute, live scores aside, and none for a while if the league says so
+- Pictures and logos wait their turn too, at 2 MB a second at most. Once you have them, only
+  the ones that changed are downloaded again
 - Choose how often to look for stats, videos, the schedule, standings, players and teams, under
   **Settings → General**
 

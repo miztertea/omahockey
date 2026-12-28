@@ -465,7 +465,7 @@
   "general.delayShort": "Under %1 seconds, news is up sooner, but the clock can jump: the league only has an update every 20 seconds.",
   "general.every": "How often to look for news",
   "general.everyAbout": "Live scores come as fast as the league has them, every 20 seconds, and always go first. The rest waits its turn.",
-  "general.traffic": "Asked the league for %1 pages in the last minute. It never gets past %2, except for live scores.",
+  "general.traffic": "Asked the league for %1 pages in the last minute, of %2 at most. Downloaded %3 in the last hour, clips and radio aside.",
   "general.cache": "Saved files",
   "general.cacheAbout": "Logos, pictures and the latest standings, so pages open right away.",
   "general.cacheOf": "of %1",
