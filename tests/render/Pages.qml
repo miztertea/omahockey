@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons as Commons
 import "../.."
 import "../../data/Schedule.js" as Schedule
+import "../../lib/Bricks.js" as Bricks
 import "../../lib/Demo.js" as Demo
 import "../../lib/Settings.js" as Settings
 import "../../menu"
@@ -88,7 +89,9 @@ Sheet {
   BarTab {
     width: 520
     strings: sheet.strings
-    feed: Object.assign({}, sheet.feed, { config: Object.assign({}, sheet.feed.config, { barIcon: "logo" }) })
+    feed: Object.assign({}, sheet.feed, {
+      config: Object.assign({}, sheet.feed.config, { barLive: Bricks.READY.barLive[0] })
+    })
     section: "right"
     live: true
   }

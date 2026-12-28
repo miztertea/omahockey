@@ -44,7 +44,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 | **Standings** | All four divisions on one page |
 | **Playoffs** | This season's bracket, and every one since 1918, game by game |
 | **Notifications** | Puck drop, goals, overtime and the final score, each on its own switch |
-| **Bar** | The score or your next game, on any side of the screen |
+| **Bar** | The score or your next game, on any side of the screen, in a line you build yourself |
 | **Hotkeys** | For the scorebug, the panel, the radio and more, set in the menu |
 | **Throwbacks** | Logos and colors of the '70s, '80s, '90s and 2000s |
 | **Your theme** | The menu takes its colors, font and text size from Omarchy |
@@ -116,7 +116,7 @@ And in the '80s, when the Canes were the Whalers:
 <table>
 <tr>
 <td width="33%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
-<td width="33%" valign="top"><b>Bar</b><br>The icon, and what's beside it</td>
+<td width="33%" valign="top"><b>Bar</b><br>Build your own line, piece by piece</td>
 <td width="33%" valign="top"><b>Hotkeys</b><br>Click one, press the keys</td>
 </tr>
 <tr>
@@ -230,12 +230,8 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `everyStandings` | `360` | The same for the standings and the bracket: `60`, `180` or `360` |
 | `everyPages` | `60` | The same for a player or a team you have open: `30`, `60` or `180` |
 | `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
-| `barIcon` | `puck` | In the bar: `puck`, `sticks`, `skate`, `whistle`, `trophy`, a team's `logo`, or `none` |
-| `barLogo` | `auto` | Whose logo that is: `auto` for your top team, or whoever plays in another game you follow on its day, or any team, like `BOS` |
-| `barNextTeams` | `opponent`, or `both` with several teams | Between games: `both` teams, just the `opponent`, or `off` |
-| `barNextWhen` | `time` | Between games: the `time`, a `countdown`, or `off` |
-| `barLiveTeams` | `both` | During a game: `both` teams, just the `opponent`, or `off` |
-| `barScore`, `barClock`, `barMore` | `true` | During a game: the score, the clock, and how many others are on |
+| `barNext` | puck, opponent, day and time | The line in the bar between games, a list of bricks: see below |
+| `barLive` | puck, teams, score, clock | The same during a game |
 | `barFinal` | `30` | Minutes a final score stays, in the bar and when you open the scorebug, before your next game takes its place: `15`, `30`, `60` or `120`, or `0` for none |
 | `hotkeys` | none | Such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
@@ -248,6 +244,23 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `menuAt` | none | Where the menu is, the same way as `panelAt` |
 | `panelAt` | none | Where the panel about the game is, as shares of the screen: `{ "x": 0, "y": 0 }` is the top left. Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
+
+`barNext` and `barLive` are lists of bricks, in the order they show. **Settings → Bar** writes them for you, or do it by hand:
+
+```json
+"barNext": ["our.logo", "at", "their.logo", "bar", "day", "time"]
+```
+
+| Bricks | |
+| --- | --- |
+| A side and what of it, like `our.logo` | `our`, `their`, `away` or `home`, with `logo`, `abbrev`, `name`, `record`, `place`, `points`, `streak`, `lastTen` or `goals` (the difference). In `barLive` also `score` and `shots` |
+| The game | `at` (vs or @), `tv` and `arena` |
+| Only in `barNext` | `day`, `date`, `time`, `countdown` and `last` (your last result) |
+| Only in `barLive` | `score`, `period`, `clock`, `situation` (a power play or an empty net), `goal` (the latest) and `more` (how many other games you follow are on) |
+| Marks | `dot`, `bar`, `dash`, `slash`, `bullet` and `space` |
+| Icons | `puck`, `sticks`, `skate`, `whistle`, `trophy`, `siren`, `fire`, `bolt`, `star`, `crown`, `calendar`, `clockFace`, `screen` and `stadium` |
+| Any team's logo | `logo.BOS` |
+| Your own words | `text.Go Canes`, up to 24 letters |
 
 </details>
 

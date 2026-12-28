@@ -10,6 +10,7 @@ Rectangle {
   property bool on: false
   property color accent: Commons.Color.accent
   readonly property bool hovered: mouse.containsMouse
+  property alias area: mouse
   signal clicked()
 
   radius: Style.cornerRadius
