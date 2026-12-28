@@ -19,9 +19,13 @@ Sheet {
     signal cleared()
     function tidy() {}
   }
+  readonly property var webhooks: ({
+    homeAssistant: { on: true, address: "http://homeassistant.local:8123/api/webhook/canes-goal" }
+  })
   readonly property var feed: ({
     storage, traffic: { most: 60, sent: [], loads: [{ at: Date.now(), bytes: 2.4e6 }] },
-    config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era,
+    config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, webhooks,
+      size: "custom", scale: 1.2, logos: era,
       hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),
     kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
     standings: [["TOR", 8, "1-6-3"], ["CAR", 1, "7-3-0"]].map(([abbrev, rank, lastTen]) => ({ abbrev, rank, lastTen })),
@@ -78,6 +82,7 @@ Sheet {
   }
   NotificationsTab {
     words: words
+    hooks: ({ answers: { homeAssistant: 200 } })
     width: 815
     strings: sheet.strings; feed: sheet.feed
   }

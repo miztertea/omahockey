@@ -316,7 +316,7 @@ KeyboardPanel {
   }
 
   readonly property Component notificationsPage: NotificationsTab {
-    words: menu.service.words
+    words: menu.service.words; hooks: menu.service.hooks
     strings: menu.strings
     feed: menu.feed
     onChanged: values => menu.service.saveSettings(values)

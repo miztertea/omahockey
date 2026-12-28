@@ -31,7 +31,10 @@ Item {
   Director {
     id: conductor
     feed: league
-    onNotice: (kind, game, side, about) => notifier.send(kind, game, side, about)
+    onNotice: (kind, game, side, about) => {
+      if (league.config.notifications) notifier.send(kind, game, side, about)
+      webhooks.send(kind, game, side, about)
+    }
   }
 
   readonly property alias words: notifier
@@ -40,6 +43,8 @@ Item {
     strings: catalog; config: league.config
     kitFor: league.kit; isFavorite: conductor.isFavorite
   }
+  readonly property alias hooks: webhooks
+  Webhooks { id: webhooks; config: league.config; words: notifier; kitFor: league.kit }
 
   ScorebugWindow {
     id: scorebugWindow

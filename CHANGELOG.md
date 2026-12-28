@@ -18,6 +18,12 @@ What's new in each version. Until 1.0, anything may still change.
 - Try any of them from the menu without switching it on
 - The new ones are off until you pick them, and none of them asks the league for anything more
 
+**New: webhooks**
+- Send the same events to Discord, Home Assistant, ntfy, Telegram, Gotify, Slack, Mattermost, or
+  anything that takes JSON. As many as you like, with or without the desktop notifications
+- Home Assistant gets the team's color with it, for the lights
+- Under **Settings → Notifications**, where you can also send a test and see what came back
+
 **Better: the settings line up**
 - Switches for what's on or off, and sliders with notches for times and sizes, all in one column
 - The settings are as wide as the rest of the menu, with everything in them larger

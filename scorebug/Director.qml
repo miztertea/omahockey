@@ -465,7 +465,7 @@ Item {
     told[key] = true
     return first
   }
-  function notifies(kind) { return !demoing && config.notifications && config[Settings.NOTIFY[kind]] }
+  function notifies(kind) { return !demoing && Settings.tells(config) && config[Settings.NOTIFY[kind]] }
   function tell(kind, g, side = "", about = "") { if (notifies(kind) && cares(g)) notice(kind, g, side, about) }
 
   function noticeSoon() {

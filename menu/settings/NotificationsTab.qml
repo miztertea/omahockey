@@ -12,6 +12,7 @@ SettingsPage {
   name: "notifications"
 
   required property var words           // see Notifier
+  required property var hooks           // see Webhooks.qml
   property string shown: "goal"         // the kind to try
 
   Section {
@@ -48,15 +49,25 @@ SettingsPage {
 
   Section {
     title: root.strings.t("notifications.omarchy")
-    about: root.config.favorites.length ? "" : root.strings.t("teams.noBell")
     Option { page: root; key: "notifications" }
+  }
+
+  Section {
+    title: root.strings.t("webhooks.title")
+    corner: Label { text: hookBox.answer }
+    HookBox { id: hookBox; page: root; hooks: root.hooks; kind: root.shown }
+  }
+
+  // The same ones for both.
+  Section {
+    visible: Settings.tells(root.config)
+    title: root.strings.t("notifications.events")
+    about: root.config.favorites.length ? "" : root.strings.t("teams.noBell")
     Steps {
-      visible: root.config.notifications
       page: root; key: "notifySoon"; values: Settings.MINUTES_BEFORE
       labelOf: minutes => root.timeOrOff(minutes * 60)
     }
     Chips {
-      visible: root.config.notifications
       page: root
       columns: 5
       icons: ({
@@ -67,25 +78,6 @@ SettingsPage {
         notifyPowerPlay: "\u{F140B}", notifyKill: "\u{F0499}", notifyPulled: "\u{F0A48}",
         notifyFight: "\u{F0B65}", notifyOff: "\u{F0A31}"
       })
-    }
-  }
-
-  // Only a place for it so far.
-  Section {
-    enabled: false
-    opacity: 0.45
-    title: root.strings.t("notifications.webhook")
-    corner: Label { text: root.strings.t("notifications.later") }
-    Item {
-      width: parent.width; height: address.height
-      Label { text: root.strings.t("notifications.address"); anchors.verticalCenter: parent.verticalCenter }
-      TextField {
-        id: address
-        x: root.answersAt
-        width: parent.width - x
-        foreground: Commons.Color.popups.text
-        placeholderText: "http://homeassistant.local:8123/api/webhook/…"
-      }
     }
   }
 

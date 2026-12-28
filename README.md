@@ -219,6 +219,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `finalHold` | `90` | Seconds it stays after a game: `30`, `60`, `90`, `180` or `300` |
 | `fullscreen` | `over` | Show `over` fullscreen apps, or stay `behind` them |
 | `notifications` | `false` | Send desktop notifications for favorites. Needs `autoRefresh` |
+| `webhooks` | none | Where else to send them: see [Webhooks](#webhooks) |
 | `notifySoon` | `15` | Minutes before the game: `5`, `15`, `30` or `60`, or `0` for none |
 | `notifyStart` | `true` | Puck drop |
 | `notifyGoals` | `true` | A favorite scores |
@@ -293,10 +294,60 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 
 </details>
 
+## Webhooks
+
+**Settings → Notifications → Webhooks** sends the events you picked somewhere else too. Each
+service has its own switch, and **Send test** sends the event picked at the top of the page.
+
+| Service | What it needs |
+|---|---|
+| Discord | The channel's webhook URL |
+| Home Assistant | `http://<your server>:8123/api/webhook/<your webhook ID>` |
+| ntfy | The topic's URL, such as `https://ntfy.sh/your-topic`, and a token if it's protected |
+| Telegram | Your bot's token, and the ID of the chat |
+| Gotify | The server's URL, and an application's token |
+| Slack / Mattermost | The incoming webhook's URL |
+| Generic JSON | Any URL that takes a `POST`: n8n, Node-RED, a script of your own |
+
+Home Assistant and Generic JSON get all of it:
+
+```json
+{
+  "source": "omahockey", "event": "goal", "test": false,
+  "title": "Bruins @ Canes · 2nd 8:46", "message": "Stankoven · Canes goal!\nBOS 1–4 CAR",
+  "game_id": "2026020612", "state": "LIVE", "period": 2, "period_type": "REG", "clock": "8:46",
+  "away": "BOS", "home": "CAR", "away_name": "Bruins", "home_name": "Canes",
+  "away_score": 1, "home_score": 4,
+  "team": "CAR", "team_name": "Canes", "player": "Stankoven",
+  "color": "#CC0000", "rgb": [204, 0, 0]
+}
+```
+
+`event` is one of `soon`, `start`, `period`, `break`, `overtime`, `shootout`, `goal`, `against`,
+`hatTrick`, `milestone`, `powerPlay`, `kill`, `pulled`, `fight`, `off` and `final`. To flash a
+light in the team's color when yours scores:
+
+```yaml
+triggers:
+  - trigger: webhook
+    webhook_id: your-webhook-id
+    local_only: true
+conditions:
+  - "{{ trigger.json.event == 'goal' }}"
+actions:
+  - action: light.turn_on
+    target: { entity_id: light.living_room }
+    data: { rgb_color: "{{ trigger.json.rgb }}", flash: long }
+```
+
+The URLs and tokens are as good as passwords. They're in `~/.config/omarchy/shell.json` as they
+are, so leave `webhooks` out if you share that file.
+
 ## Privacy and network
 
 Everything comes from the NHL's own public web services, over HTTPS. Nothing about you is
-sent anywhere, and nothing is fetched until you pick a team or open the menu.
+sent anywhere, and nothing is fetched until you pick a team or open the menu. If you set up
+a [webhook](#webhooks), the events you picked go to that address, and nothing else does.
 
 | What | From | When |
 |---|---|---|

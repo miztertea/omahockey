@@ -191,6 +191,12 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(notice, [])
   })
 
+  test("or a webhook is", async () => {
+    const webhooks = { json: { on: true, address: "http://localhost/hockey" } }
+    const { notice } = await evening("hooked", { settings: { ...settings, notifications: false, webhooks } })
+    assert.equal(notice.length, 7)
+  })
+
   test("any game in the lists can be opened, and then it's back to the one that's on", async () => {
     const league = await openLeague(), said = []
     const shell = run(`

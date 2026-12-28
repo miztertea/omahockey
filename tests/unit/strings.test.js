@@ -1,7 +1,8 @@
 const test = require("node:test"), assert = require("node:assert/strict")
 const fs = require("node:fs"), path = require("node:path")
 const { catalog, load, root } = require("../load")
-const Settings = load("lib/Settings.js"), { ERAS } = load("data/Throwbacks.js")
+const Settings = load("lib/Settings.js"), { SERVICES, FIELDS } = load("lib/Webhooks.js")
+const { ERAS } = load("data/Throwbacks.js")
 
 const inside = folder => fs.readdirSync(path.join(root, folder), { recursive: true })
   .map(file => path.join(root, folder, file))
@@ -19,7 +20,7 @@ test("every setting with a few answers has a name for each", () => {
   const { BAR_SECTIONS, CACHE_LIMITS, CACHE_DAYS } = Settings
   const groups = {
     design: Object.keys(DESIGNS), option: MOMENTS.concat(Object.values(NOTIFY), Object.keys(NOTE_LINES)),
-    note: NOTE_PARTS, noteIcon: NOTE_LOGOS,
+    service: SERVICES, webhooks: Object.values(FIELDS).flat(), note: NOTE_PARTS, noteIcon: NOTE_LOGOS,
     show: SHOW, edge: EDGES, section: BAR_SECTIONS, sideSection: BAR_SECTIONS, logos: ERAS,
     cacheLimit: CACHE_LIMITS, cacheDays: CACHE_DAYS
   }

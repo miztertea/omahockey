@@ -36,6 +36,8 @@ QtObject {
   }
 
   // Has an image or an icon, as the settings have it, and never an empty title.
+  // The rest is for Webhooks.js: whose it is, who did it, and the score unless
+  // that's on a line already.
   function write(kind, game, side, about) {
     const { team, parts } = side ? aboutTeam(kind, game, side, about) : aboutGame(kind, game, about)
     const [top, bottom] = [config.noteTop, config.noteBottom]
@@ -43,6 +45,8 @@ QtObject {
     const icon = Bricks.ICONS[config.noteIcon] ?? ""
     return {
       title: top || bottom || parts.message, body: top ? bottom : "",
+      team, player: parts.player ?? "",
+      score: config.noteTop.concat(config.noteBottom).includes("score") ? "" : parts.score,
       icon, image: icon || config.noteIcon === "none" ? ""
         : kitFor(config.noteIcon === "mine" ? ours(game) : team).logo
     }
