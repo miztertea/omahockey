@@ -1,6 +1,6 @@
 #!/bin/sh
 # Everything a bug report needs, on the screen and on the clipboard. It only
-# reads, and leaves out your user name.
+# reads, and leaves out your user name and where your webhooks go.
 here=$(cd "$(dirname "$0")/.." && pwd)
 id=miztertea.omahockey
 config=$HOME/.config/omarchy/shell.json
@@ -52,7 +52,9 @@ report() {
   row plugins "$(ls "$HOME/.config/omarchy/plugins" 2>/dev/null | paste -sd ' ')"
 
   title Settings
-  json -c --arg id $id '[.. | objects | select(.id? == $id)][]' "$config"
+  # Whoever has a webhook's address or token can post to it.
+  json -c --arg id $id '[.. | objects | select(.id? == $id)][]
+    | if has("webhooks") then .webhooks = [.webhooks[]? | objects | {service, on}] else . end' "$config"
 
   title State
   omarchy-shell omahockey state 2>&1 | head -c 6000

@@ -140,7 +140,7 @@ Then click **Pick your teams** in the bar:
 The highest team gets the scorebug when several play at once. A bell means it may pop up
 and notify you.
 
-**No game on?** Settings, Scorebug, **Play a game** shows you the end of a close one.
+**No game on?** Under **Settings → Scorebug**, the **Scorebug** button beside Preview plays the end of a close one.
 
 ### Requirements
 
@@ -241,8 +241,8 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `everyStandings` | `360` | The same for the standings and the bracket: `180`, `360` or `720` |
 | `everyPages` | `60` | The same for a player or a team you have open: `30`, `60` or `180` |
 | `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `14`, `30`, `90`, or `0` for ever |
-| `barNext` | puck, opponent, day and time | The line in the bar between games, a list of bricks: see below |
-| `barLive` | puck, teams, score, clock | The same during a game |
+| `barNext` | puck, opponent (both teams if you follow several), day and time | The line in the bar between games, a list of bricks: see below |
+| `barLive` | puck, teams, score, period, clock, and how many more are on | The same during a game |
 | `barFinal` | `30` | Minutes a final score stays, in the bar and when you open the scorebug, before your next game takes its place: `15`, `30`, `60` or `120`, or `0` for none |
 | `hotkeys` | none | The keybindings, such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
@@ -320,7 +320,7 @@ Home Assistant and Generic JSON get all of it:
   "away": "BOS", "home": "CAR", "away_name": "Bruins", "home_name": "Canes",
   "away_score": 1, "home_score": 4,
   "team": "CAR", "team_name": "Canes", "player": "Stankoven",
-  "color": "#CC0000", "rgb": [204, 0, 0]
+  "color": "#CE1126", "rgb": [206, 17, 38]
 }
 ```
 
@@ -381,10 +381,10 @@ limit to set. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 | **Will it spoil my stream?** | It can be ahead of one. Raise the **Delay** under Settings, General, until they match. Or set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
 | **Is it heavy?** | About 10 MB of memory. A video takes some 230 MB while it's open, and about 80 MB of that stays until the shell restarts |
 | **Do I need an account?** | No, and no API key |
-| **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only the icon, and the rest is in its tooltip |
+| **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only your line's first icon or logo, and the rest is in its tooltip |
 | **Other leagues?** | No. It does one thing |
 | **Is it finished?** | It all works, but it's young: 1.0 comes when it has seen more games, teams and screens. See the [changelog](CHANGELOG.md) |
-| **Was AI used?** | Yes, it's written with Claude Code, directed and tested by a Canes fan, with about 150 automated tests |
+| **Was AI used?** | Yes, it's written with Claude Code, directed and tested by a Canes fan, with more than 200 automated tests |
 
 ### Something wrong?
 
@@ -393,7 +393,7 @@ sh ~/.config/omarchy/plugins/miztertea.omahockey/tools/report.sh
 ```
 
 It copies what's needed to find out: versions, screens, settings, what the plugin knows and
-its lines in the log, without your user name. Look through it, then paste it in a
+its lines in the log, without your user name or where your webhooks go. Look through it, then paste it in a
 [new issue](https://github.com/miztertea/omahockey/issues/new/choose).
 
 ## Contributing

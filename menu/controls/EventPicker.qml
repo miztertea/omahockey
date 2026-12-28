@@ -14,11 +14,13 @@ Item {
 
   width: parent.width; height: kinds.height
 
-  Label { text: picker.page.strings.t("notifications.event"); anchors.verticalCenter: parent.verticalCenter }
+  Label {
+    text: picker.page.strings.t("notifications.event")
+    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+  }
   Dropdown {
     id: kinds
-    x: picker.page.answersAt
-    width: parent.width - x - send.width - Style.space(8)
+    anchors { left: parent.left; leftMargin: picker.page.answersAt; right: send.left; rightMargin: Style.space(8) }
     options: Object.keys(Settings.NOTIFY).map(value =>
       ({ value, label: picker.page.strings.t("option." + Settings.NOTIFY[value]) }))
     value: picker.kind

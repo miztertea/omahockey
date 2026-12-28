@@ -43,6 +43,18 @@ What's new in each version. Until 1.0, anything may still change.
 - The value we suggest is in the middle of every slider, where it turns yellow
 - Teams: a bar for all of a division, or the league, and a jersey on each of your teams for a logo set of its own
 
+**Fixed**
+- The report for a bug leaves out the addresses and tokens of your webhooks
+- The panel stays on the game you opened it for: another team's goal, or its own puck drop,
+  took it elsewhere
+- A game picked with a click on its reminder is the one that opens
+- With goals picked and wins not, an overtime winner comes up too
+- Putting away the preview of another game doesn't keep tonight's from coming up
+- A power play, a hat trick or a pulled goalie is told once, also when the league changes its mind
+- A game called off while it was on is told too
+- The shot map stays readable at the largest sizes
+- The menu can be used with only the keyboard: what has the focus shows, and scrolls into view
+
 ## 0.21.0
 
 **New: a Radio page in the menu**

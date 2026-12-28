@@ -64,7 +64,7 @@ Column {
   // Hyprland's own hotkeys wait, or it would act on them before they got here.
   // Not for ever, if somebody walks away.
   ShortcutInhibitor { window: root.QsWindow.window; enabled: root.recording !== "" }
-  Timer { id: waiting; interval: 15000; onTriggered: root.recording = "" }
+  Timer { id: waiting; interval: 15000; onTriggered: { root.recording = ""; root.asking = null } }
 
   width: parent.width
   spacing: Style.space(6)
@@ -75,6 +75,8 @@ Column {
     Keys.onPressed: event => {
       const { key, modifiers, nativeScanCode } = event
       event.accepted = root.recording !== "" || root.asking !== null
+      // Still held down from picking it.
+      if (event.isAutoRepeat) return
       if (root.asking) {
         if (key === Qt.Key_Escape) root.asking = null
         else if (key === Qt.Key_Return) root.save(root.asking.action, root.asking.keys)

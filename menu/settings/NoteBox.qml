@@ -21,6 +21,7 @@ Item {
 
   // The one that's under way, and the line and the gap it would go in, if any.
   property string held: ""
+  onConfigChanged: held = ""            // from somewhere else
   property string line: ""
   property int gap: -1
   property point at

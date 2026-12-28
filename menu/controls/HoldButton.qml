@@ -37,7 +37,12 @@ Card {
   NumberAnimation {
     id: filling
     target: button; property: "progress"; from: 0; to: 1; duration: button.hold
-    onFinished: { button.held(); emptying.restart() }
+    onFinished: {
+      // There may be nothing left to hold, and the keys have to go somewhere.
+      if (button.activeFocus) button.parent.forceActiveFocus()
+      button.held()
+      emptying.restart()
+    }
   }
   EaseOut { id: emptying; target: button; property: "progress"; to: 0 }
 

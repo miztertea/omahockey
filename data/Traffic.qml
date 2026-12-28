@@ -50,7 +50,8 @@ Timer {
 
   function go() {
     const now = Date.now()
-    sent = sent.filter(at => at > now - 60000)
+    // Those still to come are from before the clock was put back.
+    sent = sent.filter(at => at > now - 60000 && at <= now)
     for (;;) {
       const next = line.slice().sort((a, b) => a.rank - b.rank)[0]
       if (!next || !isClear(next.rank, now)) return

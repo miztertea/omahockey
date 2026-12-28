@@ -30,3 +30,8 @@ test("text loses control characters and its excess", () => {
   assert.equal(Clean.name({ default: "Aho", fi: "Aho" }), "Aho")
   assert.equal(Clean.name("Jarvis"), "Jarvis")
 })
+
+test("nor an object that can't be made into words", () => {
+  assert.equal(Clean.parseJson('{"games":[{"id":{"toString" : 1}}]}'), null)
+  assert.deepEqual(Clean.parseJson('{"title":"toString"}'), { title: "toString" })
+})

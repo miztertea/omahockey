@@ -38,7 +38,7 @@ Item {
     flight.restart()
   }
   function arrive() {
-    call = judge(aim)
+    call = judge(flight.to.y)
     if (scored) { goals++; streak++ } else streak = 0
     if (call === "hatTrick") hats.restart()
     faceoff.restart()
@@ -102,7 +102,7 @@ Item {
     width: Style.space(90); height: width; radius: width / 2
     color: "#ff3030"
     SequentialAnimation on opacity {
-      running: rink.scored
+      running: rink.scored && Style.duration(100) > 0
       loops: Animation.Infinite
       NumberAnimation { from: 0.5; to: 0.1; duration: 220 }
       NumberAnimation { from: 0.1; to: 0.5; duration: 220 }

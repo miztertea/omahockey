@@ -7,6 +7,7 @@ import "../data/Teams.js" as Teams
 import "../lib"
 import "../lib/Skins.js" as Skins
 import "../lib/Format.js" as Format
+import "parts"
 
 // One game as a small scorebug, for the list under the scorebug and the menu's
 // schedule. The teams hug the ends and the status takes the middle.
@@ -133,13 +134,5 @@ Item {
     }
   }
 
-  component Lettering: Text {
-    property real size: 16
-    textFormat: Text.PlainText
-    font.family: Style.font.family
-    font.pixelSize: mini.px(size)
-    font.weight: Font.DemiBold
-    font.features: { "tnum": 1 }
-    renderType: Text.QtRendering
-  }
+  component Lettering: BugText { bug: ({ unit: mini.unit, lettering: 1 }) }
 }

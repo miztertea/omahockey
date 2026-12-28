@@ -247,10 +247,17 @@ function startedPeriod(previous, next) {
     && !next.intermission && (previous.intermission || previous.period < next.period)
 }
 
-// The side that just went on one, or "".
+// The latest there was: whose, and when it's up, in seconds of hockey.
+function powerPlay(previous, next) {
+  const { kind, side, seconds } = next.situation ?? {}
+  return kind === "PP" ? { side, until: progress(next) + seconds } : previous?.powerPlay ?? null
+}
+// The side that just went on one, or "". A copy can leave it out, and a goalie can
+// come off and go back in, so one that's up when the last one was is the same.
 function wentOnPowerPlay(previous, next) {
-  const { kind, side } = next.situation ?? {}, before = previous.situation
-  return kind === "PP" && !(before?.kind === kind && before.side === side) ? side : ""
+  const { kind, side } = next.situation ?? {}, before = previous.situation, last = previous.powerPlay
+  if (kind !== "PP" || before?.kind === kind && before.side === side) return ""
+  return last?.side === side && Math.abs(last.until - next.powerPlay.until) <= 5 ? "" : side
 }
 
 // The rest of what happened in between: { kind, side, about }, with the side it's

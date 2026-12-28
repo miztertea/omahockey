@@ -81,8 +81,8 @@ Design {
           anchors.horizontalCenter: parent.horizontalCenter
           height: design.px(19)
           spacing: design.px(10)
-          Attempts { team: design.bug.away }
-          Attempts { team: design.bug.home }
+          ShootoutDots { bug: design.bug; team: bug.away; anchors.verticalCenter: parent.verticalCenter }
+          ShootoutDots { bug: design.bug; team: bug.home; anchors.verticalCenter: parent.verticalCenter }
         }
         Row {
           visible: !design.bug.nextMode && !design.bug.intermission && !design.bug.shootout
@@ -129,13 +129,6 @@ Design {
     width: design.px(118); height: design.barH
     color: team.primary
     TeamName { bug: design.bug; team: parent.team; anchors.centerIn: parent }
-  }
-
-  component Attempts: ShootoutDots {
-    required property var team
-    bug: design.bug
-    anchors.verticalCenter: parent.verticalCenter
-    attempts: team.attempts
   }
 
   component ScoreBox: Score {

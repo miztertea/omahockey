@@ -38,7 +38,7 @@ QtObject {
   // Has an image or an icon, as the settings have it, and never an empty title.
   // Whose it is and who did it are for Webhooks.js, which has lines of its own.
   function write(kind, game, side, about, lines = config) {
-    const { team, parts } = side ? aboutTeam(kind, game, side, about) : aboutGame(kind, game, about)
+    const { team, who, parts } = side ? aboutTeam(kind, game, side, about) : aboutGame(kind, game, about)
     const { noteTop, noteBottom } = lines
     // Without a score, the teams go in its place.
     if (!parts.score && !noteTop.concat(noteBottom).includes("matchup")) parts.score = parts.matchup
@@ -47,7 +47,7 @@ QtObject {
     const icon = Bricks.ICONS[config.noteIcon] ?? ""
     return {
       title: top || bottom || parts.message, body: top ? bottom : "",
-      team, player: parts.player ?? "",
+      team, player: who || parts.player || "",
       icon, image: icon || config.noteIcon === "none" ? ""
         : kitFor(config.noteIcon === "mine" ? ours(game) : team).logo
     }
@@ -96,7 +96,7 @@ QtObject {
     const team = game[side].abbrev
     const message = kind === "milestone" ? strings.t("notify.milestone." + about.kind).arg(about.who).arg(about.target)
       : strings.t("notify." + kind + "Title").arg(about || Teams.nickname(team))
-    return { team, parts: {
+    return { team, who: about.who ?? about, parts: {
       message, matchup: matchup(game), score: score(game),
       player: kind === "goal" || kind === "against" ? Game.lastScorer(game, side) : "",
       clock: kind === "final" ? Format.final(game, strings) : clock(game)

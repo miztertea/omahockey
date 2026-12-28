@@ -191,8 +191,8 @@ Item {
             unit: card.unit
             width: parent.width; elide: Text.ElideRight
             text: goal.modelData.assists.length
-              ? card.strings.t("playoffs.assists").arg(goal.modelData.assists.join(", "))
-              : card.strings.t("playoffs.unassisted")
+              ? card.strings.t("goal.assists").arg(goal.modelData.assists.join(", "))
+              : card.strings.t("goal.alone")
             size: 10
             muted: true
           }

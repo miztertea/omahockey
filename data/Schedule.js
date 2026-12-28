@@ -15,10 +15,11 @@ const HOUR = 60 * MINUTE
 const MAX_GAMES = 400
 const USUAL_LENGTH = 160 * MINUTE
 
-// Those that were still to be played, and now aren't.
-function newlyOff(before, after) {
-  const were = before.filter(({ state }) => Game.isAhead(state)).map(({ id }) => id)
-  return after.filter(({ id, state }) => Game.isCalledOff(state) && were.includes(id))
+// Those that were still to be played, or being played, and now aren't. What came of
+// the ones from before today is no news.
+function newlyOff(before, after, now) {
+  const were = before.filter(({ state }) => Game.isAhead(state) || Game.isLive(state)).map(({ id }) => id)
+  return after.filter(({ id, state, start }) => Game.isCalledOff(state) && were.includes(id) && start > now - 12 * HOUR)
 }
 
 // ---- Parsing ---------------------------------------------------------------

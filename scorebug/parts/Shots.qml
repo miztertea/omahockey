@@ -35,7 +35,7 @@ Column {
     bug: shots.bug
     visible: shots.bug.shootout
     anchors.horizontalCenter: parent.horizontalCenter
-    attempts: shots.team.attempts
+    team: shots.team
     size: shots.dotSize
     takenColor: shots.dimColor
     emptyColor: Qt.alpha(shots.dimColor, 0.45)

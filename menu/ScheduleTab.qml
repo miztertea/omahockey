@@ -106,7 +106,7 @@ Row {
       corner: PanelActionButton {
         foreground: Commons.Color.accent
         iconText: Settings.PAGE_ICONS.calendar
-        tooltipText: root.strings.t("calendar.open")
+        tooltipText: root.strings.t("tab.calendar")
         fontSize: Style.font.iconLarge
         size: Style.space(30)
         onClicked: root.calendarAsked()

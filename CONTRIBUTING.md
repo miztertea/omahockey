@@ -13,12 +13,13 @@ the maintainer merges. Security problems go [another way](SECURITY.md).
 | `Service.qml` | The long-lived half: ties the feed, the director and the scorebug together, and takes commands |
 | `BarWidget.qml` | The puck in the bar, and the menu's anchor |
 | `Notifier.qml` | Desktop notifications |
+| `Webhooks.qml` | The same to other services; `lib/Webhooks.js` has how each wants them |
 | `Tuner.qml`, `Radio.qml` | Which radio broadcast is on, and what plays it |
 | `Hotkeys.qml` | Puts the hotkeys into Hyprland while it runs |
 | `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches the games and `Almanac.qml` everything else; the `.js` files parse, and check everything on the way in |
 | `lib/` | Settings, times and scores in words, demo games |
 | `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |
-| `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
+| `menu/` | A file for each tab, with those of the settings in `settings/`, and parts of the larger ones in `calendar/` and `playoffs/`, made of `controls/` |
 | `i18n/` | Every string. Another language is another file |
 | `tests/` | Comes along when you install it, but never runs |
 | `tools/` | `report.sh` gathers what a bug report needs, and `springs.js` adds the latest finished playoffs to `data/springs.json`, once a year |
@@ -80,5 +81,5 @@ whatever order your language needs.
 
 Everybody gets what's on `main` with their next update, so it has to work at all times, and
 only takes pull requests. For a release, merge one with the version in `manifest.json` and
-what's new in `CHANGELOG.md`, and push a tag: `git tag v0.20.0 && git push origin v0.20.0`. GitHub tests it and writes the release, which
-can't be changed after.
+what's new in `CHANGELOG.md`, and push a tag: `git tag v1.2.3 && git push origin v1.2.3`.
+GitHub tests it and writes the release, which can't be changed after.

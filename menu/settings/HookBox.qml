@@ -77,6 +77,7 @@ Column {
       }
     }
     Tile {
+      visible: box.all.length < Settings.MAX_HOOKS
       width: plus.implicitWidth + Style.space(28); height: Style.space(36)
       onClicked: box.create()
       Label { id: plus; anchors.centerIn: parent; text: "\u{F0415}  " + box.strings.t("webhooks.add") }
@@ -97,7 +98,11 @@ Column {
         width: parent.width - x
         options: Webhooks.SERVICES.map(value => ({ value, label: box.strings.t("service." + value) }))
         value: box.service
-        onChanged: service => scope.changed({ service })
+        // Another one's address is no good to it. Picking undoes the binding.
+        onChanged: service => {
+          scope.changed({ service, on: false })
+          value = Qt.binding(() => box.service)
+        }
       }
     }
     Repeater {
@@ -111,8 +116,13 @@ Column {
         readonly property string field: parts[2]
         readonly property bool wrong: input.text.trim() !== "" && !Webhooks.clean(service, field, input.text)
         readonly property var mine: box.all.find(({ id }) => id === parts[0])
+        readonly property string saved: mine?.[field] ?? ""
+        property bool edited: false
+        onSavedChanged: if (!edited) input.text = saved
         function save() {
           pause.stop()
+          if (!edited) return
+          edited = wrong
           const value = Webhooks.clean(service, field, input.text)
           if (mine?.service !== service || value === mine[field]) return
           box.page.changed(Settings.changeHook(box.page.config, mine.id, { [field]: value }))
@@ -127,12 +137,13 @@ Column {
           password: row.field === "token"
           revealed: activeFocus
           placeholderText: Webhooks.EXAMPLES[row.service][row.field]
-          Component.onCompleted: text = row.mine?.[row.field] ?? ""
-          onTextEdited: pause.restart()
+          Component.onCompleted: text = row.saved
+          onTextEdited: { row.edited = true; pause.restart() }
           onEditingFinished: row.save()
         }
-        // Pasted is enough, without leaving the field.
-        Timer { id: pause; interval: 400; onTriggered: row.save() }
+        // Pasted is enough, without leaving the field. Not what's still being typed.
+        Timer { id: pause; interval: 400; onTriggered: if (!row.wrong && input.text) row.save() }
+        Component.onDestruction: if (!wrong) save()
       }
     }
     Option {
@@ -189,7 +200,7 @@ Column {
       text: box.strings.t("webhooks.remove")
       hint: box.strings.t("webhooks.hold")
       hold: 1500
-      onHeld: box.page.changed(Settings.removeHook(box.page.config, box.hookId))
+      onHeld: { box.page.changed(Settings.removeHook(box.page.config, box.hookId)); box.forceActiveFocus() }
     }
   }
 }

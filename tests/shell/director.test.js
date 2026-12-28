@@ -292,4 +292,96 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     league.stop()
     assert.deepEqual(said.pop(), [IDS.over, true, true])
   })
+
+  // Games fed by hand: A is Carolina's and B is Boston's. Each step is a line of
+  // QML, or a name to look under.
+  async function byHand(settings, ...steps) {
+    const looks = []
+    const shell = run(`
+    Feed { id: league; ${feedOptions("http://127.0.0.1:9", { settings: { autoRefresh: false, ...settings },
+      cache: "hand" + Math.random() })} }
+    Director { id: director; feed: league; onNotice: (kind, game) => root.notices.push(kind + " " + game.id) }
+    property var notices: []
+    readonly property string a: "2026020001"
+    readonly property string b: "2026020002"
+    function plan(id, minutes, state) {
+      const [away, home] = id === a ? ["NYR", "CAR"] : ["TOR", "BOS"]
+      return { id, away, home, state, day: "2026-12-28", start: Date.now() + minutes * 60000, tbd: false,
+        awayScore: 0, homeScore: 0, extra: "", arena: "", tv: [] }
+    }
+    function set(...games) { league.now = Date.now(); league.schedule = games }
+    function read(id, state, score = 0) {
+      const { away, home, start } = league.find(id), side = (abbrev, score) => ({ abbrev, score, shots: 0 })
+      league.take([{ id, state, start, away: side(away, 0), home: side(home, score), feed: "game", period: 1,
+        periodType: "REG", maxRegulation: 3, seconds: 600, events: [], marks: [], taken: Date.now() }])
+    }
+    function look() {
+      const { shown, mode, trayOpen, passing, listAlert, subject } = director
+      const about = { [a]: "A", [b]: "B" }[subject?.id] ?? ""
+      root.say("look", { shown, mode, trayOpen, passing, listAlert, about, notices })
+    }
+    property var steps: [${steps.map(step => `() => { ${step} }`).join(",")}]
+    Timer { interval: 350; repeat: true; running: true
+      onTriggered: { if (root.steps.length) root.steps.shift()(); else Qt.quit() } }`,
+    { onSaid: (name, value) => looks.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    return looks
+  }
+  const both = { teams: ["CAR", "BOS"], favorites: ["CAR", "BOS"] }
+  const bothOn = `set(plan(a, -60, "LIVE"), plan(b, -60, "LIVE")); read(a, "LIVE"); read(b, "LIVE")`
+
+  test("a reminder comes once, also if it's asked for earlier", async () => {
+    const at = minutes => `league.settings = Object.assign({}, league.settings, { notifySoon: ${minutes} });
+      league.now = Date.now() + 1`
+    const [{ notices }] = await byHand({ teams: ["CAR"], notifications: true, notifySoon: 15 },
+      `set(plan(a, 10, "FUT"))`, at(30), at(60), "look()")
+    assert.deepEqual(notices, ["soon " + IDS.car])
+  })
+
+  test("an open panel stays on its game, whatever happens in another", async () => {
+    const [look] = await byHand({ ...both, show: "moments" }, bothOn,
+      `director.select(a, true); director.togglePin(); director.toggle()`, `read(b, "LIVE", 1)`, "look()")
+    assert.deepEqual([look.shown, look.trayOpen, look.about], [false, true, "A"])
+  })
+
+  test("and on the one it was opened before", async () => {
+    const [before, started, live] = await byHand({ ...both, show: "moments", upStart: false },
+      `set(plan(a, 30, "FUT"), plan(b, 3000, "FUT"))`, `director.toggle(); director.togglePin(); look()`,
+      `league.now = Date.now() + 31 * 60000; look()`, `read(a, "LIVE")`, "look()")
+    assert.deepEqual([before, started, live].map(({ mode, about }) => [mode, about]),
+      [["next", "A"], ["next", "A"], ["game", "A"]])
+  })
+
+  test("putting away another's preview says nothing about tonight's", async () => {
+    const [look] = await byHand({ ...both, show: "game" },
+      `set(plan(a, 5, "PRE"), plan(b, 3000, "FUT")); read(a, "PRE")`, `director.select(b)`, `director.toggle()`,
+      `read(a, "LIVE")`, "look()")
+    assert.deepEqual([look.shown, look.passing, look.about], [true, false, "A"])
+  })
+
+  test("a goal that ends it comes up as a goal, if the win doesn't", async () => {
+    const [look] = await byHand({ teams: ["CAR"], show: "moments", upWin: false }, bothOn,
+      `read(a, "FINAL", 1)`, "look()")
+    assert.deepEqual([look.shown, look.about], [true, "A"])
+  })
+
+  test("a reminder opens its own game", async () => {
+    const [look] = await byHand(both, `set(plan(a, 40, "FUT"), plan(b, 45, "FUT"))`, `director.showGame(b)`, "look()")
+    assert.deepEqual([look.shown, look.about], [true, "B"])
+  })
+
+  test("a favorite under a team without a bell is there from the start", async () => {
+    const [look] = await byHand({ ...both, favorites: ["BOS"], show: "game" }, bothOn, "look()")
+    assert.deepEqual([look.shown, look.passing, look.about], [true, false, "B"])
+  })
+
+  test("a demo leaves nothing behind", async () => {
+    const [alert, pinned, next] = await byHand(both, `director.demo("alert")`, `director.demo("off")`, "look()",
+      `director.demo("panel"); director.togglePin(); director.demo("off")`, "look()",
+      `set(plan(a, 40, "FUT")); director.demo("final")`, `director.demo("next")`, `director.toggle()`,
+      `director.toggle(); look()`)
+    assert.equal(alert.listAlert, false)
+    assert.equal(pinned.trayOpen, false)
+    assert.deepEqual([next.mode, next.about], ["next", "A"])
+  })
 })

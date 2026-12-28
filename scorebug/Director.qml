@@ -20,7 +20,11 @@ Item {
   property bool trayOpen: false       // the panel about the game
   property bool pinned: false         // that stays when the scorebug goes
   onTrayOpenChanged: {
-    if (trayOpen) return
+    if (trayOpen) {
+      // It's about this one from here on, also once that begins.
+      if (mode === "next" && nextGame) ahead = nextGame.id
+      return
+    }
     pinned = false
     if (!shown) afterHide.restart()
   }
@@ -64,7 +68,10 @@ Item {
   // Settings.js. side: who scored or won.
   signal notice(string kind, var game, string side, var about, var to)
 
-  GameClock { id: gameClock; shown: root.shown || root.panelShown; listShown: root.shown && root.listOpen }
+  GameClock {
+    id: gameClock
+    game: root.game; shown: root.shown || root.panelShown; listShown: root.shown && root.listOpen
+  }
 
   function isFavorite(abbrev) { return demoing ? abbrev === "CAR" : config.favorites.includes(abbrev) }
   function isFollowed(abbrev) { return demoing ? abbrev === "CAR" : config.teams.includes(abbrev) }
@@ -102,8 +109,8 @@ Item {
   function hide() {
     hideTimer.stop()
     shown = false
-    trayOpen = trayOpen && pinned
-    listOpen = false
+    trayOpen = trayOpen && pinned && !demoing
+    listOpen = listAlert = false
     passing = false
     arranging = false
     // The game under it changes only once it has faded.
@@ -146,9 +153,13 @@ Item {
   // For one of Settings.MOMENTS. One soon after another starts the time over.
   // The end of a game has a longer time of its own.
   function popUpFor(moment, g) {
-    if (demoing || !config.moments.includes(moment) || !cares(g) || Game.isFinal(g.state)) return
+    if (demoing || !config.moments.includes(moment) || !cares(g) || isReading(g)) return
+    if (shown && Game.isFinal(g.state)) return
     if (!shown || (poppedUp && passing && held === g.id)) popUp(g.id, config.upFor * 1000)
   }
+
+  // Somebody has the panel open on another game.
+  function isReading({ id }) { return trayOpen && subject?.id !== id }
 
   function popUp(id, ms) {
     poppedUp = true
@@ -163,11 +174,11 @@ Item {
 
   function toggle() {
     if (shown) {
-      if (game && !demoing) dismissed[game.id] = true
+      if (game && mode === "game" && !demoing) dismissed[game.id] = true
       hide()
       return "hidden"
     }
-    demoing = false
+    endDemo()
     poppedUp = false
     held = ""
     sync()
@@ -276,8 +287,8 @@ Item {
 
   // From a notification: this game, on or just over. Never puts it away.
   function showGame(id) {
-    if (demoing) { hide(); demoing = false }
-    if (feed.readings[id]) {
+    if (demoing) { hide(); endDemo() }
+    if (feed.readings[id] || Game.isAhead(feed.find(id)?.state)) {
       if (!select(id)) popUp(id, 20000)
       return "shown"
     }
@@ -314,7 +325,7 @@ Item {
 
   Connections {
     target: root.feed
-    function onUpdated() { root.lookedBack(); root.sync(); root.showPuckDrops() }
+    function onUpdated() { root.lookedBack(); root.begin(); root.sync(); root.showPuckDrops() }
     function onLookFailed() { root.lookFailed() }
     // Later, so a game that just ended can be held first.
     function onCurrentIdChanged() { Qt.callLater(root.sync) }
@@ -331,28 +342,37 @@ Item {
       if (ours) root.popUpFor("upPowerPlay", game)
     }
     function onMoment(game, kind, side, about) {
-      // In and out again with every whistle: once will do.
-      if (kind !== "pulled" || root.isFirst(kind + side, game)) root.tell(kind, game, side, about)
+      // In and out again with every whistle, or a goal under review: once will do.
+      const isOnce = ["pulled", "hatTrick"].includes(kind)
+      if (!isOnce || root.isFirst(kind + side + about, game)) root.tell(kind, game, side, about)
     }
-    function onOvertime(game) { root.wentToOvertime(game) }
+    function onOvertime(game) { root.tell("overtime", game); root.popUpFor("upOvertime", game) }
     function onGoal(game, sides) { root.scored(game, sides) }
     function onMilestone(game, feat) { root.reached(game, feat) }
     function onFinished(game) { root.ended(game) }
-  }
-
-  function setGame(next) {
-    gameClock.game = game = next
   }
 
   function sync() {
     if (demoing) return
     const id = held || feed.currentId, latest = id ? feed.readings[id] : null
     if (latest) {
-      if (latest !== game) setGame(latest)
+      if (latest !== game) game = latest
     } else if (game && !id && !awaited && !Game.isFinal(game.state)) {
       // Called off, or no longer a team of ours.
       game = null
       if (shown && mode === "game") hide()
+    }
+  }
+
+  // The one that was looked ahead to is on: the panel stays with it.
+  function begin() {
+    if (mode !== "next") return
+    if (ahead && Game.isLive(feed.readings[ahead]?.state)) {
+      held = ahead === feed.currentId ? "" : ahead
+      ahead = ""
+      mode = "game"
+    } else if (shown && !nextGame) {
+      hide()
     }
   }
 
@@ -361,6 +381,7 @@ Item {
 
   function showPuckDrops() {
     if (demoing || config.show !== "game") return
+    const top = feed.activeGames.find(({ id }) => id === feed.currentId)
     feed.activeGames.filter(cares).forEach(({ id, state }) => {
       if (!Game.isLive(state) || dropped[id] || !feed.readings[id]) return
       dropped[id] = true
@@ -372,13 +393,19 @@ Item {
         if (!shown || passing || mode === "next") show("game")
       } else if (shown) {
         listAlert = true
+      } else if (!(top && cares(top)) && !isReading({ id })) {
+        // The top team's has no bell.
+        poppedUp = false
+        held = id
+        sync()
+        show("game")
       }
     })
   }
 
   function scored(g, sides) {
     if (demoing) return
-    noticeGoals(g, sides)
+    sides.forEach(side => tell(isForUs(g, side) ? "goal" : "against", g, side))
     if (sides.some(side => isForUs(g, side))) popUpFor("upGoals", g)
     if (sides.some(side => !isForUs(g, side))) popUpFor("upAgainst", g)
     if (shown && mode === "game" && game && game.id === g.id) {
@@ -387,12 +414,6 @@ Item {
       if (sides.some(side => isFollowed(g[side].abbrev))) flash()
       listAlert = listAlert || sides.some(side => isForUs(g, side))
     }
-  }
-
-  function wentToOvertime(g) {
-    if (demoing || !cares(g)) return
-    tell("overtime", g)
-    popUpFor("upOvertime", g)
   }
 
   function celebrate(g, sides) {
@@ -419,7 +440,8 @@ Item {
     tell("final", g, side)
 
     const watching = shown && mode === "game" && !!game && game.id === g.id
-    const comesOut = !shown && cares(g) && config.moments.includes(isForUs(g, side) ? "upWin" : "upLoss")
+    const moment = isForUs(g, side) ? "upWin" : "upLoss"
+    const comesOut = !shown && !isReading(g) && cares(g) && config.moments.includes(moment)
     if (watching) {
       held = g.id
       sync()
@@ -477,13 +499,12 @@ Item {
     if (demoing) return
     const listeners = Settings.listeners(config)
     new Set(listeners.map(({ notifySoon }) => notifySoon).filter(Boolean)).forEach(minutes => {
-      const to = listeners.filter(({ notifySoon }) => notifySoon === minutes)
-      Schedule.startingSoon(feed.games, config, feed.now, minutes)
-        .filter(g => cares(g) && isFirst("soon" + minutes, g)).forEach(g => notice("soon", g, "", "", to))
+      Schedule.startingSoon(feed.games, config, feed.now, minutes).filter(cares).forEach(g => {
+        const to = listeners.filter(({ id = "", notifySoon }) => notifySoon === minutes && isFirst("soon" + id, g))
+        if (to.length) notice("soon", g, "", "", to)
+      })
     })
   }
-
-  function noticeGoals(g, sides) { sides.forEach(side => tell(isForUs(g, side) ? "goal" : "against", g, side)) }
 
   // ---- Demo ----------------------------------------------------------------
 
@@ -500,7 +521,7 @@ Item {
       return "ok"
     }
     if (name === "next") {
-      demoing = false
+      endDemo()
       show("next", 10000)
       return nextGame ? "ok" : "no next game"
     }
@@ -522,13 +543,18 @@ Item {
     return "ok"
   }
 
+  function endDemo() {
+    if (demoing) game = null
+    demoing = false
+  }
+
   function playDemo() {
     if (!demoing) return
     const { game: next, feat } = demoSteps.shift(), sides = Game.goalsBetween(game, next)
     const wasOn = !!game && game.id === next.id && Game.isLive(game.state)
     next.taken = Date.now()
     demoBoard = Demo.board(next, Date.now())
-    setGame(next)
+    game = next
     show("game", wasOn && Game.isFinal(next.state) ? finalHold : 0)
     if (sides.length) celebrate(next, sides)
     if (feat) featSoon.add(sideOf(next, feat.team), feat)

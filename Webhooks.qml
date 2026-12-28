@@ -26,12 +26,13 @@ Item {
   Component {
     id: poster
     // The address and the token go in by stdin: anyone here can read a command line.
-    // It isn't sent on to somewhere else, and tries again if the service is busy.
+    // It isn't sent on to somewhere else, and tries again if the service is busy. Not
+    // if it's only slow, or the same could come twice.
     Process {
       id: process
       required property string hook
       required property string input
-      command: ["curl", "-q", "--silent", "--globoff", "--proto", "=http,https", "--max-time", "10",
+      command: ["curl", "-q", "--silent", "--globoff", "--proto", "=http,https", "--max-time", "30",
         "--retry", "2", "--retry-max-time", "30", "--output", "/dev/null", "--write-out", "%{http_code}",
         "--config", "-"]
       running: true

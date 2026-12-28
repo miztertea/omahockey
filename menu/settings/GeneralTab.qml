@@ -24,8 +24,6 @@ SettingsPage {
   }
   Timer { id: justCleared; interval: 2000 }
 
-  // The theme has few colors: each in a few strengths.
-  function shade(color, strength) { return Util.alpha(color, strength) }
   readonly property color accent: Commons.Color.accent
   readonly property color warning: Commons.Color.warning
   readonly property color ink: Commons.Color.popups.text
@@ -140,10 +138,10 @@ SettingsPage {
     Breakdown {
       whole: network.used.bytes
       parts: root.named("network.", [
-        { key: "live", color: root.accent }, { key: "stats", color: root.shade(root.accent, 0.5) },
-        { key: "videos", color: root.warning }, { key: "schedule", color: root.shade(root.warning, 0.5) },
-        { key: "standings", color: root.shade(root.ink, 0.85) }, { key: "pages", color: root.shade(root.ink, 0.5) },
-        { key: "pictures", color: root.shade(root.ink, 0.25) }
+        { key: "live", color: root.accent }, { key: "stats", color: Util.alpha(root.accent, 0.5) },
+        { key: "videos", color: root.warning }, { key: "schedule", color: Util.alpha(root.warning, 0.5) },
+        { key: "standings", color: Util.alpha(root.ink, 0.85) }, { key: "pages", color: Util.alpha(root.ink, 0.5) },
+        { key: "pictures", color: Util.alpha(root.ink, 0.25) }
       ].map(part => Object.assign(part, { amount: network.used.kinds[part.key] })))
     }
   }
@@ -164,8 +162,8 @@ SettingsPage {
     Breakdown {
       whole: Math.max(root.config.cacheLimit * 1e6, cache.total)
       parts: root.named("cacheKind.", [
-        { key: "pictures", color: root.accent }, { key: "logos", color: root.shade(root.accent, 0.6) },
-        { key: "league", color: root.shade(root.ink, 0.6) }
+        { key: "pictures", color: root.accent }, { key: "logos", color: Util.alpha(root.accent, 0.6) },
+        { key: "league", color: Util.alpha(root.ink, 0.6) }
       ].map(part => Object.assign(part, { amount: cache.used[part.key] })))
     }
   }

@@ -24,6 +24,7 @@ Column {
     width: buttons.width
     enabled: astray || Settings.differs(fresh, buttons.config)
     hint: buttons.strings.t("reset.hold")
+    onPagesChanged: release()
     onHeld: {
       const wasAstray = astray
       buttons.changed(fresh)

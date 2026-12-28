@@ -160,13 +160,8 @@ Item {
     function bell(id: string): string { return root.ring(id) }
     function resize(): string { return conductor.toggleArranging() }
     function refresh(): string { league.refresh(); return "ok" }
-    function card(tab: string): string {
-      root.openMenu(tab)
-      return "ok"
-    }
-    function demo(name: string): string {
-      return conductor.demo(name)
-    }
+    function card(tab: string): string { root.openMenu(tab); return "ok" }
+    function demo(name: string): string { return conductor.demo(name) }
     // What each notification looks like, whatever the settings.
     function notify(kind: string): string {
       if (!notifier.kinds.includes(kind)) return "one of: " + notifier.kinds.join(" ")

@@ -101,7 +101,7 @@ Row {
       id: live
       // Every game there is, however many: sixteen is the most the league plays.
       readonly property real each: (root.height - Style.space(80)) / Math.max(1, root.broadcasts.length)
-      title: root.strings.t("radio.onAir")
+      title: root.strings.t("radio.playing")
       accent: root.accent
       Column {
         width: parent.width

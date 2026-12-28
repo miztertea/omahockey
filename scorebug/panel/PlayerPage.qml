@@ -11,11 +11,10 @@ Column {
   required property var bug
   readonly property var strings: bug.strings
   readonly property var player: bug.almanac?.player
-  readonly property bool miles: Qt.locale(bug.locale).measurementSystem !== Locale.MetricSystem
 
   function build({ inches, centimeters, pounds, kilograms }) {
     if (!inches || !pounds) return ""
-    return miles ? strings.t("player.sizeImperial").arg(Math.floor(inches / 12)).arg(inches % 12).arg(pounds)
+    return bug.miles ? strings.t("player.sizeImperial").arg(Math.floor(inches / 12)).arg(inches % 12).arg(pounds)
       : strings.t("player.sizeMetric").arg(centimeters).arg(kilograms)
   }
   // Birthdays by the calendar, wherever this is.

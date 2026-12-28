@@ -31,6 +31,7 @@ Item {
   readonly property real over: Math.max(step, maximum - suggested)
   function placeOf(value) { return (value - suggested) / (value < suggested ? under : over) }
   function valueAt(place) { return snapped(suggested + place * (place < 0 ? under : over)) }
+  function stepped(way) { return snapped(value + way * step) }
   // To a whole number of steps, without the crumbs.
   function snapped(value) {
     return Math.max(minimum, Math.min(maximum, Number((Math.round(value / step) * step).toFixed(2))))
@@ -40,23 +41,23 @@ Item {
   height: Style.space(28)
   activeFocusOnTab: true
   Keys.onPressed: event => {
-    const more = { [Qt.Key_Left]: -step, [Qt.Key_Right]: step }[Util.readingKey(event)]
-    if (!more) return
+    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event)]
+    if (!way) return
     event.accepted = true
-    released(snapped(value + more))
+    released(stepped(way))
   }
 
   Label {
     text: slide.page.strings.t("option." + slide.key)
-    anchors.verticalCenter: parent.verticalCenter
+    color: slide.activeFocus ? Commons.Color.accent : Commons.Color.popups.text
+    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
   }
   readonly property real middle: slider.x + slider.width / 2
   Rectangle {
-    readonly property real middle: slide.middle
-    readonly property real knob: middle
+    readonly property real knob: slide.middle
       + (slider.width - slider.knobSize) / 2 * slider.liveValue * (slider.mirrored ? -1 : 1)
     visible: slide.centered
-    x: Math.min(middle, knob); width: Math.abs(knob - middle)
+    x: Math.min(slide.middle, knob); width: Math.abs(knob - slide.middle)
     anchors.verticalCenter: parent.verticalCenter
     height: slider.trackHeight
     color: slide.tone
@@ -77,14 +78,21 @@ Item {
     height: parent.height
     trackColor: slide.ideal ? Util.alpha(slide.tone, 0.45) : Util.alpha(Commons.Color.popups.text, 0.2)
     fillColor: slide.centered ? "transparent" : slide.tone
-    knobColor: slide.ideal || slide.activeFocus ? slide.tone : Commons.Color.popups.text
+    knobColor: slide.ideal ? slide.tone : Commons.Color.popups.text
     tickColor: Commons.Color.popups.background
     minimum: -1; maximum: 1
     value: slide.placeOf(slide.value)
-    // For the wheel: far enough for the next value on either side.
-    step: slide.step / Math.min(slide.under, slide.over)
-    onMoved: place => { liveValue = slide.placeOf(slide.valueAt(place)); slide.moved(slide.liveValue) }
+    // The wheel goes a step at a time too.
+    onMoved: place => {
+      liveValue = slide.placeOf(dragging ? slide.valueAt(place) : slide.stepped(Math.sign(place - value)))
+      slide.moved(slide.liveValue)
+    }
     onReleased: slide.released(slide.liveValue)
+  }
+  // Dragging it doesn't drag the page along.
+  Binding {
+    target: slide.page.scroller; property: "interactive"; value: false
+    when: slider.dragging && slide.page.scroller !== null
   }
   // The wheel is for the page when that scrolls: passing over the slider on
   // the way down shouldn't change it.

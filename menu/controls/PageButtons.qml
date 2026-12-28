@@ -42,9 +42,8 @@ Column {
       }
       Label {
         id: icon
-        x: Style.space(14)
+        anchors { left: parent.left; leftMargin: Style.space(14); verticalCenter: parent.verticalCenter }
         width: Style.space(22)
-        anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignHCenter
         text: button.modelData.icon
         font.pixelSize: Style.font.iconLarge

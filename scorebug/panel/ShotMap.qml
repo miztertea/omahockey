@@ -61,7 +61,9 @@ Column {
     readonly property real wide: 200 + 2 * boards
     readonly property real tall: 85 + 2 * boards
     anchors.horizontalCenter: parent.horizontalCenter
-    foot: Math.min(page.width / wide, (page.room - filters.height - list.least - 2 * page.spacing) / tall)
+    // Where there's no room for much of one, the page scrolls.
+    foot: Math.min(page.width / wide, Math.max(page.width / wide / 2,
+      (page.room - filters.height - list.least - 2 * page.spacing) / tall))
     leftColor: page.colorOf(page.onLeft)
     rightColor: page.colorOf(page.onRight)
 
@@ -123,11 +125,7 @@ Column {
             bold: false
             color: "#FFFFFF"
           }
-          MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: page.toggle(filter.modelData)
-          }
+          ClickArea { onClicked: page.toggle(filter.modelData) }
         }
       }
     }
@@ -136,7 +134,7 @@ Column {
       visible: page.periods.length > 1
       bug: page.bug
       options: [0].concat(page.periods).map(value =>
-        ({ value, label: value ? page.periodName(value) : page.strings.t("panel.wholeGame") }))
+        ({ value, label: value ? page.periodName(value) : page.strings.t("panel.game") }))
       value: page.only
       onPicked: period => page.periodPicked(period)
     }

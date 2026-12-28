@@ -133,7 +133,7 @@ KeyboardPanel {
         areaW: menu.screenW; areaH: menu.screenH
         onPlaced: at => menu.service.saveSettings({ menuAt: at })
       }
-      TabButtons { id: viewButtons; names: menu.views }
+      TabButtons { id: viewButtons; anchors.left: parent.left; names: menu.views }
       Row {
         id: corner
         anchors.right: parent.right
@@ -158,6 +158,7 @@ KeyboardPanel {
       Column {
         id: side
         visible: menu.inSettings
+        enabled: menu.open                // nothing is held any longer once it's closed
         width: Style.space(160)
         spacing: Style.space(20)
         PageButtons {
@@ -189,6 +190,16 @@ KeyboardPanel {
         // Switching something off can leave it scrolled past its new end.
         onContentHeightChanged: Util.clampContentY(view, contentY)
         WheelScroll { flickable: view }
+        // What the Tab key goes to comes into view.
+        readonly property Item focused: Window.activeFocusItem
+        onFocusedChanged: {
+          let item = focused
+          while (item && item !== contentItem) item = item.parent
+          if (!item || !focused.height) return
+          const top = focused.mapToItem(contentItem, 0, 0).y - ring, bottom = top + focused.height + 2 * ring
+          if (top < contentY) Util.clampContentY(view, top)
+          else if (bottom > contentY + height) Util.clampContentY(view, bottom - height)
+        }
         // Out in the padding.
         ScrollBar.vertical: ScrollMark {
           parent: layout.parent
@@ -317,6 +328,7 @@ KeyboardPanel {
 
   readonly property Component notificationsPage: NotificationsTab {
     words: menu.service.words; hooks: menu.service.hooks
+    scroller: view
     strings: menu.strings
     feed: menu.feed
     onChanged: values => menu.service.saveSettings(values)
@@ -340,6 +352,7 @@ KeyboardPanel {
   readonly property Component barPage: BarTab {
     strings: menu.strings
     feed: menu.feed
+    scroller: view
     vertical: menu.bar?.vertical ?? false
     section: menu.section
     onChanged: values => menu.service.saveSettings(values)

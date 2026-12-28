@@ -20,7 +20,10 @@ Item {
   Keys.onSpacePressed: toggle()
   Keys.onReturnPressed: toggle()
 
-  Label { text: option.page.strings.t("option." + option.key); anchors.verticalCenter: parent.verticalCenter }
+  Label {
+    text: option.page.strings.t("option." + option.key)
+    anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+  }
   ClickArea { onClicked: option.toggle() }
   ToggleSwitch {
     anchors.right: parent.right

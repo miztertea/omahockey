@@ -23,6 +23,7 @@ Column {
   // The one that's under way: where it was in the line, or -1, and the gap it
   // would go in, or -1 for none.
   property string held: ""
+  onLineChanged: held = ""              // from somewhere else
   property int from: -1
   property int gap: -1
   property point at
@@ -203,7 +204,7 @@ Column {
       onAccepted: {
         const key = "text." + text.trim()
         if (Bricks.isBrick(key, box.which)) box.save(Bricks.put(box.line, key, -1, box.line.length))
-        clear()
+        if (box.line.includes(key)) clear()
       }
     }
   }

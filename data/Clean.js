@@ -8,7 +8,8 @@ const MAX_BYTES = 3000000
 
 function parseJson(text) {
   const raw = String(text || "")
-  if (!raw || raw.length > MAX_BYTES) return null
+  // With one of those, an object can't be made into a string or a number.
+  if (!raw || raw.length > MAX_BYTES || /"(toString|valueOf)"\s*:/.test(raw)) return null
   try {
     const value = JSON.parse(raw)
     return value && typeof value === "object" ? value : null

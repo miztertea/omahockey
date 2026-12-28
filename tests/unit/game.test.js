@@ -159,7 +159,7 @@ test("a new period, once", () => {
 })
 
 test("on a power play, once", () => {
-  const on = (kind, side) => ({ situation: kind && { kind, side } }), { wentOnPowerPlay } = Game
+  const on = (kind, side) => ({ situation: kind && { kind, side }, powerPlay: null }), { wentOnPowerPlay } = Game
   assert.equal(wentOnPowerPlay(on(null), on("PP", "home")), "home")
   assert.equal(wentOnPowerPlay(on("DP", "home"), on("PP", "home")), "home")
   assert.equal(wentOnPowerPlay(on("PP", "home"), on("PP", "away")), "away")
@@ -262,4 +262,22 @@ test("the last scorer, once the goal is listed", () => {
   assert.equal(Game.lastScorer(game, "home"), "")
   game.events.push({ kind: "goal", team: "CAR", who: "Jarvis" })
   assert.equal(Game.lastScorer(game, "home"), "Jarvis")
+})
+
+test("a power play is one, whatever a copy leaves out", () => {
+  const at = (seconds, kind, left, side = "home") =>
+    ({ state: "LIVE", period: 1, seconds, situation: kind ? { kind, side, seconds: left } : null })
+  const told = readings => {
+    const found = []
+    readings.reduce((previous, next) => {
+      next.powerPlay = Game.powerPlay(previous, next)
+      if (previous && Game.wentOnPowerPlay(previous, next)) found.push(next.seconds)
+      return next
+    }, null)
+    return found
+  }
+  assert.deepEqual(told([at(1090), at(1075, "PP", 120), at(1060), at(1050, "PP", 95)]), [1075], "from a recording")
+  assert.deepEqual(told([at(200), at(190, "PP", 120), at(180, "EN", -1), at(170, "PP", 100)]), [190], "a goalie pulled")
+  assert.deepEqual(told([at(900), at(890, "PP", 120), at(800), at(700, "PP", 120)]), [890, 700], "another one")
+  assert.deepEqual(told([at(900), at(890, "PP", 120), at(880, "PP", 110, "away")]), [890, 880], "the other side's")
 })

@@ -26,6 +26,7 @@ SettingsPage {
   readonly property var sample: Demo.sample(config.teams)
   property real trying: 0               // the size on the slider, while it moves
   property var tryingX: null            // and the offset
+  Component.onDestruction: if (trying || tryingX !== null) settled()
 
   Section {
     title: root.strings.t("scorebug.design")
@@ -42,7 +43,10 @@ SettingsPage {
     }
     Item {
       width: parent.width; height: demos.height
-      Label { text: root.strings.t("demo.title"); anchors.verticalCenter: parent.verticalCenter }
+      Label {
+        text: root.strings.t("notifications.preview")
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+      }
       Row {
         id: demos
         anchors.right: parent.right

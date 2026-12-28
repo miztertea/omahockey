@@ -25,6 +25,9 @@ Item {
 
   width: parent.width; height: Style.space(76)
   clip: true
+  // A picture, the same whichever way the language is read.
+  LayoutMirroring.enabled: false
+  LayoutMirroring.childrenInherit: true
 
   Canvas {
     readonly property color primary: banner.kit.primary

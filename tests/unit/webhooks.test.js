@@ -90,3 +90,13 @@ test("curl reads the config as it was meant", () => {
     { input: config, encoding: "utf8" })
   assert.ok(code.includes("X-One: 1"))
 })
+
+test("each has an id of its own, and there's a limit", () => {
+  const read = webhooks => Settings.read({ webhooks }).webhooks
+  const copied = read([{ id: "a", service: "ntfy" }, { id: "a", service: "slack" }, { service: "json" },
+    { id: "hook0", service: "json" }])
+  assert.equal(new Set(copied.map(({ id }) => id)).size, 4)
+  assert.equal(copied[0].id, "a")
+  assert.deepEqual(read(copied), copied, "and keeps it")
+  assert.equal(read(Array(50).fill({ service: "json" })).length, Settings.MAX_HOOKS)
+})

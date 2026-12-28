@@ -99,20 +99,13 @@ SettingsPage {
           id: choice
           required property string modelData
           spacing: Style.space(2)
-          TeamBadge {
+          TeamButton {
             abbrev: wardrobe.abbrev
             kitFor: abbrev => root.feed.kit(abbrev, choice.modelData)
             width: Style.space(96); height: Style.space(65)
-            readonly property bool on: root.feed.kit(abbrev).logo === kit.logo
+            on: root.feed.kit(abbrev).logo === kit.logo
               && root.feed.kit(abbrev).primary === kit.primary
-            border.color: Commons.Color.accent
-            border.width: on ? Math.max(2, Style.space(2)) : 0
-            opacity: on || pick.containsMouse ? 1 : 0.6
-            Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
-            ClickArea {
-              id: pick
-              onClicked: root.changed(Settings.wear(root.config, wardrobe.abbrev, choice.modelData))
-            }
+            onClicked: root.changed(Settings.wear(root.config, wardrobe.abbrev, choice.modelData))
           }
           Label {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -215,6 +208,7 @@ SettingsPage {
   }
 
   component RowButton: PanelActionButton {
+    focusable: true
     fontSize: Style.font.iconLarge
     size: Style.space(root.many ? 30 : 38)
   }

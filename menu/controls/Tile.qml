@@ -14,8 +14,11 @@ Rectangle {
   signal clicked()
 
   radius: Style.cornerRadius
-  border.width: 1
-  border.color: on ? tile.accent : Util.alpha(Commons.Color.popups.text, hovered ? 0.3 : 0.12)
+  activeFocusOnTab: true
+  Keys.onSpacePressed: clicked()
+  Keys.onReturnPressed: clicked()
+  border.width: activeFocus ? 2 : 1
+  border.color: on || activeFocus ? tile.accent : Util.alpha(Commons.Color.popups.text, hovered ? 0.3 : 0.12)
   color: on ? Util.alpha(tile.accent, hovered ? 0.36 : 0.3)
     : Util.alpha(Commons.Color.popups.text, hovered ? 0.12 : 0.06)
   scale: mouse.pressed ? 0.96 : 1

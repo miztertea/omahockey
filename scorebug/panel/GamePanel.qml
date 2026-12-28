@@ -44,7 +44,7 @@ DropPanel {
   readonly property string club: shown && page === "teams" ? bug[sideShown].abbrev : ""
   Connections {
     target: panel.bug
-    function onPlayerAsked(player) { panel.open({ player }) }
+    function onPlayerAsked(player) { if (player) panel.open({ player }) }
     function onTeamAsked(side) { panel.side = side; panel.picked = "teams" }
   }
   // What's playing.
@@ -184,12 +184,19 @@ DropPanel {
         // Nothing to keep up to date while it's closed.
         active: panel.visible
         width: parent.width
-        sourceComponent: {
+        readonly property Component wanted: {
           const { opened } = panel
           return !opened ? panel[panel.page + "Page"] : opened.goal ? goalCard : opened.player ? playerPage
             : opened.story ? storyPage : clipPage
         }
         onLoaded: scroller.contentY = 0
+      }
+      // The game goes first when they close: what was there stays until it has faded.
+      Binding {
+        target: content; property: "sourceComponent"
+        when: panel.bug.nextMode || panel.bug.game !== null
+        value: content.wanted
+        restoreMode: Binding.RestoreNone
       }
     }
   }

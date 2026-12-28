@@ -193,6 +193,7 @@ Item {
     onDropped: names => pictures.drop(names)
     onCleared: {
       root.savedLogos = {}
+      line.log = []
       oldLogosFetch.asked = {}
       pictures.forget()
       root.fetchLogos()
@@ -286,7 +287,7 @@ Item {
     const beyond = schedule.filter(({ id, day }) => config.games[id] && !book.knows(day))
     schedule = Schedule.join([beyond, book.games.filter(({ id, day }) =>
       config.games[id] || day >= from && day < until)])
-    Schedule.newlyOff(before, schedule).forEach(game => moment(game, "off", "", ""))
+    Schedule.newlyOff(before, schedule, now).forEach(game => moment(game, "off", "", ""))
   }
   // One that isn't on its day any more has moved: the league knows where to.
   function findLost() {
@@ -514,6 +515,7 @@ Item {
     list.filter(isWanted).forEach(game => {
       const previous = latest[game.id], { feed } = game
       if (Game.isStale(previous, game)) return
+      game.powerPlay = Game.powerPlay(previous, game)
       latest[game.id] = game
       if (game.plays) heard[game.id] = game.plays
       if (!previous) return
