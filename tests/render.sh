@@ -21,7 +21,7 @@ ShellRoot { FloatingWindow { $sheet {} } }
 Q
 
 log=$(OUT=$out ARGS="$*" QT_QPA_PLATFORM=offscreen timeout 30 qs -p "$tmp" --no-color 2>&1 |
-  grep -vE 'HYPRLAND_INSTANCE_SIGNATURE|omarchy/current/background') || true   # where there's no desktop
+  grep -vE 'HYPRLAND_INSTANCE_SIGNATURE|/backgrounds?(/|$)') || true   # without a desktop or its wallpapers
 if printf '%s\n' "$log" | grep -E "ERROR|Error:|Unable to|Cannot |unavailable|Binding loop" >&2; then exit 1; fi
 printf '%s\n' "$log" | grep -q "drawn: $sheet" || { printf '%s\n' "$log" >&2; exit 1; }
 echo "$sheet ok"
