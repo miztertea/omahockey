@@ -9,7 +9,6 @@ import "../controls"
 SettingsPage {
   id: root
   name: "general"
-  fresh: standard(["autoRefresh", "delay", "cacheLimit", "cacheDays"].concat(Object.keys(Settings.EVERY)))
 
   readonly property var storage: feed.storage
   readonly property var used: storage.used ?? { pictures: 0, logos: 0, league: 0, free: 0 }

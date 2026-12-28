@@ -446,8 +446,9 @@
   "teams.all": "ALL",
   "teams.dress": "Logo set for this team",
   "teams.noBell": "Alerts are off for all of your teams. Turn one on under Teams.",
-  "defaults.reset": "Reset %1",
-  "defaults.sure": "Are you sure?",
+  "reset.page": "Reset %1",
+  "reset.all": "Reset All",
+  "reset.hold": "Hold to reset…",
 
   "notifications.preview": "Preview",
   "notifications.event": "Event",

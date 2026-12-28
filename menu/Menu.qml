@@ -166,7 +166,14 @@ KeyboardPanel {
           value: menu.page
           onPicked: name => menu.goTo(name)
         }
-        ResetButton { width: parent.width; page: current.item as SettingsPage }
+        ResetButtons {
+          width: parent.width
+          strings: menu.strings; config: menu.feed.config
+          page: menu.inSettings ? menu.page : "general"
+          section: menu.section
+          onChanged: values => menu.service.saveSettings(values)
+          onMoved: section => menu.moved(section)
+        }
       }
       // Scrolls on a screen too short for it.
       Flickable {

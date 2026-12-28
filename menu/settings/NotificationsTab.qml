@@ -10,8 +10,6 @@ import "../controls"
 SettingsPage {
   id: root
   name: "notifications"
-  // Whether there are any at all stays.
-  fresh: standard(Object.values(Settings.NOTIFY).concat("noteIcon", Object.keys(Settings.NOTE_LINES)))
 
   required property var words           // see Notifier
   property string shown: "goal"         // the kind to try

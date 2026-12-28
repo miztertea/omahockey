@@ -24,7 +24,8 @@ What's new in each version. Until 1.0, anything may still change.
 - The scorebug's size is one slider, and there's one for how far it is from the center
 - Bar is now **Menu Bar**, as Omarchy calls it, and where the line goes is picked by name
 - Labels in place of explanations
-- **Reset**, under the list of pages, puts the one you're on back the way it came
+- **Reset**, under the list of pages, puts the one you're on back the way it came, or all of them.
+  Hold it for three seconds
 - A slider turns yellow at the value we suggest, which has a mark on it
 - Teams: a bar for all of a division, or the league, and a jersey on each of your teams for a logo set of its own
 

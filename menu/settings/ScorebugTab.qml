@@ -13,8 +13,6 @@ import "../controls"
 SettingsPage {
   id: root
   name: "scorebug"
-  fresh: standard(["style", "size", "scale", "x", "edge", "monitor", "fullscreen", "show", "upFor", "finalHold"]
-    .concat(Settings.MOMENTS))
 
   property real maxScale: 3
   property bool demoing: false

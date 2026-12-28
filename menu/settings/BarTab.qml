@@ -14,13 +14,11 @@ import "../controls"
 SettingsPage {
   id: root
   name: "bar"
-  fresh: standard(["barNext", "barLive", "barFinal"])
-  displaced: target !== "center"
-  onRestored: sendTo("center")
 
   property bool vertical: false         // the bar is down a side of the screen
   property string section: ""           // the part of the bar it's in
   property string target: section       // where it was just sent; the bar follows in a moment
+  onSectionChanged: target = section
   signal moved(string section)
   function sendTo(place) {
     if (place === target) return

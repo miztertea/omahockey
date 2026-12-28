@@ -101,6 +101,21 @@ test("the lines of a notification have each part once, wherever it's moved", () 
   assert.deepEqual(placeNote(config, "message", "", -1), { noteTop: [], noteBottom: ["player", "score", "clock"] })
 })
 
+test("a reset puts pages back, but keeps the teams", () => {
+  const { fresh, differs, RESETS } = Settings, all = Object.keys(RESETS)
+  const config = Settings.read({
+    teams: ["CAR", "BOS"], favorites: ["BOS"], notifications: true, logos: "90s", notifyFight: true,
+    hotkeys: { menu: "SUPER + F9" }, delay: 60, barFinal: 0, style: "topshelf"
+  })
+  for (const page of all) {
+    const values = fresh([page], config)
+    assert.ok(differs(values, config), page)
+    assert.ok(!differs(values, { ...config, ...values }), page)
+  }
+  const after = Settings.read({ ...config, ...fresh(all, config) })
+  assert.deepEqual(after, Settings.read({ teams: ["CAR", "BOS"], notifications: true }), "nothing is left out")
+})
+
 test("changing teams", () => {
   const config = (teams, favorites) => ({ teams, favorites })
   const { toggleTeam, toggleFavorite, moveUp } = Settings

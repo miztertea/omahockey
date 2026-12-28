@@ -16,15 +16,6 @@ Column {
   property Flickable scroller: null     // what it scrolls in
   signal changed(var values)
 
-  // What a reset puts back, and whether there's anything to.
-  property var fresh: ({})
-  property bool displaced: false        // something else on the page is
-  readonly property bool altered: displaced
-    || Object.keys(fresh).some(key => JSON.stringify(fresh[key]) !== JSON.stringify(config[key]))
-  signal restored()
-  function restore() { changed(fresh); restored() }
-  function standard(keys) { return keys.reduce((all, key) => Object.assign(all, { [key]: defaults[key] }), {}) }
-
   // Questions on the left, and all their answers from here to the far end.
   readonly property real answersAt: Style.space(280)
 
