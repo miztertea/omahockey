@@ -232,7 +232,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `notifyOff` | `false` | A game is postponed or canceled |
 | `noteIcon` | `logo` | The picture on a notification: the `logo` of the team it's about, always `mine`, `none`, or an icon such as `puck`, the same as in the bar |
 | `noteTop`, `noteBottom` | `["matchup", "clock"]`, `["player", "message"]` | Its two lines, from `message`, `player`, `score`, `clock` and `matchup` |
-| `autoRefresh` | `true` | Update in the background. Off, only what you have open is kept up to date |
+| `autoRefresh` | `true` | Background refresh. Off, only what you have open is kept up to date |
 | `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
 | `everyStats` | `1` | Minutes between looks at a live game you have open: `1`, `2` or `5` |
@@ -367,9 +367,10 @@ Live games go first, and everything else waits its turn: never more than 60 requ
 minute, and none for a while if the league says it's too many. Pick how often to look for
 the rest under Settings, General. Pictures and logos come at 2 MB a second at most.
 
-To stop all background updates, turn off **Update in the background** under Settings,
-General. What you have open still keeps up. That's also where you see how much space the saved pictures take, set a limit, and
-clear them. They're in `~/.cache/omarchy/miztertea.omahockey/`.
+To stop all background updates, turn off **Background Refresh** under Settings, General.
+What you have open still keeps up. That page also shows how much was downloaded in the last hour
+and day and for what, clips and radio aside, and how much space the saved pictures take, with a
+limit to set. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 
 ## Questions
 

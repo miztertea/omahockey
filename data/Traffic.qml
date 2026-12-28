@@ -1,4 +1,5 @@
 import QtQuick
+import "Usage.js" as Usage
 
 // The line everything asked of the league waits in, so that it never gets many
 // requests at once, nor takes the whole connection. A live game doesn't wait,
@@ -16,7 +17,8 @@ Timer {
 
   property var line: []                 // Fetches, in the order they came
   property var sent: []                 // when each page of the last minute was asked for
-  property var loads: []                // { at, bytes } of the last hour
+  property var log: []                  // of the last day, see Usage.js
+  readonly property real since: Date.now()
   property Fetch pictures: null         // under way, one batch at a time
   property real pausedUntil: 0
   property int refusals: 0
@@ -30,9 +32,8 @@ Timer {
   // How each went. Too many for the league: nobody asks for a minute, then two,
   // four, up to a quarter of an hour.
   function heard(fetch, trouble) {
-    const now = Date.now(), sizes = trouble.match(/^bytes \d+$/gm) ?? []
-    const bytes = sizes.reduce((sum, line) => sum + Number(line.slice(6)), 0)
-    loads = loads.filter(({ at }) => at > now - 3600000).concat({ at: now, bytes })
+    const now = Date.now()
+    log = Usage.add(log, trouble, now)
     if (fetch === pictures) pictures = null
     if (now < pausedUntil) return
     if (!/error: 429/.test(trouble)) { refusals = 0; go(); return }

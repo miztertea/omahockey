@@ -24,7 +24,10 @@ Sheet {
     { id: "lights", service: "homeAssistant", on: true, address: "http://homeassistant.local:8123/api/webhook/a" }
   ]
   readonly property var feed: ({
-    storage, traffic: { most: 60, sent: [], loads: [{ at: Date.now(), bytes: 2.4e6 }] },
+    storage, traffic: { since: Date.now() - 3600000, log: [
+      ["live", 180, 1.1e6], ["stats", 24, 4.2e5], ["videos", 6, 1.6e5], ["schedule", 2, 9e4], ["standings", 1, 3e4],
+      ["pages", 5, 2.1e5], ["pictures", 31, 6.4e5]
+    ].map(([kind, requests, bytes]) => ({ at: Date.now(), kind, requests, bytes })) },
     config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, webhooks,
       size: "custom", scale: 1.2, logos: era,
       hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),

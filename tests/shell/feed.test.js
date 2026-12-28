@@ -540,10 +540,14 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
       root.say("line", line.line.length)
       line.sent = []
     } }
-    Timer { interval: 3500; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => said.push(value) })
+    Timer { interval: 3500; running: true; onTriggered: {
+      root.say("line", line.log.reduce((sum, { requests, bytes }) => sum + requests + bytes, 0))
+      Qt.quit()
+    } }`, { onSaid: (name, value) => said.push(value) })
     assert.deepEqual(await shell.exited, [])
     server.stop()
-    assert.deepEqual(said, [3, 3], "no more than six in a minute, but for the live one")
+    assert.deepEqual(said.slice(0, 2), [3, 3], "no more than six in a minute, but for the live one")
+    assert.equal(said[2], 7 + 7 * 2, "each is counted, with its two bytes")
     assert.deepEqual(asked.slice(0, 4).sort(), ["/live", "/many", "/more", "/open"])
     assert.deepEqual(asked.slice(4), ["/full", "/quiet", "/quieter"])
     assert.ok(started[6] - started[5] > 300, "the quiet ones apart")
