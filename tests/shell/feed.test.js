@@ -273,15 +273,16 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     Feed {
       id: feed
       ${feedOptions(league.base, { beat: 1000, cache: "both", settings: { teams: ["CAR", "TOR"], delay: 3 } })}
-      onGoal: game => root.say("goal", game.home.abbrev)
+      onGoal: game => root.say("goal", { team: game.home.abbrev, taken: game.taken })
     }
     Timer { interval: 12000; running: true; onTriggered: { root.say("on", feed.currentId); Qt.quit() } }`,
     { onSaid: (name, value) => seen.push(value) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
     assert.equal(seen.pop(), IDS.car)
-    const goals = team => seen.filter(scorer => scorer === team).length
+    const goals = scorer => seen.filter(({ team }) => team === scorer).length
     assert.ok(goals("CAR") >= 2 && goals("TOR") >= 2, `${goals("CAR")} for CAR, ${goals("TOR")} for TOR`)
+    for (const { taken } of seen) assert.equal((taken - 3000) % PERIOD, 0, "a stamp says exactly when")
   })
 
   test("news that keeps coming in doesn't hold up what's due", async () => {
@@ -334,8 +335,9 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(scores, scores.map((score, i) => (scores[0] + i) % 90), "none missed, none twice")
     for (const { at } of copies.slice(1)) assert.ok(at % PERIOD < 1400, `${at % PERIOD} ms late`)
     for (const { at, age } of copies) {
-      const off = (at - age) % PERIOD
-      assert.ok(Math.min(off, PERIOD - off) < 10, `${off} ms: a reading is from when its copy was published`)
+      // An age is in whole seconds, and can be one off if the reply came in just after the next.
+      const off = (at - age) % 1000
+      assert.ok(Math.min(off, 1000 - off) < 10, `${off} ms: a reading is from the second its copy was published`)
     }
     // The last one may not have come up yet.
     assert.ok(requests <= (copies.length + 1) * 2 + 1, `${requests} requests for ${copies.length} copies`)
