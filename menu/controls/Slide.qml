@@ -8,7 +8,7 @@ import qs.Ui
 Item {
   id: slide
 
-  required property SettingsPage page
+  required property var page             // a SettingsPage, or see HookBox.qml
   required property string key
   required property var nameOf          // of a value
   required property real suggested

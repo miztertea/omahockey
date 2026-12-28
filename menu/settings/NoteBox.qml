@@ -11,7 +11,8 @@ import "../controls"
 Item {
   id: box
 
-  required property SettingsPage page
+  required property var page            // a SettingsPage, or see HookBox.qml
+  property bool pictured: true          // or only the lines
   readonly property var strings: page.strings
   readonly property var config: page.config
   readonly property var unused: Settings.NOTE_PARTS.filter(part =>
@@ -64,7 +65,7 @@ Item {
       }
     }
     Label {
-      x: -box.linesAt + picture.width + Style.space(16)
+      x: -box.linesAt + (box.pictured ? picture.width + Style.space(16) : 0)
       anchors.verticalCenter: parent.verticalCenter
       text: box.strings.t("option." + tray.key)
     }
@@ -79,6 +80,7 @@ Item {
       width: parent.width; height: lines.height
       Rectangle {
         id: picture
+        visible: box.pictured
         readonly property string icon: Bricks.ICONS[box.config.noteIcon] ?? ""
         width: Style.space(104); height: parent.height
         radius: Style.cornerRadius
@@ -87,7 +89,7 @@ Item {
         Logo {
           visible: Settings.NOTE_LOGOS.indexOf(box.config.noteIcon) > 0
           anchors { fill: parent; margins: Style.space(8) }
-          source: box.page.feed.kit(box.config.teams[0] ?? "CAR").logo
+          source: box.pictured ? box.page.feed.kit(box.config.teams[0] ?? "CAR").logo : ""
         }
         Label { anchors.centerIn: parent; text: picture.icon; font.pixelSize: Style.space(46) }
       }
@@ -114,6 +116,7 @@ Item {
     }
 
     Item {
+      visible: box.pictured
       width: parent.width; height: icons.height
       Label { text: box.strings.t("notifications.icon"); anchors.verticalCenter: parent.verticalCenter }
       Column {
@@ -125,7 +128,7 @@ Item {
           width: parent.width
           stretch: true
           options: Settings.NOTE_LOGOS.map(value => ({ value, label: box.strings.t("noteIcon." + value) }))
-          value: box.config.noteIcon
+          value: box.config.noteIcon ?? ""
           onPicked: noteIcon => box.page.changed({ noteIcon })
         }
         Row {

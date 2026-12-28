@@ -219,7 +219,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `finalHold` | `90` | Seconds it stays after a game: `30`, `60`, `90`, `180` or `300` |
 | `fullscreen` | `over` | Show `over` fullscreen apps, or stay `behind` them |
 | `notifications` | `false` | Send desktop notifications for favorites. Needs `autoRefresh` |
-| `webhooks` | none | Where else to send them: see [Webhooks](#webhooks) |
+| `webhooks` | none | Where else to send notifications, each with events of its own: see [Webhooks](#webhooks) |
 | `notifySoon` | `15` | Minutes before the game: `5`, `15`, `30` or `60`, or `0` for none |
 | `notifyStart` | `true` | Puck drop |
 | `notifyGoals` | `true` | A favorite scores |
@@ -296,8 +296,9 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 
 ## Webhooks
 
-**Settings → Notifications → Webhooks** sends the events you picked somewhere else too. Each
-service has its own switch, and **Send test** sends the event picked at the top of the page.
+Under **Settings → Notifications → Webhooks**, add as many as you like. Each has its own events
+and layout, so Discord can get all of it and Home Assistant only the goals. They work with the
+desktop notifications off too, and **Send test** shows what the service answered.
 
 | Service | What it needs |
 |---|---|
@@ -314,7 +315,7 @@ Home Assistant and Generic JSON get all of it:
 ```json
 {
   "source": "omahockey", "event": "goal", "test": false,
-  "title": "Bruins @ Canes · 2nd 8:46", "message": "Stankoven · Canes goal!\nBOS 1–4 CAR",
+  "title": "Canes goal!", "message": "Stankoven · BOS 1–4 CAR · 2nd 8:46",
   "game_id": "2026020612", "state": "LIVE", "period": 2, "period_type": "REG", "clock": "8:46",
   "away": "BOS", "home": "CAR", "away_name": "Bruins", "home_name": "Canes",
   "away_score": 1, "home_score": 4,
@@ -347,7 +348,7 @@ are, so leave `webhooks` out if you share that file.
 
 Everything comes from the NHL's own public web services, over HTTPS. Nothing about you is
 sent anywhere, and nothing is fetched until you pick a team or open the menu. If you set up
-a [webhook](#webhooks), the events you picked go to that address, and nothing else does.
+a [webhook](#webhooks), the events you picked for it go to that address, and nothing else does.
 
 | What | From | When |
 |---|---|---|

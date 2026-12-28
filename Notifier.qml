@@ -36,17 +36,18 @@ QtObject {
   }
 
   // Has an image or an icon, as the settings have it, and never an empty title.
-  // The rest is for Webhooks.js: whose it is, who did it, and the score unless
-  // that's on a line already.
-  function write(kind, game, side, about) {
+  // Whose it is and who did it are for Webhooks.js, which has lines of its own.
+  function write(kind, game, side, about, lines = config) {
     const { team, parts } = side ? aboutTeam(kind, game, side, about) : aboutGame(kind, game, about)
-    const [top, bottom] = [config.noteTop, config.noteBottom]
+    const { noteTop, noteBottom } = lines
+    // Without a score, the teams go in its place.
+    if (!parts.score && !noteTop.concat(noteBottom).includes("matchup")) parts.score = parts.matchup
+    const [top, bottom] = [noteTop, noteBottom]
       .map(line => line.map(part => parts[part]).filter(Boolean).join(" · "))
     const icon = Bricks.ICONS[config.noteIcon] ?? ""
     return {
       title: top || bottom || parts.message, body: top ? bottom : "",
       team, player: parts.player ?? "",
-      score: config.noteTop.concat(config.noteBottom).includes("score") ? "" : parts.score,
       icon, image: icon || config.noteIcon === "none" ? ""
         : kitFor(config.noteIcon === "mine" ? ours(game) : team).logo
     }
@@ -82,14 +83,11 @@ QtObject {
   function clock(game) { return Format.period(game, strings) + " " + Format.clock(game.seconds) }
 
   function aboutGame(kind, game, about) {
-    const now = score(game)
     const words = strings.t(kind === "off" ? "notify.off." + game.state : "notify." + kind + "Body")
     const message = kind === "soon" ? words.arg(Format.timeOfDay(game.start, Commons.I18n.formatLocale))
       : kind === "period" ? words.arg(Format.period(game, strings))
       : kind === "break" ? words.arg(Format.period(about, strings)) : words
-    const parts = { message, matchup: matchup(game), score: now }
-    // Without a score, the teams go in its place.
-    if (!now && !config.noteTop.concat(config.noteBottom).includes("matchup")) parts.score = parts.matchup
+    const parts = { message, matchup: matchup(game), score: score(game) }
     if (kind === "fight") Object.assign(parts, { player: about, clock: clock(game) })
     return { parts, team: ours(game) }
   }

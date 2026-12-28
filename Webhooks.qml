@@ -2,39 +2,26 @@ import QtQuick
 import Quickshell.Io
 import "lib/Webhooks.js" as Webhooks
 
-// Sends what there's a notification for to the services that are on, one request
-// each. Nothing goes anywhere until one is set up.
+// Sends a notification to a webhook. Nothing goes anywhere until one is set up.
 Item {
   id: hooks
 
   required property var config
   required property Notifier words
   required property var kitFor
-  // How the last one went, by service: what it answered, 0 if it didn't, or -1
+  // How the last one went, by webhook: what it answered, 0 if it didn't, or -1
   // while it's under way.
   property var answers: ({})
 
-  function send(kind, game, side, about) {
-    const event = describe(kind, game, side, about, false)
-    Webhooks.active(config.webhooks).forEach(service => post(service, event))
+  function send(hook, kind, game, side, about, isTest = false) {
+    const lines = words.write(kind, game, side, about, hook)
+    const event = Webhooks.describe(kind, game, lines, kitFor(lines.team).primary, isTest)
+    note(hook.id, -1)
+    poster.createObject(hooks, { hook: hook.id, input: Webhooks.curlConfig(Webhooks.request(hook, event)) })
   }
-  // Made up, to one of them, on or not.
-  function sendSample(service, kind) {
-    if (Webhooks.isReady(config.webhooks, service)) {
-      post(service, describe(...words.sample(kind, config.teams), true))
-    }
-  }
-
-  function describe(kind, game, side, about, isTest) {
-    const note = words.write(kind, game, side, about)
-    return Webhooks.describe(kind, game, note, kitFor(note.team).primary, isTest)
-  }
-  function post(service, event) {
-    const input = Webhooks.curlConfig(Webhooks.request(service, config.webhooks[service], event))
-    note(service, -1)
-    poster.createObject(hooks, { service, input })
-  }
-  function note(service, answer) { answers = Object.assign({}, answers, { [service]: answer }) }
+  // Made up, on or not.
+  function sendSample(hook, kind) { send(hook, ...words.sample(kind, config.teams), true) }
+  function note(id, answer) { answers = Object.assign({}, answers, { [id]: answer }) }
 
   Component {
     id: poster
@@ -42,7 +29,7 @@ Item {
     // It isn't sent on to somewhere else, and tries again if the service is busy.
     Process {
       id: process
-      required property string service
+      required property string hook
       required property string input
       command: ["curl", "-q", "--silent", "--globoff", "--proto", "=http,https", "--max-time", "10",
         "--retry", "2", "--retry-max-time", "30", "--output", "/dev/null", "--write-out", "%{http_code}",
@@ -51,7 +38,7 @@ Item {
       stdinEnabled: true
       stdout: StdioCollector { id: answer; waitForEnd: true }
       onStarted: { write(input); stdinEnabled = false }
-      onExited: Qt.callLater(() => { hooks.note(service, Number(answer.text) || 0); process.destroy() })
+      onExited: Qt.callLater(() => { hooks.note(hook, Number(answer.text) || 0); process.destroy() })
     }
   }
 }

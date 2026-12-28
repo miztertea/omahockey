@@ -60,8 +60,9 @@ Item {
   signal celebrateGoal(string side, bool big, bool both)
   signal celebrateWin(string side, string abbrev)
   signal celebrateMilestone(string side, var feat)
-  // Something to send a notification about. side: who scored or won.
-  signal notice(string kind, var game, string side, var about)
+  // Something to send a notification about, and to whom: see listeners in
+  // Settings.js. side: who scored or won.
+  signal notice(string kind, var game, string side, var about, var to)
 
   GameClock { id: gameClock; shown: root.shown || root.panelShown; listShown: root.shown && root.listOpen }
 
@@ -465,20 +466,24 @@ Item {
     told[key] = true
     return first
   }
-  function notifies(kind) { return !demoing && Settings.tells(config) && config[Settings.NOTIFY[kind]] }
-  function tell(kind, g, side = "", about = "") { if (notifies(kind) && cares(g)) notice(kind, g, side, about) }
+  function tell(kind, g, side = "", about = "") {
+    if (demoing || !cares(g)) return
+    const to = Settings.listeners(config).filter(listener => Settings.wants(listener, kind, Game.isFinal(g.state)))
+    if (to.length) notice(kind, g, side, about, to)
+  }
 
+  // Each as long before as they want.
   function noticeSoon() {
-    if (!notifies("soon")) return
-    const soon = Schedule.startingSoon(feed.games, config, feed.now, config.notifySoon)
-    soon.filter(g => isFirst("soon", g)).forEach(g => tell("soon", g))
+    if (demoing) return
+    const listeners = Settings.listeners(config)
+    new Set(listeners.map(({ notifySoon }) => notifySoon).filter(Boolean)).forEach(minutes => {
+      const to = listeners.filter(({ notifySoon }) => notifySoon === minutes)
+      Schedule.startingSoon(feed.games, config, feed.now, minutes)
+        .filter(g => cares(g) && isFirst("soon" + minutes, g)).forEach(g => notice("soon", g, "", "", to))
+    })
   }
 
-  function noticeGoals(g, sides) {
-    // For a game over with the goal, the final says it all.
-    if (Game.isFinal(g.state) && notifies("final")) return
-    sides.forEach(side => tell(isForUs(g, side) ? "goal" : "against", g, side))
-  }
+  function noticeGoals(g, sides) { sides.forEach(side => tell(isForUs(g, side) ? "goal" : "against", g, side)) }
 
   // ---- Demo ----------------------------------------------------------------
 

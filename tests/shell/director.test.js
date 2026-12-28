@@ -192,9 +192,11 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
   })
 
   test("or a webhook is", async () => {
-    const webhooks = { json: { on: true, address: "http://localhost/hockey" } }
+    const webhooks = [{ service: "json", on: true, address: "http://localhost/hockey", notifyAgainst: true }]
     const { notice } = await evening("hooked", { settings: { ...settings, notifications: false, webhooks } })
     assert.equal(notice.length, 7)
+    const both = await evening("both", { settings: { ...settings, notifySoon: 0, webhooks } })
+    assert.deepEqual(both.notice.sort(), notice.sort(), "and only once for the two of them")
   })
 
   test("any game in the lists can be opened, and then it's back to the one that's on", async () => {

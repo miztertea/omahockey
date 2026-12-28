@@ -19,8 +19,10 @@ What's new in each version. Until 1.0, anything may still change.
 - The new ones are off until you pick them, and none of them asks the league for anything more
 
 **New: webhooks**
-- Send the same events to Discord, Home Assistant, ntfy, Telegram, Gotify, Slack, Mattermost, or
-  anything that takes JSON. As many as you like, with or without the desktop notifications
+- Send what happens to Discord, Home Assistant, ntfy, Telegram, Gotify, Slack, Mattermost, or
+  anything that takes JSON
+- Add as many as you like, each with events and a layout of its own: everything to Discord, and
+  only goals to the lights
 - Home Assistant gets the team's color with it, for the lights
 - Under **Settings → Notifications**, where you can also send a test and see what came back
 

@@ -10,7 +10,7 @@ function commandLines() {
   })
 }
 
-test("each service that's on hears of it once, and what it answers is known", { timeout: 20000 }, async () => {
+test("each webhook gets it once, and what it answers is known", { timeout: 20000 }, async () => {
   const heard = [], said = [], running = []
   const server = http.createServer((request, response) => {
     let body = ""
@@ -26,11 +26,13 @@ test("each service that's on hears of it once, and what it answers is known", { 
   })
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
   const base = "http://127.0.0.1:" + server.address().port
-  const webhooks = {
-    homeAssistant: { on: true, address: base + "/secret" }, json: { on: true, address: base + "/gone" },
-    gotify: { on: true, address: base, token: "hidden" }, slack: { on: true, address: base + "/moved" },
-    discord: { on: false, address: base + "/off" }, ntfy: { on: true, address: "http://127.0.0.1:1/nobody" }
-  }
+  const hook = (id, service, address, more) => ({ id, service, on: true, address, ...more })
+  const webhooks = [
+    hook("home", "homeAssistant", base + "/secret"), hook("gone", "json", base + "/gone"),
+    hook("push", "gotify", base, { token: "hidden" }), hook("moved", "slack", base + "/moved"),
+    hook("nobody", "ntfy", "http://127.0.0.1:1/nobody"),
+    hook("chat", "discord", base + "/chat", { noteTop: ["score"], noteBottom: [] })
+  ]
   const shell = run(`
     Commons.Translations { id: strings; directory: "file://${require("../load").root}/i18n" }
     QtObject { id: league
@@ -40,9 +42,9 @@ test("each service that's on hears of it once, and what it answers is known", { 
     Notifier { id: words; strings: strings; config: league.config; kitFor: league.kit; isFavorite: () => true }
     Webhooks { id: hooks; config: league.config; words: words; kitFor: league.kit }
     Timer { interval: 300; running: true; onTriggered: {
-      hooks.send(...words.sample("goal", ["CAR", "TOR"]))
-      hooks.sendSample("discord", "fight")
-      hooks.sendSample("telegram", "goal")
+      const all = league.config.webhooks
+      all.slice(0, 5).forEach(hook => hooks.send(hook, ...words.sample("goal", ["CAR", "TOR"])))
+      hooks.sendSample(all[5], "goal")
     } }
     Timer { interval: 100; repeat: true; running: true; onTriggered: {
       const codes = Object.values(hooks.answers)
@@ -53,12 +55,13 @@ test("each service that's on hears of it once, and what it answers is known", { 
   assert.deepEqual(await shell.exited, [])
   server.close()
 
-  assert.deepEqual(said, [{ homeAssistant: 200, json: 404, gotify: 200, slack: 302, discord: 200, ntfy: 0 }])
-  assert.deepEqual(heard.map(({ url }) => url).sort(), ["/gone", "/message", "/moved", "/off", "/secret"])
+  assert.deepEqual(said, [{ home: 200, gone: 404, push: 200, moved: 302, chat: 200, nobody: 0 }])
+  assert.deepEqual(heard.map(({ url }) => url).sort(), ["/chat", "/gone", "/message", "/moved", "/secret"])
   const { type, body } = heard.find(({ url }) => url === "/secret")
   assert.deepEqual([type, body.event, body.test, body.home_score, body.rgb],
     ["application/json", "goal", false, 4, [204, 0, 0]])
-  assert.match(body.message, /TOR 1.4 CAR/, "the score too, though the lines leave it out")
+  const [embed] = heard.find(({ url }) => url === "/chat").body.embeds
+  assert.match(embed.description, /^TOR 1.4 CAR$/, "laid out its own way")
   assert.equal(heard.find(({ url }) => url === "/message").token, "hidden")
   assert.ok(running.length > 0)
   assert.deepEqual(running.filter(line => /secret|hidden|127\.0\.0\.1/.test(line)), [], "in no command line")

@@ -31,10 +31,10 @@ Item {
   Director {
     id: conductor
     feed: league
-    onNotice: (kind, game, side, about) => {
-      if (league.config.notifications) notifier.send(kind, game, side, about)
-      webhooks.send(kind, game, side, about)
-    }
+    onNotice: (kind, game, side, about, to) => to.forEach(listener => {
+      if (listener.service) webhooks.send(listener, kind, game, side, about)
+      else notifier.send(kind, game, side, about)
+    })
   }
 
   readonly property alias words: notifier

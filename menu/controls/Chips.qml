@@ -7,7 +7,7 @@ import qs.Commons as Commons
 Grid {
   id: chips
 
-  required property SettingsPage page
+  required property var page             // a SettingsPage, or see HookBox.qml
   required property var icons           // by key
 
   width: parent.width
