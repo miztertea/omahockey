@@ -260,6 +260,17 @@ function wentOnPowerPlay(previous, next) {
   return last?.side === side && Math.abs(last.until - next.powerPlay.until) <= 5 ? "" : side
 }
 
+// Who fought whom, the away side's first. It takes two: the other's penalty can
+// come in later, or never.
+function fights({ events, away }) {
+  const fighters = events.filter(e => e.what === "Fighting"), isAway = e => e.team === away.abbrev
+  return fighters.filter(isAway).map(one => {
+    const then = fighters.filter(e => e.period === one.period && e.time === one.time)
+    const other = then.filter(e => !isAway(e))[then.filter(isAway).indexOf(one)]
+    return other ? one.who + " – " + other.who : ""
+  }).filter(Boolean)
+}
+
 // The rest of what happened in between: { kind, side, about }, with the side it's
 // about, or "", and who, or for a break the reading with the period that ended.
 function moments(previous, next) {
@@ -277,10 +288,8 @@ function moments(previous, next) {
   scorers.filter(({ player }, i) => scorers.findIndex(e => e.player === player) === i)
     .filter(({ player }) => goals(next, player) >= 3 && goals(previous, player) < 3)
     .forEach(({ team, who }) => add("hatTrick", team === next.home.abbrev ? "home" : "away", who))
-  // It takes two: the other's penalty can come in later.
-  const fighters = ({ events }) => events.filter(e => e.what === "Fighting").map(({ who }) => who)
-  const all = fighters(next), pairs = list => Math.floor(list.length / 2)
-  for (let i = pairs(fighters(previous)); i < pairs(all); i++) add("fight", "", all.slice(2 * i, 2 * i + 2).join(" – "))
+  const before = fights(previous)
+  fights(next).filter(who => !before.includes(who)).forEach(who => add("fight", "", who))
   return found
 }
 

@@ -17,8 +17,9 @@ if [ "$what" = clear ]; then
   rm -rf league.json season.json usage.json logos pictures
 else
   [ "$days" -eq 0 ] || pictures -atime "+$days" -printf '%f\n' | drop
+  room=$((max - $(size league.json season.json usage.json logos)))
   pictures -printf '%A@ %s %f\n' | sort -rn |
-    awk -v room=$((max - $(size league.json season.json usage.json logos))) '{ sum += $2 } sum > room { print $3 }' | drop
+    awk -v room="$room" '{ sum += $2 } sum > room { print $3 }' | drop
 fi
 
 echo "pictures $(size pictures)"

@@ -169,7 +169,8 @@ test("on a power play, once", () => {
 
 test("the rest of what happens in between", () => {
   const goal = (who, team = "CAR") => ({ kind: "goal", player: who, who, team })
-  const fight = who => ({ kind: "penalty", what: "Fighting", who })
+  const fight = (who, team, period = 1, time = "05:00") =>
+    ({ kind: "penalty", what: "Fighting", who, team, period, time })
   const at = more => ({ ...reading(1, 1), ...more })
   const between = (before, after) => Game.moments(at(before), at(after)).map(({ kind, side, about }) =>
     [kind, side, about.period ?? about])
@@ -183,9 +184,14 @@ test("the rest of what happens in between", () => {
   assert.deepEqual([between({}, en), between(en, en)], [[["pulled", "home", ""]], []])
   assert.deepEqual(between({ events: two }, { events: two.concat(goal("Aho")) }), [["hatTrick", "away", "Aho"]])
   assert.deepEqual(between({ events: two.concat(goal("Aho")) }, { events: two.concat(goal("Aho"), goal("Aho")) }), [])
-  const [one, both] = [[fight("Reaves")], [fight("Reaves"), fight("Carrier")]]
+  const [one, both] = [[fight("Reaves", "CAR")], [fight("Reaves", "CAR"), fight("Carrier", "NYR")]]
   assert.deepEqual([between({}, { events: one }), between({ events: one }, { events: both })],
     [[], [["fight", "", "Reaves – Carrier"]]])
+  const alone = [fight("X", "CAR")], [a, b] = [fight("A", "CAR", 2), fight("B", "NYR", 2)]
+  assert.deepEqual(between({ events: alone }, { events: alone.concat(a, b) }), [["fight", "", "A – B"]],
+    "one with nobody to fight stays out of the next")
+  assert.deepEqual(between({ events: alone.concat(b) }, { events: alone.concat(b, a) }), [["fight", "", "A – B"]],
+    "in the same order whoever's penalty came first")
   assert.deepEqual(between({ feed: "scores" }, { ...en, events: both }), [], "the scores didn't say")
   assert.deepEqual(between({}, { ...en, state: "FINAL" }), [])
 })

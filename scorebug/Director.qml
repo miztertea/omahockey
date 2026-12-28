@@ -334,7 +334,12 @@ Item {
       root.tell("start", game)
       root.popUpFor("upStart", game)
     }
-    function onPeriod(game) { root.tell("period", game); root.popUpFor("upPeriod", game) }
+    // Time can be put back on the clock after the horn, and then it all comes again.
+    function onPeriod(game) {
+      if (!root.isFirst("period" + game.period, game)) return
+      root.tell("period", game)
+      root.popUpFor("upPeriod", game)
+    }
     function onPowerPlay(game, side) {
       const ours = root.isForUs(game, side)
       if (ours) root.tell("powerPlay", game, side)
@@ -344,10 +349,16 @@ Item {
     function onMoment(game, kind, side, about) {
       // In and out again with every whistle, a goal under review, or a copy that
       // leaves out the penalties: once will do.
-      const isOnce = ["pulled", "hatTrick", "fight"].includes(kind)
-      if (!isOnce || root.isFirst(kind + side + about, game)) root.tell(kind, game, side, about)
+      const isOnce = ["break", "shootout", "pulled", "hatTrick", "fight"].includes(kind)
+      // One that's over has started, also if that was before we were looking.
+      if (kind === "break") root.isFirst("period" + about.period, game)
+      if (!isOnce || root.isFirst(kind + side + (about.period ?? about), game)) root.tell(kind, game, side, about)
     }
-    function onOvertime(game) { root.tell("overtime", game); root.popUpFor("upOvertime", game) }
+    function onOvertime(game) {
+      if (!root.isFirst("overtime", game)) return
+      root.tell("overtime", game)
+      root.popUpFor("upOvertime", game)
+    }
     function onGoal(game, sides) { root.scored(game, sides) }
     function onMilestone(game, feat) { root.reached(game, feat) }
     function onFinished(game) { root.ended(game) }

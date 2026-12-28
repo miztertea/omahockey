@@ -313,10 +313,11 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
         awayScore: 0, homeScore: 0, extra: "", arena: "", tv: [] }
     }
     function set(...games) { league.now = Date.now(); league.schedule = games }
-    function read(id, state, score = 0) {
+    function read(id, state, score = 0, more = {}) {
       const { away, home, start } = league.find(id), side = (abbrev, score) => ({ abbrev, score, shots: 0 })
-      league.take([{ id, state, start, away: side(away, 0), home: side(home, score), feed: "game", period: 1,
-        periodType: "REG", maxRegulation: 3, seconds: 600, events: [], marks: [], taken: Date.now() }])
+      league.take([Object.assign({ id, state, start, away: side(away, 0), home: side(home, score), feed: "game",
+        period: 1, periodType: "REG", maxRegulation: 3, seconds: 600, events: [], marks: [],
+        taken: Date.now() }, more)])
     }
     function look() {
       const { shown, mode, trayOpen, passing, listAlert, subject } = director
@@ -339,6 +340,26 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     const [{ notices }] = await byHand({ teams: ["CAR"], notifications: true, notifySoon: 15 },
       `set(plan(a, 10, "FUT"))`, at(30), at(60), "look()")
     assert.deepEqual(notices, ["soon " + IDS.car])
+  })
+
+  test("time put back on the clock doesn't start or end a period again", async () => {
+    const kinds = ["notifyPeriod", "notifyBreak", "notifyOvertime", "notifyShootout"].map(key => [key, true])
+    const settings = { teams: ["CAR"], show: "moments", upPeriod: true, upOvertime: true, notifications: true,
+      ...Object.fromEntries(kinds) }
+    const on = (period, periodType = "REG", intermission = false) =>
+      `read(a, "LIVE", 0, ${JSON.stringify({ period, periodType, intermission })})`
+    const live = `set(plan(a, -60, "LIVE"))`, rest = on(2, "REG", true)
+    const [first, again] = await byHand(settings, live, on(1), on(2), "look(); director.hide()",
+      rest, on(2), rest, "look()")
+    assert.deepEqual([first.shown, again.shown], [true, false])
+    assert.deepEqual(again.notices, ["period " + IDS.car, "break " + IDS.car])
+
+    const [late] = await byHand(settings, live, on(2), rest, on(2), rest, on(3), "look()")
+    assert.deepEqual(late.notices, ["break " + IDS.car, "period " + IDS.car], "the 2nd was on already")
+
+    const [end] = await byHand(settings, live, on(3), on(4, "OT"), on(3), on(4, "OT"),
+      on(5, "SO"), on(4, "OT"), on(5, "SO"), "look()")
+    assert.deepEqual(end.notices, ["overtime " + IDS.car, "shootout " + IDS.car])
   })
 
   test("an open panel stays on its game, whatever happens in another", async () => {

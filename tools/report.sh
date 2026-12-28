@@ -16,7 +16,8 @@ logs() {
   journalctl --user -t omarchy-shell -b --no-pager -o short-iso 2>/dev/null |
     grep -E 'ERROR|omahockey' | grep -vE 'outside of the config|Local plugin changed' |
     awk '{ at = $1; $1 = $2 = ""; if (!($0 in times)) order[++n] = $0; times[$0]++; last[$0] = at }
-      END { for (i = 1; i <= n; i++) print last[order[i]], times[order[i]] "x" substr(order[i], 2) }' | sort | tail -n 40
+      END { for (i = 1; i <= n; i++) print last[order[i]], times[order[i]] "x" substr(order[i], 2) }' |
+    sort | tail -n 40
 }
 crashes() {
   coredumpctl list --no-pager --no-legend --since -7days 2>/dev/null | grep -E 'quickshell|/qs( |$)' | tail -n 5
@@ -39,7 +40,8 @@ report() {
   row kernel "$(uname -r)"
   row graphics "$(lspci 2>/dev/null | grep -E 'VGA|3D|Display' | cut -d: -f3- | sed 's/^ //' | paste -sd ';')"
   for tool in curl yt-dlp ffmpeg; do
-    row "$tool" "$(has $tool && { $tool --version 2>/dev/null || $tool -version; } | head -n 1 | cut -c1-40 || echo missing)"
+    row "$tool" "$(has $tool && { $tool --version 2>/dev/null || $tool -version; } |
+      head -n 1 | cut -c1-40 || echo missing)"
   done
 
   title Desktop
