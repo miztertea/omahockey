@@ -12,12 +12,16 @@ Column {
   signal picked(string value)
 
   readonly property int index: pages.findIndex(page => page.value === value)
-  function step(by) { if (pages[index + by]) picked(pages[index + by].value) }
+  function step(by) {
+    const next = pages[index + by]
+    if (next) picked(next.value)
+    return !!next
+  }
 
   spacing: Style.space(6)
   activeFocusOnTab: true
-  Keys.onUpPressed: step(-1)
-  Keys.onDownPressed: step(1)
+  Keys.onUpPressed: event => { event.accepted = step(-1) }
+  Keys.onDownPressed: event => { event.accepted = step(1) }
 
   Repeater {
     model: buttons.pages
@@ -29,7 +33,6 @@ Column {
       color: on ? Util.alpha(Commons.Color.accent, 0.28)
         : Util.alpha(Commons.Color.popups.text, mouse.containsMouse ? 0.13 : 0.045)
       border.color: on ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.1)
-      border.width: on && buttons.activeFocus ? 2 : 1
       scale: mouse.pressed ? 0.97 : 1
       Behavior on color { ColorAnimation { duration: Style.duration(120) } }
       Behavior on scale { EaseOut { ms: 100 } }
@@ -42,9 +45,8 @@ Column {
       }
       Label {
         id: icon
-        x: Style.space(14)
+        anchors { left: parent.left; leftMargin: Style.space(14); verticalCenter: parent.verticalCenter }
         width: Style.space(22)
-        anchors.verticalCenter: parent.verticalCenter
         horizontalAlignment: Text.AlignHCenter
         text: button.modelData.icon
         font.pixelSize: Style.font.iconLarge
@@ -58,6 +60,7 @@ Column {
         font.bold: button.on
         muted: !button.on && !mouse.containsMouse
       }
+      FocusRing { visible: button.on && buttons.activeFocus }
       ClickArea { id: mouse; onClicked: { buttons.forceActiveFocus(); buttons.picked(button.modelData.value) } }
     }
   }

@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons
 import "../../lib/Format.js" as Format
 import "../parts"
 
@@ -51,7 +52,7 @@ Item {
     width: parent.width; height: controls.px(72)
     opacity: controls.shown ? 1 : 0
     visible: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 150 } }
+    Behavior on opacity { NumberAnimation { duration: Style.duration(150) } }
     gradient: Gradient {
       GradientStop { position: 0; color: "transparent" }
       GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.85) }

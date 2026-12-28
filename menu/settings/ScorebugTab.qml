@@ -14,17 +14,19 @@ SettingsPage {
   id: root
   name: "scorebug"
 
-  required property Flickable scroller      // what it scrolls in
   property real maxScale: 3
   property bool demoing: false
   signal demo(string name)
-  // The size slider on its way, then let go.
+  // The size or the offset on its way, then let go.
   signal sizing(real scale)
-  signal sized()
+  signal placing(real x)
+  signal settled()
 
   // For the pictures: a made-up game with the user's own teams in it.
   readonly property var sample: Demo.sample(config.teams)
   property real trying: 0               // the size on the slider, while it moves
+  property var tryingX: null            // and the offset
+  Component.onDestruction: if (trying || tryingX !== null) settled()
 
   Section {
     title: root.strings.t("scorebug.design")
@@ -41,7 +43,10 @@ SettingsPage {
     }
     Item {
       width: parent.width; height: demos.height
-      Label { text: root.strings.t("demo.title"); anchors.verticalCenter: parent.verticalCenter }
+      Label {
+        text: root.strings.t("notifications.preview")
+        anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+      }
       Row {
         id: demos
         anchors.right: parent.right
@@ -61,21 +66,28 @@ SettingsPage {
 
   Section {
     title: root.strings.t("scorebug.place")
-    Choice {
-      page: root; key: "size"; values: Object.keys(Settings.SIZES).concat("custom")
-      // Custom starts out at the size it has now.
-      changeFor: size => size === "custom" ? { size, scale: Settings.sizeFactor(root.config) } : { size }
+    Slide {
+      page: root; key: "size"
+      minimum: 0.5; maximum: Math.max(root.maxScale, value); step: 0.05
+      value: Settings.sizeFactor(root.config); suggested: Settings.sizeFactor(root.defaults)
+      nameOf: scale => root.strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(scale * 100)))
+      onMoved: scale => { root.trying = scale; root.sizing(root.trying) }
+      // Saved first, so it doesn't jump back in between.
+      onReleased: scale => { root.changed({ size: "custom", scale }); root.trying = 0; root.settled() }
     }
     Slide {
-      function snapped(scale) { return Math.round(scale * 20) / 20 }
-      visible: root.config.size === "custom"
-      scroller: root.scroller
-      minimum: 0.5; maximum: Math.max(root.maxScale, root.config.scale); step: 0.05
-      value: root.config.scale
-      nameOf: scale => root.strings.t("percent").arg(Commons.I18n.formatNumber(Math.round(snapped(scale) * 100)))
-      onMoved: scale => { root.trying = snapped(scale); root.sizing(root.trying) }
-      // Saved first, so it doesn't jump back in between.
-      onReleased: scale => { root.changed({ size: "custom", scale: snapped(scale) }); root.trying = 0; root.sized() }
+      page: root; key: "x"
+      minimum: -1; maximum: 1; step: 0.05
+      centered: true
+      value: root.config.x; suggested: root.defaults.x
+      nameOf: x => {
+        const share = Math.round(x * 100)
+        if (!share) return root.strings.t("offset.center")
+        return root.strings.t(share < 0 ? "offset.left" : "offset.right")
+          .arg(Commons.I18n.formatNumber(Math.abs(share)))
+      }
+      onMoved: x => { root.tryingX = x; root.placing(root.tryingX) }
+      onReleased: x => { root.changed({ x: x }); root.tryingX = null; root.settled() }
     }
     Choice { page: root; key: "edge"; values: Settings.EDGES }
     Choice {
@@ -83,19 +95,42 @@ SettingsPage {
       page: root; key: "monitor"; values: [""].concat(Array.from(Quickshell.screens).map(({ name }) => name))
       nameOf: name => name || root.strings.t("scorebug.anyMonitor")
     }
-    About { text: root.strings.t("scorebug.placeAbout") }
+    Option { page: root; key: "fullscreen"; values: Settings.FULLSCREEN }
   }
 
   Section {
-    title: root.strings.t("scorebug.when")
-    Column {
-      width: parent.width
-      spacing: Style.space(4)
-      Choice { page: root; key: "show"; values: Settings.SHOW }
-      About { text: root.strings.t(root.config.favorites.length ? "showAbout." + root.config.show : "teams.noBell") }
+    title: root.strings.t("scorebug.show")
+    about: root.config.favorites.length ? "" : root.strings.t("teams.noBell")
+    Segments {
+      width: parent.width; height: Style.space(40)
+      stretch: true
+      options: Settings.SHOW.map(value => ({ value, label: root.strings.t("show." + value) }))
+      value: root.config.show
+      onPicked: show => root.changed({ show })
     }
-    Choice { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS }
-    Choice { page: root; key: "fullscreen"; values: Settings.FULLSCREEN }
+    Chips {
+      visible: root.config.show === "moments"
+      page: root
+      icons: ({
+        upStart: "\u{F0879}", upPeriod: "\u{F051F}", upPowerPlay: "\u{F140B}",
+        upGoals: "\u{F078F}", upAgainst: "\u{F0ECD}", upMilestone: "\u{F04CE}",
+        upOvertime: "\u{F051B}", upWin: "\u{F0538}", upLoss: "\u{F0DA4}"
+      })
+    }
+    Steps {
+      visible: root.config.show !== "asked"
+      page: root; key: "upFor"; values: Settings.UP_FOR; labelOf: root.time
+    }
+    Steps { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS; labelOf: root.time }
+  }
+
+  component Sample: ScoreBug {
+    still: true
+    strings: root.strings
+    kitFor: root.feed.kit
+    records: root.feed.records
+    game: root.sample
+    clockSeconds: root.sample.seconds
   }
 
   // Where it goes on the screen, larger than life next to it.
@@ -119,23 +154,18 @@ SettingsPage {
         }
       }
     }
-    ScoreBug {
+    Sample {
       low: root.config.edge === "bottom"
       readonly property real factor: root.trying || Settings.sizeFactor(root.config)
-      still: true
       design: root.config.style
       unit: Style.space(100) / 100 * 0.62
       scale: Math.min(factor, (screen.width - Style.space(20)) / width)
-      x: (screen.width - width) / 2 + root.config.x * Math.max(0, (screen.width - width * scale) / 2 - Style.space(8))
+      x: (screen.width - width) / 2
+        + (root.tryingX ?? root.config.x) * Math.max(0, (screen.width - width * scale) / 2 - Style.space(8))
       y: (low ? screen.height - height * scale - Style.space(8) : screen.barH + Style.space(8))
         - height * (1 - scale) / 2
       Behavior on y { EaseOut { ms: 260 } }
       Behavior on scale { EaseOut { ms: 180 } }
-      strings: root.strings
-      kitFor: root.feed.kit
-      records: root.feed.records
-      game: root.sample
-      clockSeconds: root.sample.seconds
     }
   }
 
@@ -153,20 +183,14 @@ SettingsPage {
       text: root.strings.t("design." + tile.modelData)
       font.bold: true
     }
-    ScoreBug {
+    Sample {
       id: picture
-      still: true
       design: tile.modelData
       // All to one scale, so their sizes compare, but for those too wide for it.
       unit: (tile.width - Style.space(12)) / 440
       scale: Math.min(1, (tile.width - Style.space(14)) / width)
       x: Math.round((tile.width - width) / 2)
       y: Math.round((name.y + name.height + tile.height - height) / 2)
-      strings: root.strings
-      kitFor: root.feed.kit
-      records: root.feed.records
-      game: root.sample
-      clockSeconds: root.sample.seconds
     }
   }
 }

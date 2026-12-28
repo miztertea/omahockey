@@ -19,11 +19,20 @@ Sheet {
     signal cleared()
     function tidy() {}
   }
+  readonly property var webhooks: [
+    { id: "chat", service: "discord", on: true, address: "https://discord.com/api/webhooks/1/a" },
+    { id: "lights", service: "homeAssistant", on: true, address: "http://homeassistant.local:8123/api/webhook/a" }
+  ]
   readonly property var feed: ({
-    storage, traffic: { most: 60, sent: [], loads: [{ at: Date.now(), bytes: 2.4e6 }] },
-    config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, size: "custom", scale: 1.2, logos: era,
+    storage, traffic: { log: [
+      ["live", 180, 1.1e6], ["stats", 24, 4.2e5], ["videos", 6, 1.6e5], ["schedule", 2, 9e4], ["standings", 1, 3e4],
+      ["pages", 5, 2.1e5], ["pictures", 31, 6.4e5]
+    ].map(([kind, requests, bytes]) => ({ at: Date.now() - 3500000, kind, requests, bytes })) },
+    config: Settings.read({ teams: ["CAR", "BOS"], notifications: true, webhooks,
+      size: "custom", scale: 1.2, logos: era,
       hotkeys: { scorebug: "SUPER + SHIFT + H", radio: "SUPER + SHIFT + M" } }),
-    kit: kitFor, now: evening, current: null, records: { TOR: "12-21-6", CAR: "27-6-3" },
+    kit: kitFor, lineOf: game => Schedule.line(game), whyEmpty: (isKnown, none) => none, now: evening, current: null,
+    records: { TOR: "12-21-6", CAR: "27-6-3" },
     standings: [["TOR", 8, "1-6-3"], ["CAR", 1, "7-3-0"]].map(([abbrev, rank, lastTen]) => ({ abbrev, rank, lastTen })),
     others: ({}), readings: ({}), games: [], following: true,
     season: { games: [], end: "", knows: () => true, reach: () => {} },
@@ -46,8 +55,12 @@ Sheet {
 
   name: "Pages"
   color: Commons.Color.popups.background
-  columns: 4; columnSpacing: 50; rowSpacing: 50
-  Notifier { id: words; strings: sheet.strings; kitFor: sheet.kitFor; isFavorite: () => true }
+  columns: 3; columnSpacing: 50; rowSpacing: 50
+  Notifier {
+    id: words
+    strings: sheet.strings; config: sheet.feed.config
+    kitFor: sheet.kitFor; isFavorite: () => true
+  }
 
   ScheduleTab {
     width: 1000
@@ -56,38 +69,45 @@ Sheet {
     shownId: "2099020001"
   }
   ScorebugTab {
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
-    scroller: Flickable {}
+  }
+  ScorebugTab {
+    width: 815
+    strings: sheet.strings
+    feed: Object.assign({}, sheet.feed, {
+      config: Settings.read({ teams: ["CAR", "BOS"], show: "moments", edge: "bottom", style: "topshelf", x: 0.4,
+        upFor: 30 })
+    })
   }
   TeamsTab {
-    width: 520
+    width: 815
     dressing: "CAR"
     strings: sheet.strings; feed: sheet.feed
   }
   NotificationsTab {
     words: words
-    width: 520
+    hooks: ({ answers: { chat: 204 } })
+    width: 815
     strings: sheet.strings; feed: sheet.feed
   }
-  HotkeysTab {
-    width: 520
+  AboutTab {
+    width: 815
+    strings: sheet.strings; feed: sheet.feed
+  }
+  GeneralTab {
+    width: 815
     taken: ({ "SUPER + SHIFT + M": "Music", "SUPER + SHIFT + G": "Signal" })
     asking: ({ action: "games", keys: "SUPER + SHIFT + G" })
     strings: sheet.strings; feed: sheet.feed
   }
-  GeneralTab {
-    width: 520
-    strings: sheet.strings; feed: sheet.feed
-    scroller: Flickable {}
-  }
   BarTab {
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
     section: "centerEnd"
   }
   BarTab {
-    width: 520
+    width: 815
     strings: sheet.strings
     feed: Object.assign({}, sheet.feed, {
       config: Object.assign({}, sheet.feed.config, { barLive: Bricks.READY.barLive[0] })
@@ -96,7 +116,7 @@ Sheet {
     live: true
   }
   BarTab {
-    width: 520
+    width: 815
     strings: sheet.strings; feed: sheet.feed
     section: "left"
     vertical: true

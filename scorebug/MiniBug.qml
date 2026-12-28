@@ -7,6 +7,7 @@ import "../data/Teams.js" as Teams
 import "../lib"
 import "../lib/Skins.js" as Skins
 import "../lib/Format.js" as Format
+import "parts"
 
 // One game as a small scorebug, for the list under the scorebug and the menu's
 // schedule. The teams hug the ends and the status takes the middle.
@@ -21,6 +22,11 @@ Item {
   property bool selected: false
   property bool themed: false           // in Omarchy's colors, not a broadcast's
   signal clicked()
+
+  // In the menu. The scorebug never takes the keyboard.
+  activeFocusOnTab: themed
+  Keys.onSpacePressed: clicked()
+  Keys.onReturnPressed: clicked()
 
   function px(n) { return Math.round(n * unit) }
 
@@ -76,11 +82,11 @@ Item {
   }
   Rectangle {
     anchors.fill: parent
-    visible: mini.selected
+    visible: mini.selected || mini.activeFocus
     radius: strip.radius
     color: "transparent"
     border.color: mini.markColor
-    border.width: Math.max(1, mini.px(1.5))
+    border.width: Math.max(1, mini.px(mini.activeFocus ? 2.5 : 1.5))
   }
   ClickArea { id: mouse; onClicked: mini.clicked() }
 
@@ -133,13 +139,5 @@ Item {
     }
   }
 
-  component Lettering: Text {
-    property real size: 16
-    textFormat: Text.PlainText
-    font.family: Style.font.family
-    font.pixelSize: mini.px(size)
-    font.weight: Font.DemiBold
-    font.features: { "tnum": 1 }
-    renderType: Text.QtRendering
-  }
+  component Lettering: BugText { bug: ({ unit: mini.unit, lettering: 1 }) }
 }

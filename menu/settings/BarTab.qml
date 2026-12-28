@@ -17,7 +17,15 @@ SettingsPage {
 
   property bool vertical: false         // the bar is down a side of the screen
   property string section: ""           // the part of the bar it's in
+  property string target: section       // where it was just sent; the bar follows in a moment
+  onSectionChanged: target = section
   signal moved(string section)
+  function sendTo(place) {
+    if (place === target) return
+    gliding.restart()
+    target = place
+    moved(place)
+  }
 
   property bool live: feed.current !== null
   readonly property string locale: Commons.I18n.formatLocale
@@ -49,18 +57,28 @@ SettingsPage {
     Preview { visible: !root.vertical; width: parent.width }
     About { visible: root.vertical; text: root.strings.t("bar.vertical") }
     BrickBox { page: root; which: root.which; game: root.game; about: root.about }
-    Choice { page: root; key: "barFinal"; values: Settings.BAR_FINAL }
+    Steps {
+      page: root; key: "barFinal"; values: Settings.BAR_FINAL
+      labelOf: minutes => root.timeOrOff(minutes * 60)
+    }
   }
 
   Section {
     title: root.strings.t("bar.place")
-    Places { id: spots; width: parent.width }
+    Segments {
+      width: parent.width; height: Style.space(40)
+      stretch: true
+      options: Settings.BAR_SECTIONS.map(value =>
+        ({ value, label: root.strings.t((root.vertical ? "sideSection." : "section.") + value) }))
+      value: root.target
+      onPicked: value => root.sendTo(value)
+    }
   }
 
   // The user's bar, with the line where it goes.
   component Preview: Stage {
     id: screen
-    readonly property string place: spots.target
+    readonly property string place: root.target
     readonly property real gap: Style.space(10)
     height: Style.space(96)
     Rectangle {
@@ -93,73 +111,4 @@ SettingsPage {
     }
   }
   Timer { id: gliding; interval: 400 }
-
-  // A little bar to put it on.
-  component Places: Column {
-    id: places
-    // Where it was just sent; the bar follows in a moment.
-    property string target: root.section
-    readonly property int index: Settings.BAR_SECTIONS.indexOf(target)
-    property int hovered: -1
-    spacing: Style.space(8)
-
-    Rectangle {
-      id: strip
-      // A gap on either side of the three in the middle.
-      readonly property real slot: Style.space(48)
-      readonly property real gap: (width - 6 * slot) / 2
-      function place(index) { return index * slot + (index > 0 ? gap : 0) + (index > 3 ? gap : 0) }
-      width: parent.width; height: Style.space(36)
-      radius: Style.cornerRadius
-      color: Util.alpha(Commons.Color.popups.text, 0.06)
-
-      Repeater {
-        model: Settings.BAR_SECTIONS
-        delegate: Item {
-          id: slot
-          required property string modelData
-          required property int index
-          x: strip.place(index)
-          width: strip.slot; height: strip.height
-          Rectangle {
-            anchors.centerIn: parent
-            width: Style.space(mouse.containsMouse ? 26 : 18); height: Style.space(4)
-            radius: Style.cornerRadius
-            color: Util.alpha(Commons.Color.popups.text, mouse.containsMouse ? 0.6 : 0.25)
-            Behavior on width { EaseOut { ms: 120 } }
-          }
-          ClickArea {
-            id: mouse
-            onContainsMouseChanged: places.hovered = containsMouse ? slot.index : -1
-            onClicked: {
-              if (slot.modelData === places.target) return
-              gliding.restart()
-              places.target = slot.modelData
-              root.moved(slot.modelData)
-            }
-          }
-        }
-      }
-      Rectangle {
-        visible: places.index >= 0
-        x: strip.place(places.index) + Style.space(3); y: Style.space(3)
-        width: strip.slot - Style.space(6); height: strip.height - Style.space(6)
-        radius: Math.max(0, Style.cornerRadius - Style.space(3))
-        // Solid, over the mark of the place it's on.
-        color: Util.mix(Commons.Color.popups.background, Commons.Color.accent, 0.4)
-        Behavior on x { enabled: gliding.running; EaseOut { ms: 260 } }
-        Brick {
-          anchors.centerIn: parent
-          piece: root.pieces.find(({ icon, logo }) => icon || logo) ?? { icon: Bricks.ICONS.puck }; feed: root.feed
-        }
-      }
-    }
-    About {
-      horizontalAlignment: Text.AlignHCenter
-      text: {
-        const name = Settings.BAR_SECTIONS[places.hovered >= 0 ? places.hovered : places.index]
-        return name ? root.strings.t((root.vertical ? "sideSection." : "section.") + name) : ""
-      }
-    }
-  }
 }

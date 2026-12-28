@@ -44,7 +44,12 @@ Column {
     Column {
       anchors.centerIn: parent
       spacing: card.bug.px(6)
-      component Line: BugText { bug: card.bug; anchors.horizontalCenter: parent.horizontalCenter }
+      component Line: BugText {
+        bug: card.bug
+        width: card.width - card.bug.px(24)
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+      }
       Line { text: "\u{F0567}"; size: 48; color: card.tooLate ? "#B0B0B0" : card.bug.gold }
       Line {
         text: card.strings.t(!card.bug.details ? "panel.loading" : card.tooLate ? "goal.noVideo" : "goal.pending")
@@ -64,7 +69,7 @@ Column {
     id: scorer
     bug: card.bug
     team: card.goal.team; photo: card.goal.photo
-    over: [card.goal.what, Format.goalTime(card.goal, card.strings)].join(" · ")
+    over: [card.strings.t("scored." + card.goal.what), Format.goalTime(card.goal, card.strings)].join(" · ")
     title: [card.goal.first, card.goal.who].filter(Boolean).join(" ")
     under: [card.goal.total ? card.strings.t("goal.total").arg(card.goal.total) : "",
       card.goal.assists.length ? "" : card.strings.t("goal.alone"),

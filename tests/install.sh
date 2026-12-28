@@ -7,8 +7,8 @@ src=$(cd "$(dirname "$0")/.." && pwd)
 dst=$HOME/.config/omarchy/plugins/miztertea.omahockey
 omarchy plugin validate "$src"
 mkdir -p "$dst"
-rsync -a --delete --exclude=/.git --exclude=/.github --exclude=/docs --exclude=/tests --exclude=/tools/springs.js \
-  --exclude=/recordings "$src"/ "$dst"/
+rsync -a --delete --exclude=/.git --exclude=/.github --include=/docs/logo.png --exclude='/docs/*' --exclude=/tests \
+  --exclude=/tools/springs.js --exclude=/recordings "$src"/ "$dst"/
 since=$(date '+%Y-%m-%d %H:%M:%S')
 omarchy restart shell
 

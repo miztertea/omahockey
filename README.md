@@ -45,9 +45,9 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 | **Calendar** | The whole season, for your teams, a division or any one team |
 | **Standings** | All four divisions on one page |
 | **Playoffs** | This season's bracket, and every one since 1918, game by game |
-| **Notifications** | Puck drop, goals, overtime and the final score, each on its own switch |
+| **Notifications** | Goals, fights, power plays, hat tricks, the final score and more, each on its own switch |
 | **Bar** | The score or your next game, on any side of the screen, in a line you build yourself |
-| **Hotkeys** | For the scorebug, the panel, the radio and more, set in the menu |
+| **Keybindings** | For the scorebug, the panel, the radio and more, set in the menu |
 | **Throwbacks** | Logos and colors of the '70s, '80s, '90s and 2000s |
 | **Your theme** | The menu takes its colors, font and text size from Omarchy |
 
@@ -116,14 +116,20 @@ the Canes are the Whalers.
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
-<td width="33%" valign="top"><b>Bar</b><br>Build your own line, piece by piece</td>
-<td width="33%" valign="top"><b>Hotkeys</b><br>Click one, press the keys</td>
+<td width="50%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
+<td width="50%" valign="top"><b>Menu Bar</b><br>Build your own line, piece by piece</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
-<td valign="top"><img src="docs/bar.png" alt="Settings: Bar"></td>
-<td valign="top"><img src="docs/hotkeys.png" alt="Settings: Hotkeys"></td>
+<td valign="top"><img src="docs/bar.png" alt="Settings: Menu Bar"></td>
+</tr>
+<tr>
+<td valign="top"><b>Notifications</b><br>What for, and how they read. Webhooks are under them</td>
+<td valign="top"><b>General</b><br>What it downloads and keeps, and the keybindings</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/notifications.png" alt="Settings: Notifications"></td>
+<td valign="top"><img src="docs/general.png" alt="Settings: General"></td>
 </tr>
 </table>
 
@@ -135,12 +141,12 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 Then click **Pick your teams** in the bar:
 
-<p align="center"><img src="docs/teams.webp" alt="Opening the menu from the bar, picking three teams, moving one up, ringing its bell, and looking at the scorebug's settings" width="560"></p>
+<p align="center"><img src="docs/teams.webp" alt="Picking three teams in the menu, moving one up, ringing its bell, and looking at the scorebug's settings" width="560"></p>
 
 The highest team gets the scorebug when several play at once. A bell means it may pop up
 and notify you.
 
-**No game on?** Settings, Scorebug, **Play a game** shows you the end of a close one.
+**No game on?** Under **Settings → Scorebug**, the **Scorebug** button beside Preview plays the end of a close one.
 
 ### Requirements
 
@@ -189,14 +195,17 @@ later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
 | Pin | Keep it up while you do something else |
 | Right click a game, or click its bell | Follow it, or keep it quiet |
 | Radio | Click a game on the air to listen. Space starts and stops it |
-| Calendar keys | Arrows by day and week, Page Up and Page Down by month, Home for today |
-| Playoffs keys | Left and right by year, Page Up and Page Down by ten, up and down by game, Space to play, Home for this season |
+| Keys | Tab or the arrows to anything, H, J, K and L too. Return or Space for a click, Escape to close |
+| Page keys | 1 to 5 for the pages, 6 for the settings |
+| Layout keys | Shift with left and right moves a piece of the bar's line, or of a notification |
+| Calendar keys | On a day, arrows by day and week, Page Up and Page Down by month, Home for today |
+| Playoffs keys | Left and right by year, Page Up and Page Down by ten, up and down by game, also in an open series, Space to play, Home for this season |
 
 | Videos | |
 |---|---|
 | Fullscreen keys | Space to pause, arrows to skip and for the volume, M to mute, Escape to leave |
 
-**Hotkeys** are yours to pick under Settings. If something else has the keys, it says
+**Keybindings** are yours to pick under Settings, General. If something else has the keys, it says
 what, and only takes them over if you agree. Your Hyprland config isn't touched.
 
 ## Settings
@@ -212,29 +221,39 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `teams` | none | Followed teams, highest priority first |
 | `favorites` | the first team | Teams that may pop up |
 | `games` | none | Games with a bell of their own, by the league's number: `{ "2026020612": true }` follows one, and `false` keeps one of your teams' quiet. Cleared 12 hours after they start, once they're over |
-| `show` | `game` | When the scorebug comes up for a favorite: the whole `game`, only for its big `moments` (goals, overtime, the final score), or never by itself (`asked`) |
-| `finalHold` | `90` | Seconds it stays after a game: `30`, `90` or `300` |
+| `show` | `game` | When the scorebug comes up by itself for a favorite: the full `game`, only for `moments` you pick, or never (`asked`) |
+| `upGoals`, `upMilestone`, `upOvertime`, `upWin`, `upLoss` | `true` | The moments: a favorite's goal, a milestone, overtime, a win or a loss |
+| `upStart`, `upPeriod`, `upPowerPlay`, `upAgainst` | `false` | And the puck drop, the second and third period, a favorite's power play or the other team's goal |
+| `upFor` | `12` | Seconds it stays for a moment: `6`, `8`, `10`, `12`, `20`, `30` or `60` |
+| `finalHold` | `90` | Seconds it stays after a game: `30`, `60`, `90`, `180` or `300` |
 | `fullscreen` | `over` | Show `over` fullscreen apps, or stay `behind` them |
 | `notifications` | `false` | Send desktop notifications for favorites. Needs `autoRefresh` |
+| `webhooks` | none | Where else to send notifications, each with events of its own: see [Webhooks](#webhooks) |
 | `notifySoon` | `15` | Minutes before the game: `5`, `15`, `30` or `60`, or `0` for none |
 | `notifyStart` | `true` | Puck drop |
 | `notifyGoals` | `true` | A favorite scores |
 | `notifyAgainst` | `false` | The other team scores |
 | `notifyOvertime` | `true` | Overtime |
 | `notifyFinal` | `true` | Final score |
-| `autoRefresh` | `true` | Update in the background. Off, only what you have open is kept up to date |
-| `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
-| `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100` or `250` |
-| `everyStats` | `1` | Minutes between looks at a live game you have open: `1`, `2` or `5` |
-| `everyVideos` | `5` | The same for its videos: `5`, `10` or `30` |
+| `notifyPeriod`, `notifyBreak`, `notifyShootout` | `false` | The second or third period starts, a period ends, a shootout |
+| `notifyPowerPlay`, `notifyKill` | `false` | A favorite's power play, or the other team's |
+| `notifyHatTrick`, `notifyMilestone`, `notifyFight`, `notifyPulled` | `false` | A hat trick, a round number for one of your players, a fight, a pulled goalie |
+| `notifyOff` | `false` | A game is postponed or canceled |
+| `noteIcon` | `logo` | The picture on a notification: the `logo` of the team it's about, always `mine`, `none`, or an icon such as `puck`, the same as in the bar |
+| `noteTop`, `noteBottom` | `["matchup", "clock"]`, `["player", "message"]` | Its two lines, from `message`, `player`, `score`, `clock` and `matchup` |
+| `autoRefresh` | `true` | Background refresh. Off, only what you have open is kept up to date |
+| `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock has to guess, and can go back |
+| `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100`, `250` or `500` |
+| `everyStats` | `1` | Minutes between looks at a live game you have open: `0.5`, `1` or `5` |
+| `everyVideos` | `5` | The same for its videos: `2`, `3`, `5`, `10` or `30` |
 | `everySchedule` | `30` | The same for this week's schedule: `15`, `30` or `60` |
-| `everyStandings` | `360` | The same for the standings and the bracket: `60`, `180` or `360` |
+| `everyStandings` | `360` | The same for the standings and the bracket: `180`, `360` or `720` |
 | `everyPages` | `60` | The same for a player or a team you have open: `30`, `60` or `180` |
-| `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `30`, `90`, or `0` for ever |
-| `barNext` | puck, opponent, day and time | The line in the bar between games, a list of bricks: see below |
-| `barLive` | puck, teams, score, clock | The same during a game |
+| `cacheDays` | `30` | Days to keep a picture nobody looks at: `7`, `14`, `30`, `90`, or `0` for ever |
+| `barNext` | puck, opponent (both teams if you follow several), day and time | The line in the bar between games, a list of bricks: see below |
+| `barLive` | puck, teams, score, period, clock, and how many more are on | The same during a game |
 | `barFinal` | `30` | Minutes a final score stays, in the bar and when you open the scorebug, before your next game takes its place: `15`, `30`, `60` or `120`, or `0` for none |
-| `hotkeys` | none | Such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
+| `hotkeys` | none | The keybindings, such as `{ "scorebug": "SUPER + SHIFT + H" }`. Also for the `panel`, `pin`, `radio`, `games` and `menu` |
 | `style` | `barnburner` | The design: `barnburner`, `topshelf`, `faceoff`, `freshsheet`, `fivehole` or `bardown` |
 | `logos` | `today` | Whose logos and colors: `today`, or from the `2000s`, `90s`, `80s` or `70s` |
 | `ownLogos` | none | Teams that go their own way, such as `{ "CAR": "80s" }`. In the menu, it's all under Teams |
@@ -246,7 +265,7 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `panelAt` | none | Where the panel about the game is, as shares of the screen: `{ "x": 0, "y": 0 }` is the top left. Dragging sets it |
 | `monitor` | focused | A screen's name, such as `DP-1` |
 
-`barNext` and `barLive` are lists of bricks, in the order they show. **Settings → Bar** writes them for you, or do it by hand:
+`barNext` and `barLive` are lists of bricks, in the order they show. **Settings → Menu Bar** writes them for you, or do it by hand:
 
 ```json
 "barNext": ["our.logo", "at", "their.logo", "bar", "day", "time"]
@@ -277,17 +296,69 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `radio` | Stops the radio, or starts the last broadcast again, or your top team's |
 | `bell <game>` | Follow a game, by the league's number for it, or keep it quiet |
 | `resize` | Arrange it, as a right click does |
-| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications`, `hotkeys` or `general` |
+| `card schedule` | The menu, at `schedule`, `calendar`, `standings`, `playoffs`, `radio`, `teams`, `scorebug`, `bar`, `notifications`, `general` or `about` |
 | `demo game` | The end of a close one. Or any situation by itself: `pp`, `so`, `list`, `panel`... An unknown name lists them all, and `off` stops |
-| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime` or `final` |
+| `notify goal` | A sample notification: `soon`, `start`, `goal`, `against`, `overtime`, `final`... An unknown name lists them all |
 | `refresh`, `state` | Ask the NHL again; what the plugin knows, as JSON |
 
 </details>
 
+## Webhooks
+
+Under **Settings → Notifications → Webhooks**, add as many as you like. Each has its own events
+and layout, so Discord can get all of it and Home Assistant only the goals. They work with the
+desktop notifications off too, but need **Background Refresh** just the same. **Send test** shows
+what the service answered.
+
+| Service | What it needs |
+|---|---|
+| Discord | The channel's webhook URL |
+| Home Assistant | `http://<your server>:8123/api/webhook/<your webhook ID>` |
+| ntfy | The topic's URL, such as `https://ntfy.sh/your-topic`, and a token if it's protected |
+| Telegram | Your bot's token, and the ID of the chat |
+| Gotify | The server's URL, and an application's token |
+| Slack / Mattermost | The incoming webhook's URL |
+| Generic JSON | Any URL that takes a `POST`: n8n, Node-RED, a script of your own |
+
+Home Assistant and Generic JSON get all of it:
+
+```json
+{
+  "source": "omahockey", "event": "goal", "test": false,
+  "title": "Canes goal!", "message": "Stankoven · BOS 1–4 CAR · 2nd 8:46",
+  "game_id": "2026020612", "state": "LIVE", "period": 2, "period_type": "REG", "clock": "8:46",
+  "away": "BOS", "home": "CAR", "away_name": "Bruins", "home_name": "Canes",
+  "away_score": 1, "home_score": 4,
+  "team": "CAR", "team_name": "Canes", "player": "Stankoven",
+  "color": "#CE1126", "rgb": [206, 17, 38]
+}
+```
+
+`event` is one of `soon`, `start`, `period`, `break`, `overtime`, `shootout`, `goal`, `against`,
+`hatTrick`, `milestone`, `powerPlay`, `kill`, `pulled`, `fight`, `off` and `final`. To flash a
+light in the team's color when yours scores:
+
+```yaml
+triggers:
+  - trigger: webhook
+    webhook_id: your-webhook-id
+    local_only: true
+conditions:
+  - "{{ trigger.json.event == 'goal' }}"
+actions:
+  - action: light.turn_on
+    target: { entity_id: light.living_room }
+    data: { rgb_color: "{{ trigger.json.rgb }}", flash: long }
+```
+
+The URLs and tokens are as good as passwords. They're in `~/.config/omarchy/shell.json` as they
+are, so leave `webhooks` out if you share that file.
+
 ## Privacy and network
 
 Everything comes from the NHL's own public web services, over HTTPS. Nothing about you is
-sent anywhere, and nothing is fetched until you pick a team or open the menu.
+sent anywhere, and nothing is fetched until you pick a team or open the menu. If you set up
+a [webhook](#webhooks), the events you picked for it go to that address, and nothing else does.
 
 | What | From | When |
 |---|---|---|
@@ -302,27 +373,28 @@ sent anywhere, and nothing is fetched until you pick a team or open the menu.
 | Its play-by-play | `api-web.nhle.com` | About every 20 seconds, while you listen or have the Radio page open |
 | Past playoffs | They come with the plugin. Who scored is from `api-web.nhle.com` | When you open a series |
 
-Live games go first, and everything else waits its turn: never more than 60 requests a
-minute, and none for a while if the league says it's too many. Pick how often to look for
+Live games go first, and everything else waits its turn: no page once 60 were asked for in the
+last minute, pictures a few at a time, and nothing for a while if the league says it's too many. Pick how often to look for
 the rest under Settings, General. Pictures and logos come at 2 MB a second at most.
 
-To stop all background updates, turn off **Update in the background** under Settings,
-General. What you have open still keeps up. That's also where you see how much space the saved pictures take, set a limit, and
-clear them. They're in `~/.cache/omarchy/miztertea.omahockey/`.
+To stop all background updates, turn off **Background Refresh** under Settings, General.
+What you have open still keeps up. That page also shows how much was downloaded in the last hour
+and day and for what, clips and radio aside, and how much space the saved pictures take, with a
+limit to set. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 
 ## Questions
 
 | | |
 |---|---|
 | **Can I watch games with it?** | No. It plays the clips the league puts up for free, and the teams' radio broadcasts. The panel says which channels have the game |
-| **Why isn't the play-by-play in step with the radio?** | They come separately, so either can be a little ahead. The **Delay** under Settings, General, holds back the play-by-play |
-| **Will it spoil my stream?** | It can be ahead of one. Raise the **Delay** under Settings, General, until they match. Or set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
+| **Why isn't the play-by-play in step with the radio?** | They come separately, so either can be a little ahead. The **Broadcast Delay** under Settings, General, holds back the play-by-play |
+| **Will it spoil my stream?** | It can be ahead of one. Raise the **Broadcast Delay** under Settings, General, until they match. Or set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
 | **Is it heavy?** | About 10 MB of memory. A video takes some 230 MB while it's open, and about 80 MB of that stays until the shell restarts |
 | **Do I need an account?** | No, and no API key |
-| **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only the icon, and the rest is in its tooltip |
+| **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only your line's first icon or logo, and the rest is in its tooltip |
 | **Other leagues?** | No. It does one thing |
 | **Is it finished?** | It all works, but it's young: 1.0 comes when it has seen more games, teams and screens. See the [changelog](CHANGELOG.md) |
-| **Was AI used?** | Yes, it's written with Claude Code, directed and tested by a Canes fan, with about 150 automated tests |
+| **Was AI used?** | Yes, it's written with Claude Code, directed and tested by a Canes fan, with more than 200 automated tests |
 
 ### Something wrong?
 
@@ -331,8 +403,8 @@ sh ~/.config/omarchy/plugins/miztertea.omahockey/tools/report.sh
 ```
 
 It copies what's needed to find out: versions, screens, settings, what the plugin knows and
-its lines in the log, without your user name. Look through it, then paste it in a
-[new issue](https://github.com/miztertea/omahockey/issues/new/choose).
+its lines in the log, without your user name or where your webhooks go. Look through it,
+then paste it in a [new issue](https://github.com/miztertea/omahockey/issues/new/choose).
 
 ## Contributing
 

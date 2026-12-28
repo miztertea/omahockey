@@ -32,7 +32,7 @@ Rectangle {
       color: "#FFFFFF"
     }
     Line {
-      text: [row.goal.what, row.goal.assists.length
+      text: [row.bug.strings.t("scored." + row.goal.what), row.goal.assists.length
         ? row.bug.strings.t("goal.assists").arg(row.goal.assists.map(({ who }) => who).join(", ")) : ""]
         .filter(Boolean).join(" · ")
       size: 18

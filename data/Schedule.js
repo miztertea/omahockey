@@ -15,6 +15,13 @@ const HOUR = 60 * MINUTE
 const MAX_GAMES = 400
 const USUAL_LENGTH = 160 * MINUTE
 
+// Those that were still to be played, or being played, and now aren't. What came of
+// the ones from before today is no news.
+function newlyOff(before, after, now) {
+  const were = before.filter(({ state }) => Game.isAhead(state) || Game.isLive(state)).map(({ id }) => id)
+  return after.filter(({ id, state, start }) => Game.isCalledOff(state) && were.includes(id) && start > now - 12 * HOUR)
+}
+
 // ---- Parsing ---------------------------------------------------------------
 
 // schedule/<day>: a week of the whole league, and the day the next page starts.
@@ -197,6 +204,6 @@ function line(game, reading) {
     period: r.period, periodType: r.periodType, maxRegulation: r.maxRegulation, seconds: r.seconds,
     // The break counts down too.
     running: !!r.running || !!r.intermission, intermission: !!r.intermission, taken: r.taken || 0,
-    behind: r.behind || 0, pace: r.pace ?? 1
+    clock: r.clock ?? null
   }
 }

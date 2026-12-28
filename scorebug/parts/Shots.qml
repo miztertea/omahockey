@@ -20,7 +20,7 @@ Column {
     anchors.horizontalCenter: parent.horizontalCenter
     text: shots.bug.strings.t("shots")
     color: shots.dimColor
-    size: 12
+    size: 15
     bold: false
   }
   BugText {
@@ -35,7 +35,7 @@ Column {
     bug: shots.bug
     visible: shots.bug.shootout
     anchors.horizontalCenter: parent.horizontalCenter
-    attempts: shots.team.attempts
+    team: shots.team
     size: shots.dotSize
     takenColor: shots.dimColor
     emptyColor: Qt.alpha(shots.dimColor, 0.45)

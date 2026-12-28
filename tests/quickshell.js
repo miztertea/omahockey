@@ -26,9 +26,10 @@ function feedOptions(base, { cache = "cache", beat = 10000, settings = {}, prefi
 }
 
 // onSaid(name, value) hears each thing as it's said. screen puts it on the real
-// screen, with Omarchy's modules. Gives { exited, stop }, where exited resolves
+// screen, with Omarchy's modules. imports are more of the plugin's files, as
+// '"lib/Settings.js" as Settings'. Gives { exited, stop }, where exited resolves
 // to the lines that look like trouble.
-function run(qml, { screen = false, env: more = {}, onSaid = () => {} } = {}) {
+function run(qml, { screen = false, env: more = {}, imports = [], onSaid = () => {} } = {}) {
   const dir = fs.mkdtempSync(path.join(scratch, "run-"))
   fs.writeFileSync(path.join(dir, "shell.qml"), `import QtQuick
 import Quickshell
@@ -37,6 +38,7 @@ import "file://${root}"
 import "file://${root}/data"
 import "file://${root}/menu"
 import "file://${root}/scorebug"
+${imports.map(file => "import " + file.replace("\"", `"file://${root}/`)).join("\n")}
 ShellRoot {
   id: root
   function say(name, value) { console.log("@@" + JSON.stringify([name, value])) }

@@ -19,7 +19,8 @@ while [ "$count" -gt 0 ]; do
   since=1970-01-01
   [ -s "$dir/$name.svg" ] && since=$(date -Rur "$dir/$name.svg")
   set -- "$@" --next -fsSL --compressed --proto "$proto" --max-time 20 --max-filesize 500000 --limit-rate 500k \
-    -w "%{http_code} $name\n%{stderr}bytes %{size_download}\n" -z "$since" -o "$new/$name.svg" "${base}${name}_dark.svg"
+    -w "%{http_code} $name\n%{stderr}bytes %{size_download} %{url}\n" \
+    -z "$since" -o "$new/$name.svg" "${base}${name}_dark.svg"
 done
 
 if [ $# -gt 0 ]; then

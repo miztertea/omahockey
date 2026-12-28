@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons as Commons
 import "../../data/Details.js" as Details
 import "../../data/Milestones.js" as Milestones
 import "../../lib/Format.js" as Format
@@ -28,7 +29,7 @@ Column {
   function goalie(line) {
     return line && {
       player: line.player, photo: line.photo, over: line.record, who: line.who,
-      under: strings.t("preview.goalie").arg(Format.saves(line.saved)).arg(line.average.toFixed(2))
+      under: strings.t("preview.goalie").arg(bug.saves(line.saved)).arg(Commons.I18n.formatNumber(line.average, 2))
     }
   }
   // The team's best of late. One player who leads in both is there once.

@@ -2,12 +2,14 @@ import QtQuick
 import Quickshell
 import qs.Commons
 import qs.Commons as Commons
+import qs.Ui
 import "../data/Game.js" as Game
 import "../data/Schedule.js" as Schedule
 import "../data/Teams.js" as Teams
 import "../lib"
 import "../lib/Format.js" as Format
 import "../lib/Month.js" as Month
+import "../lib/Roam.js" as Roam
 import "../lib/Skins.js" as Skins
 import "../lib/Settings.js" as Settings
 import "calendar"
@@ -104,10 +106,17 @@ Column {
     if (!days.includes(ms)) page = next
   }
   function goToday() { page = 0; day = today }
+  // The keyboard goes along, if it was on a day.
+  onDayChanged: Qt.callLater(() => {
+    if (sheet.activeFocus) cells.itemAt(days.findIndex(ms => Month.key(ms) === Month.key(day)))?.forceActiveFocus()
+  })
   // Whether it was one of ours.
   function press(event) {
-    const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 }[Util.readingKey(event)]
+    const key = Roam.arrow(event, Util.readingKey(event, true))
+    const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 }[key]
     const pages = { [Qt.Key_PageUp]: -1, [Qt.Key_PageDown]: 1 }[event.key]
+    // On anything but a day they go to what's next to it.
+    if (step && !sheet.activeFocus && root.Window.activeFocusItem?.activeFocusOnTab) return false
     if (step) goTo(Month.noon(day, step))
     else if (pages) turn(pages)
     else if (event.key === Qt.Key_Home) goToday()
@@ -130,6 +139,7 @@ Column {
     title: Format.date(root.month, root.locale, "MMMM yyyy")
     about: {
       const { strings, filter, team, ofMonth } = root
+      if (root.loading && !ofMonth.length) return ""
       if (teams.hovered) return strings.t("calendar.only").arg(Teams.nickname(teams.hovered))
       const games = strings.tn("calendar.games", ofMonth.length).arg(Commons.I18n.formatNumber(ofMonth.length))
       if (team) {
@@ -144,6 +154,7 @@ Column {
       x: banner.stage + Style.space(20)
       enabled: root.page > root.firstPage
       text: Commons.I18n.rightToLeft ? "\u{F0142}" : "\u{F0141}"
+      key: "Page Up"
       onClicked: root.turn(-1)
     }
     Turn {
@@ -151,6 +162,7 @@ Column {
       x: banner.textX + banner.textW + Style.space(8)
       enabled: !root.atEnd
       text: Commons.I18n.rightToLeft ? "\u{F0141}" : "\u{F0142}"
+      key: "Page Down"
       onClicked: root.turn(1)
     }
     Turn {
@@ -159,6 +171,7 @@ Column {
       enabled: root.day !== root.today || root.page !== 0
       text: root.strings.t("today")
       font.pixelSize: Style.font.body
+      key: "Home"
       onClicked: root.goToday()
     }
   }
@@ -166,6 +179,7 @@ Column {
   component Turn: Rectangle {
     id: turn
     property alias text: words.text
+    required property string key          // that does the same
     property alias font: words.font
     signal clicked()
     anchors.verticalCenter: parent.verticalCenter
@@ -174,6 +188,11 @@ Column {
     opacity: enabled ? 1 : 0.4
     color: press.containsMouse ? "#FFFFFF" : "#B3000000"
     border { width: 1; color: "#80FFFFFF" }
+    activeFocusOnTab: true
+    Keys.onSpacePressed: clicked()
+    Keys.onReturnPressed: clicked()
+    FocusRing { border.color: "#FFFFFF" }
+    PanelToolTip { visible: press.containsMouse || turn.activeFocus; text: turn.key }
     Behavior on color { ColorAnimation { duration: Style.duration(120) } }
     Label {
       id: words
@@ -211,7 +230,7 @@ Column {
     width: parent.width
     spacing: Style.space(16)
 
-    Item {
+    FocusScope {
       id: sheet
       readonly property real gap: Style.space(4)
       readonly property real cellW: (width - 6 * gap) / 7
@@ -239,6 +258,7 @@ Column {
         columns: 7
         spacing: sheet.gap
         Repeater {
+          id: cells
           // By number, so that turning a page doesn't start over.
           model: root.days.length
           delegate: Day {
@@ -293,7 +313,7 @@ Column {
         Games { games: root.chosen.others }
         Label {
           visible: !rows.count
-          text: root.strings.t(root.loading ? "calendar.loading" : "calendar.none")
+          text: root.strings.t(root.feed.whyEmpty(!root.loading, "calendar.none"))
           muted: true
         }
       }
@@ -302,22 +322,15 @@ Column {
 
   SystemClock { id: clock; enabled: root.chosen.matching.concat(root.chosen.others).some(g => Game.isLive(g.state)) }
 
-  component Games: Repeater {
+  component Games: GameRows {
     property var games: []
-    model: ScriptModel {
-      values: games.map(game => Schedule.line(game, root.feed.readings[game.id] ?? root.feed.others[game.id]))
-      objectProp: "id"
-    }
-    delegate: GameRow {
-      required property var modelData
-      entry: modelData
-      strings: root.strings
-      feed: root.feed
-      unit: Math.min(width / 380, rows.each / 34)
-      now: clock.date.getTime()
-      selected: modelData.id === root.shownId
-      onPicked: root.picked(modelData.id)
-      onRung: root.rung(modelData.id)
-    }
+    lines: games.map(root.feed.lineOf)
+    strings: root.strings
+    feed: root.feed
+    now: clock.date.getTime()
+    selected: root.shownId
+    rowH: rows.each
+    onPicked: id => root.picked(id)
+    onRung: id => root.rung(id)
   }
 }

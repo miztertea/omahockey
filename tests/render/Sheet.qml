@@ -17,10 +17,14 @@ Rectangle {
   readonly property var args: Quickshell.env("ARGS").split(" ").filter(Boolean)
   readonly property string era: Throwbacks.ERAS.find(name => args.includes("--" + name)) ?? "today"
   readonly property var strings: Translations { directory: Qt.resolvedUrl("../../i18n") }
+  // OFFLINE=1 is for where nobody looks at the picture, only at whether it can be
+  // drawn: nothing is asked of the league, so there are no logos or photos.
+  readonly property bool offline: Quickshell.env("OFFLINE") === "1"
+  readonly property string protocols: offline ? "=file" : "=https"
   // Today's logos from the plugin's cache, and older ones from the league.
   function kitFor(abbrev, era = sheet.era) {
     const { file, primary, accent } = Throwbacks.kit(abbrev, era)
-    const logo = !file ? "" : file === abbrev
+    const logo = !file || offline ? "" : file === abbrev
       ? "file://" + Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey/logos/" + file + ".svg"
       : "https://assets.nhle.com/logos/nhl/svg/" + file + "_dark.svg"
     return { logo, primary, accent }

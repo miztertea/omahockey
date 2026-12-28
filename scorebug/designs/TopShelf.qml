@@ -69,7 +69,7 @@ Design {
         anchors.centerIn: parent
         text: design.bug.strings.t("shots")
         color: "#9A9A9A"
-        size: 12
+        size: 15
         bold: false
       }
       Shots {

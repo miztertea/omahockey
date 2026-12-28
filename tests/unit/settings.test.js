@@ -1,7 +1,5 @@
 const test = require("node:test"), assert = require("node:assert/strict")
-const fs = require("node:fs"), path = require("node:path")
-const { load, root } = require("../load")
-const Settings = load("lib/Settings.js")
+const Settings = require("../load").load("lib/Settings.js")
 
 const read = (raw, ...keys) => keys.map(key => Settings.read(raw)[key])
 
@@ -18,22 +16,29 @@ test("anything odd falls back to the default", () => {
   assert.deepEqual(read(odd, "size", "monitor", "notifyGoals", "autoRefresh"), ["medium", "", false, true])
   assert.deepEqual(["faceoff", "nope", "constructor", null].map(style => Settings.read({ style }).style),
     ["faceoff", "barnburner", "barnburner", "barnburner"])
-  const answers = ["show", "finalHold", "fullscreen", "notifySoon",
+  const answers = ["finalHold", "fullscreen", "notifySoon",
     "logos", "cacheLimit", "cacheDays", "barFinal"]
-  const defaults = ["game", 90, "over", 15, "today", 100, 30, 30]
+  const defaults = [90, "over", 15, "today", 100, 30, 30]
   assert.deepEqual(read({}, ...answers), defaults)
   for (const junk of [null, "<b>", 8, {}]) {
     assert.deepEqual(read(Object.fromEntries(answers.map(key => [key, junk])), ...answers), defaults, String(junk))
   }
-  assert.deepEqual(read({ show: "moments", finalHold: "300", fullscreen: "behind", notifySoon: 0,
+  assert.deepEqual(read({ finalHold: "300", fullscreen: "behind", notifySoon: 0,
     logos: "80s", cacheLimit: "25", cacheDays: 0, barFinal: 0 }, ...answers),
-    ["moments", 300, "behind", 0, "80s", 25, 0, 0])
+    [300, "behind", 0, "80s", 25, 0, 0])
 })
 
-test("every design has its file", () => {
-  for (const name of Object.values(Settings.DESIGNS)) {
-    assert.ok(fs.existsSync(path.join(root, "scorebug/designs", name + ".qml")), name)
-  }
+test("what the scorebug comes up for", () => {
+  const up = raw => { const { show, moments } = Settings.read(raw); return [show, [...moments]] }
+  const back = ["upStart", "upGoals", "upMilestone", "upOvertime", "upWin"]
+  assert.deepEqual([{}, { show: "<b>" }, { show: "game", upLoss: true }].map(up), Array(3).fill(["game", back]))
+  const picked = ["upGoals", "upMilestone", "upOvertime", "upWin", "upLoss"]
+  assert.deepEqual(up({ show: "moments", upStart: "yes" }), ["moments", picked])
+  assert.deepEqual(up({ show: "moments", upStart: true, upLoss: false }),
+    ["moments", ["upStart", ...picked.slice(0, -1)]])
+  assert.deepEqual(up({ show: "asked", upStart: true }), ["asked", []])
+  assert.equal(Settings.read({ upLoss: false }).upLoss, false, "the picks are kept either way")
+  assert.deepEqual([undefined, "30", 7].map(upFor => Settings.read({ upFor }).upFor), [12, 30, 12])
 })
 
 test("place and size are bounded", () => {
@@ -55,17 +60,76 @@ test("how often to look is one of what's offered", () => {
   for (const key of keys) {
     const [low] = EVERY[key], first = EVERY_FIRST[key]
     assert.ok(EVERY[key].includes(first), key)
-    assert.deepEqual([undefined, null, 0, 0.01, "x", String(low)].map(value => Settings.read({ [key]: value })[key]),
+    assert.deepEqual([undefined, null, 0, -1, "x", String(low)].map(value => Settings.read({ [key]: value })[key]),
       [first, first, first, first, first, low])
   }
+})
+
+test("the default is in the middle of each slider", () => {
+  const { EVERY, UP_FOR, FINAL_HOLDS, BAR_FINAL, MINUTES_BEFORE, CACHE_LIMITS, CACHE_DAYS } = Settings
+  const sliders = { ...EVERY, upFor: UP_FOR, finalHold: FINAL_HOLDS, barFinal: BAR_FINAL,
+    notifySoon: MINUTES_BEFORE, cacheLimit: CACHE_LIMITS, cacheDays: CACHE_DAYS }
+  const first = Settings.read({})
+  for (const [key, values] of Object.entries(sliders)) assert.equal(values[(values.length - 1) / 2], first[key], key)
+})
+
+test("what was offered before isn't looked at more often now", () => {
+  const keys = ["everyStats", "everyVideos", "everySchedule", "everyStandings", "everyPages"]
+  const before = [[1, 2, 5], [5, 10, 30], [15, 30, 60], [60, 180, 360], [30, 60, 180]]
+  keys.forEach((key, i) => assert.deepEqual(before[i].map(value => Settings.read({ [key]: value })[key]),
+    { everyStats: [1, 5, 5], everyStandings: [180, 180, 360] }[key] ?? before[i], key))
+})
+
+test("a webhook for another service starts over", () => {
+  const config = Settings.read({ webhooks: [
+    { id: "a", service: "discord", on: true, address: "https://discord.com/api/webhooks/1/a" }] })
+  const [other] = Settings.read(Settings.changeHook(config, "a", { service: "slack" })).webhooks
+  assert.deepEqual([other.service, other.on, other.address], ["slack", false, ""])
+  const [same] = Settings.changeHook(config, "a", { service: "discord" }).webhooks
+  assert.deepEqual([same.on, same.address], [true, config.webhooks[0].address])
 })
 
 test("notifications are off until asked for", () => {
   const all = ["notifications", "notifySoon", "notifyStart", "notifyGoals", "notifyAgainst", "notifyOvertime",
     "notifyFinal"]
+  const kinds = Object.values(Settings.NOTIFY).filter(key => !all.includes(key))
+  assert.ok(read({}, ...kinds).every(on => on === false), "the rest are to be picked")
+  assert.deepEqual(read({ notifyFight: true, notifyOff: "yes" }, "notifyFight", "notifyOff"), [true, false])
   assert.deepEqual(read({}, ...all), [false, 15, true, true, false, true, true])
   assert.deepEqual(read({ notifications: "yes", notifySoon: 60, notifyAgainst: true, notifyFinal: false }, ...all),
     [false, 60, true, true, true, true, false])
+})
+
+test("the lines of a notification have each part once, wherever it's moved", () => {
+  const lines = raw => read(raw, "noteTop", "noteBottom"), { placeNote } = Settings
+  assert.deepEqual(lines({}), [["matchup", "clock"], ["player", "message"]])
+  assert.deepEqual(lines({ noteTop: ["score", "score", "<b>", 5], noteBottom: ["score", "message"] }),
+    [["score"], ["message"]])
+  assert.deepEqual(lines({ noteTop: ["clock"], noteBottom: [] }), [["clock"], []])
+  assert.deepEqual(read({ noteIcon: "puck" }, "noteIcon").concat(read({ noteIcon: "<b>" }, "noteIcon")),
+    ["puck", "logo"])
+
+  const config = { noteTop: ["message"], noteBottom: ["player", "score", "clock"] }
+  assert.deepEqual(placeNote(config, "score", "noteTop", 0),
+    { noteTop: ["score", "message"], noteBottom: ["player", "clock"] })
+  assert.deepEqual(placeNote(config, "player", "noteBottom", 3),
+    { noteTop: ["message"], noteBottom: ["score", "clock", "player"] })
+  assert.deepEqual(placeNote(config, "message", "", -1), { noteTop: [], noteBottom: ["player", "score", "clock"] })
+})
+
+test("a reset puts pages back, but keeps the teams", () => {
+  const { fresh, differs, RESETS } = Settings, all = Object.keys(RESETS)
+  const config = Settings.read({
+    teams: ["CAR", "BOS"], favorites: ["BOS"], notifications: true, logos: "90s", notifyFight: true,
+    hotkeys: { menu: "SUPER + F9" }, delay: 60, barFinal: 0, style: "topshelf"
+  })
+  for (const page of all) {
+    const values = fresh([page], config)
+    assert.ok(differs(values, config), page)
+    assert.ok(!differs(values, { ...config, ...values }), page)
+  }
+  const after = Settings.read({ ...config, ...fresh(all, config) })
+  assert.deepEqual(after, Settings.read({ teams: ["CAR", "BOS"], notifications: true }), "nothing is left out")
 })
 
 test("changing teams", () => {

@@ -50,13 +50,19 @@ OverlayWindow {
   readonly property bool resizing: heldScale > 0
   readonly property real unit: Math.min(maxUnit, mediumUnit * (heldScale || Settings.sizeFactor(config)))
 
-  // The menu's slider: seen on the scorebug as it moves.
+  // The menu's sliders: seen on the scorebug as they move.
+  property var triedX: null
+  function previewPlace(x) {
+    triedX = x
+    director.preview(true)
+  }
   function previewSize(scale) {
     heldScale = Settings.cleanScale(scale)
     director.preview(true)
   }
   function endPreview() {
     heldScale = 0
+    triedX = null
     director.preview(false)
   }
 
@@ -71,7 +77,7 @@ OverlayWindow {
   readonly property real stripW: scorebug.stripItem.width
   // How far the center can go to either side.
   readonly property real reach: Math.max(0, width / 2 - stripW / 2 - gap)
-  readonly property real wantedCenter: heldCenter >= 0 ? heldCenter : width / 2 + config.x * reach
+  readonly property real wantedCenter: heldCenter >= 0 ? heldCenter : width / 2 + (triedX ?? config.x) * reach
   readonly property real center: Util.clamp(wantedCenter, width / 2 - reach, width / 2 + reach)
 
   readonly property real lowest: height - gap - scorebug.stripH
@@ -131,6 +137,7 @@ OverlayWindow {
     // This season's, so not under a game of another.
     records: game && Number(game.id.slice(0, 4)) !== win.feed.playoffs?.year - 1 ? {} : win.feed.records
     clockSeconds: win.director.clock.seconds
+    old: win.director.clock.old && !win.director.demoing
     penaltySeconds: win.director.clock.penaltySeconds
     now: win.director.clock.now
     board: win.director.board

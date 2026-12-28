@@ -22,7 +22,7 @@ Item {
   function get(urls, end = "") {
     const all = [].concat(urls)
     enqueue(["curl", "-fsSL", "--compressed", "--proto", traffic.protocols, "--max-time", "9",
-      "--max-filesize", "3000000", "-w", end + "%{stderr}bytes %{size_download}\n"].concat(all), all.length)
+      "--max-filesize", "3000000", "-w", end + "%{stderr}bytes %{size_download} %{url}\n"].concat(all), all.length)
   }
   function enqueue(command, count) {
     if (sent) return

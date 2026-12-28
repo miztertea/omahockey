@@ -21,7 +21,7 @@ while [ "$count" -gt 0 ]; do
   since=1970-01-01
   [ -s "$dir/$name" ] && since=$(date -Rur "$dir/$name")
   set -- "$@" --next -fsSL --proto "$proto" --max-time 20 --max-filesize 3000000 --limit-rate 500k \
-    -w "%{http_code} $name\n%{stderr}bytes %{size_download}\n" -z "$since" -o "$new/$name" "$address"
+    -w "%{http_code} $name\n%{stderr}bytes %{size_download} %{url}\n" -z "$since" -o "$new/$name" "$address"
 done
 
 if [ -n "$proto" ] && [ $# -gt 0 ]; then

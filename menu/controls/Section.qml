@@ -37,7 +37,7 @@ Card {
       id: titles
       width: parent.width - corner.width
       spacing: Style.space(4)
-      Heading { id: heading; text: section.title; color: section.accent }
+      Heading { id: heading; text: section.title; color: section.accent; fontSize: Style.font.title }
       About { visible: text !== ""; text: section.about }
     }
   }

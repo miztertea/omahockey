@@ -2,74 +2,68 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import "../../lib"
-import "../../lib/Settings.js" as Settings
 import "../controls"
 
-// What to be told about, and what that looks like.
+// What to be told about and what that looks like, here and elsewhere.
 SettingsPage {
   id: root
   name: "notifications"
 
   required property var words           // see Notifier
-  property string shown: "goal"         // the kind that's up
-
-  readonly property var kinds: ({
-    notifySoon: "soon", notifyStart: "start", notifyGoals: "goal", notifyAgainst: "against",
-    notifyOvertime: "overtime", notifyFinal: "final"
-  })
+  required property var hooks           // see Webhooks.qml
 
   Section {
-    title: root.strings.t("notifications.title")
-    about: root.strings.t(root.config.favorites.length ? "notifications.about" : "teams.noBell")
+    title: root.strings.t("notifications.omarchy")
+    about: root.config.favorites.length ? "" : root.strings.t("teams.noBell")
     Option { page: root; key: "notifications" }
-    Stage {
-      height: Style.space(112)
-      Toast { anchors { right: parent.right; top: parent.top; margins: Style.space(12) } }
-    }
-    TextButton {
-      anchors.right: parent.right
-      text: root.strings.t("notifications.test")
-      onClicked: root.words.sendSample(root.shown, root.config.teams)
+    Column {
+      visible: root.config.notifications
+      width: parent.width
+      spacing: Style.space(12)
+      Heading { text: root.strings.t("notifications.preview") }
+      EventPicker { id: event; page: root; onSent: root.words.sendSample(kind, root.config.teams) }
+      Stage {
+        height: Style.space(112)
+        Toast { anchors { right: parent.right; top: parent.top; margins: Style.space(12) } }
+      }
+      Heading { text: root.strings.t("bar.look") }
+      NoteBox { page: root }
+      Heading { text: root.strings.t("notifications.events") }
+      Notices { page: root }
     }
   }
 
   Section {
-    visible: root.config.notifications
-    title: root.strings.t("notifications.kinds")
-    Choice {
-      page: root; key: "notifySoon"; values: Settings.MINUTES_BEFORE
-      changeFor: minutes => { root.shown = "soon"; return { notifySoon: minutes } }
-    }
-    Chips {
-      page: root
-      columns: 5
-      icons: ({
-        notifyStart: "\u{F0879}", notifyGoals: "\u{F078F}", notifyAgainst: "\u{F0ECD}",
-        notifyOvertime: "\u{F051B}", notifyFinal: "\u{F023C}"
-      })
-      onToggled: key => root.shown = root.kinds[key]
-    }
+    title: root.strings.t("webhooks.title")
+    corner: Label { text: hookBox.answer }
+    HookBox { id: hookBox; page: root; words: root.words; hooks: root.hooks }
   }
 
   // As Omarchy puts them up.
   component Toast: Rectangle {
     id: toast
-    readonly property var note: root.words.writeSample(root.shown, root.config.teams)
-    width: Style.space(330); height: Style.space(68)
+    readonly property var note: root.words.writeSample(event.kind, root.config.teams)
+    width: Style.space(360); height: Style.space(68)
     radius: Style.cornerRadius
     color: Commons.Color.notifications.background
     border { color: Commons.Color.notifications.border; width: Math.max(1, Style.space(2)) }
-    opacity: root.config.notifications ? 1 : 0.45
-    Behavior on opacity { NumberAnimation { duration: Style.duration(180) } }
-    Logo {
-      id: logo
+    Item {
+      id: picture
+      visible: root.config.noteIcon !== "none"
       x: Style.space(10)
       anchors.verticalCenter: parent.verticalCenter
       width: Style.space(66); height: Style.space(46)
-      source: toast.note.image
+      Logo { anchors.fill: parent; source: toast.note.image }
+      Label {
+        anchors.centerIn: parent
+        text: toast.note.icon
+        color: Commons.Color.notifications.text
+        font.pixelSize: Style.space(34)
+      }
     }
     Column {
-      anchors { left: logo.right; leftMargin: Style.space(10); right: parent.right; rightMargin: Style.space(8) }
+      anchors { left: picture.visible ? picture.right : parent.left; leftMargin: Style.space(10) }
+      anchors { right: parent.right; rightMargin: Style.space(8) }
       anchors.verticalCenter: parent.verticalCenter
       spacing: Style.space(3)
       Label {
@@ -80,6 +74,7 @@ SettingsPage {
       }
       Label {
         width: parent.width; elide: Text.ElideRight
+        visible: text !== ""
         text: toast.note.body
         color: Commons.Color.notifications.text
         muted: true

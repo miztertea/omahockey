@@ -1,9 +1,8 @@
 import qs.Commons
 import qs.Commons as Commons
-import qs.Ui
 
 // The bell of a game, or of a team: on, it comes up by itself and notifies.
-PanelActionButton {
+SmallButton {
   property bool on: false
 
   foreground: on ? Commons.Color.accent : Commons.Color.popups.text

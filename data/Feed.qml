@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import qs.Commons
 import "Cache.js" as Cache
+import "Usage.js" as Usage
 import "Details.js" as Details
 import "Game.js" as Game
 import "Milestones.js" as Milestones
@@ -94,11 +95,15 @@ Item {
   // The puck has dropped, overtime is on, or the horn has gone, as it happened.
   signal started(var game)
   signal overtime(var game)
+  signal period(var game)               // the second or the third
+  signal powerPlay(var game, string side)
   signal finished(var game)
   // sides: "away", "home" or both, if they scored between two readings.
   signal goal(var game, var sides)
   // A player has reached a round number, see Milestones.js.
   signal milestone(var game, var feat)
+  // Anything else that happened, see moments in Game.js, or a game that's off.
+  signal moment(var game, string kind, string side, var about)
   // After every round of readings: after finished and before goal, so the
   // scorebug can hold on to a game that just ended, and has the new score up
   // by the time the goal is celebrated.
@@ -147,15 +152,18 @@ Item {
   function eraOf(abbrev) { return config.ownLogos[abbrev] ?? config.logos }
   function kit(abbrev, era = eraOf(abbrev)) {
     const { file, primary, accent } = Throwbacks.kit(abbrev, era)
-    const logo = !file ? "" : savedLogos[file] ? Util.fileUrl(cacheDir + "/logos/" + file + ".svg")
-      : logoBase + file + "_dark.svg"
-    return { logo, primary, accent }
+    return { logo: file && logoOf("nhl/" + file), primary, accent }
   }
 
-  // The same for a team of another year, see Springs.js.
+  // A game for a list, with the latest there is about it: see Schedule.line.
+  function lineOf(game) { return Schedule.line(game, readings[game.id] ?? others[game.id]) }
+
+  // What to say where there's nothing: that there isn't any, once that's known.
+  function whyEmpty(isKnown, none) { return isKnown ? none : line.lost ? "unreachable" : "loading" }
+
+  // The same as kit for a team of another year, see Springs.js.
   function oldKit({ logo, primary, accent }) {
-    const file = logo.replace(/^.*\//, "")
-    return { logo: savedLogos[file] ? Util.fileUrl(cacheDir + "/logos/" + file + ".svg") : "", primary, accent }
+    return { logo: logoOf(logo), primary, accent }
   }
 
   function refresh() {
@@ -188,7 +196,8 @@ Item {
     onDropped: names => pictures.drop(names)
     onCleared: {
       root.savedLogos = {}
-      oldLogosFetch.asked = {}
+      line.log = []
+      wantedFetch.asked = {}
       pictures.forget()
       root.fetchLogos()
       root.refresh()
@@ -232,6 +241,7 @@ Item {
   onUpdatingChanged: if (ready) Qt.callLater(pulse)
 
   Component.onCompleted: {
+    line.log = Usage.read(usageFile.text(), Date.now())
     const saved = Cache.read(cacheFile.text(), Date.now())
     if (saved) {
       schedule = book.saved = saved.games
@@ -239,12 +249,25 @@ Item {
       playoffs = saved.playoffs
     }
     ready = true
+    onDisk.run(["sh", logosScript, cacheDir, "", ""])
     pulse()
   }
 
   // ---- How -----------------------------------------------------------------
 
-  Traffic { id: line; protocols: root.protocols; beat: root.beat }
+  Traffic {
+    id: line
+    protocols: root.protocols; beat: root.beat
+    onLogChanged: if (!usageTimer.running) usageTimer.start()
+  }
+  // Written down once a minute at most.
+  Timer { id: usageTimer; interval: 6 * root.beat; onTriggered: usageFile.setText(Usage.write(line.log)) }
+  FileView {
+    id: usageFile
+    path: root.cacheDir + "/usage.json"
+    blockLoading: true
+    printErrors: false
+  }
   component Ask: Fetch { traffic: line }
 
   // ---- Schedule ------------------------------------------------------------
@@ -264,9 +287,11 @@ Item {
   // For the lists: what's near, and the games followed for themselves.
   function settle() {
     const [from, until] = Season.near(book.known, book.today)
+    const before = schedule
     const beyond = schedule.filter(({ id, day }) => config.games[id] && !book.knows(day))
     schedule = Schedule.join([beyond, book.games.filter(({ id, day }) =>
       config.games[id] || day >= from && day < until)])
+    Schedule.newlyOff(before, schedule, now).forEach(game => moment(game, "off", "", ""))
   }
   // One that isn't on its day any more has moved: the league knows where to.
   function findLost() {
@@ -420,26 +445,33 @@ Item {
 
   // at is when they were published.
   function receive(list, feed, at) {
-    list.forEach(game => { game.feed = feed; game.taken = at + delay })
+    list.forEach(game => {
+      game.feed = feed
+      game.taken = at + delay
+      const waits = waiting.filter(({ id }) => id === game.id)
+      Game.holdOvertime(waits[waits.length - 1] ?? readings[game.id] ?? others[game.id], game)
+    })
     // Not with nothing to show meanwhile, or no play-by-play.
     const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
     const first = list.filter(isMissing), rest = list.filter(game => !first.includes(game))
     waiting = waiting.concat(rest)
     if (first.length) put(first)
     if (delay && rest.length) {
-      readings = aimed(readings)
-      others = aimed(others)
+      readings = timed(readings)
+      others = timed(others)
       updated()
     }
     release.set()
   }
 
-  // Readings by id, with their clocks headed for the next ones.
-  function aimed(shown) {
+  // The copies of a game that are in, but not due yet.
+  function ahead({ id, feed }) { return waiting.filter(game => game.id === id && game.feed === feed) }
+  // Readings by id, with their clocks going by what has come in.
+  function timed(shown) {
     const at = tick(), result = {}
     Object.keys(shown).forEach(id => {
-      const next = waiting.find(game => game.id === id && game.feed === shown[id].feed)
-      result[id] = next ? Game.headFor(shown[id], next, at) : shown[id]
+      const game = shown[id], next = ahead(game)
+      result[id] = next.length ? Object.assign({}, game, { clock: Game.clockFor(game, game, next, at) }) : game
     })
     return result
   }
@@ -450,12 +482,13 @@ Item {
     // Those with a play-by-play have the better feed. Both are due at once, so
     // the scores are left out first, or they'd take its place.
     list.filter(game => game.feed === "game" || !isRead(game)).forEach(game => {
-      Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
+      const previous = readings[game.id] ?? others[game.id]
+      game.clock = Game.clockFor(previous, game, ahead(game), at)
+      Game.smoothPenalty(previous, game, at)
       fresh[game.id] = game
     })
-    const latest = aimed(fresh)
-    take(Object.values(latest))
-    if (browsing) others = Object.assign({}, others, latest)
+    take(Object.values(fresh))
+    if (browsing) others = Object.assign({}, others, fresh)
   }
 
   Timer {
@@ -489,21 +522,28 @@ Item {
   function take(list) {
     const latest = Object.assign({}, readings), heard = {}
     schedule.filter(({ id }) => calls[id]).forEach(({ id }) => { heard[id] = calls[id] })
-    const starts = [], overtimes = [], ends = [], goals = [], feats = []
+    const starts = [], periods = [], overtimes = [], powerPlays = [], ends = [], goals = [], feats = []
+    const rest = []
     list.filter(isWanted).forEach(game => {
       const previous = latest[game.id], { feed } = game
       if (Game.isStale(previous, game)) return
+      game.powerPlay = Game.powerPlay(previous, game)
+      if (Game.isPowerPlayOver(game)) game.situation = null
       latest[game.id] = game
       if (game.plays) heard[game.id] = game.plays
       if (!previous) return
       const sides = Game.goalsBetween(previous, game)
       if (sides.length) goals.push({ game, sides })
-      // The scores don't say who.
+      // The scores don't say who, or how many are on the ice.
       if (feed === "game" && previous.feed === feed) {
         Milestones.reached(books.milestones, books.milestonesAt, previous, game)
           .forEach(feat => feats.push({ game, feat }))
+        const side = Game.wentOnPowerPlay(previous, game)
+        if (side) powerPlays.push({ game, side })
       }
       if (Game.isAhead(previous.state) && Game.isLive(game.state)) starts.push(game)
+      Game.moments(previous, game).forEach(what => rest.push({ game, what }))
+      if (Game.startedPeriod(previous, game)) periods.push(game)
       if (Game.wentToOvertime(previous, game)) overtimes.push(game)
       if (!Game.isFinal(previous.state) && Game.isFinal(game.state)) ends.push(game)
     })
@@ -514,9 +554,12 @@ Item {
     ends.forEach(game => finished(game))
     updated()
     starts.forEach(game => started(game))
+    periods.forEach(game => period(game))
     overtimes.forEach(game => overtime(game))
+    powerPlays.forEach(({ game, side }) => powerPlay(game, side))
     goals.forEach(({ game, sides }) => goal(game, sides))
     feats.forEach(({ game, feat }) => milestone(game, feat))
+    rest.forEach(({ game, what }) => moment(game, what.kind, what.side, what.about))
     // The league needs a few minutes to post the result.
     if (ends.length) standingsDue = Math.min(standingsDue, now + 5 * minute)
   }
@@ -625,38 +668,49 @@ Item {
   function readLogos(output) {
     const saved = {}
     output.split("\n").filter(Boolean).forEach(name => { saved[name] = true })
-    savedLogos = saved
+    // Whoever shows one looks again when they change.
+    if (Object.keys(saved).join() !== Object.keys(savedLogos).join()) savedLogos = saved
     return saved
   }
 
+  // At once, whatever has to be fetched. If that was faster, it knows better.
+  Fetch { id: onDisk; onDone: output => { if (!Object.keys(root.savedLogos).length) root.readLogos(output) } }
   Ask {
     id: logosFetch
     rank: Traffic.Picture
     onDone: output => {
       const saved = root.readLogos(output)
       if (root.logoNames.every(name => saved[name])) root.logosDue = Date.now() + 24 * root.hour
+      wantedFetch.next()
     }
   }
 
-  // Those of other years, when somebody looks: "nhl/HFD_19791980-19911992", or
-  // from a league that's no more.
-  function wantLogos(logos) {
-    const names = logos.filter(logo => logo && !oldLogosFetch.asked[logo] && !savedLogos[logo.replace(/^.*\//, "")])
-    names.forEach(logo => { oldLogosFetch.asked[logo] = true })
-    oldLogosFetch.waiting = oldLogosFetch.waiting.concat(names)
-    oldLogosFetch.next()
+  // The copy on disk of one, such as "nhl/CAR", "nhl/HFD_19791980-19911992", or
+  // one from a league that's no more. Until it's there it's "", and on its way.
+  function logoOf(logo) {
+    const file = fileOf(logo)
+    if (savedLogos[file]) return Util.fileUrl(cacheDir + "/logos/" + file + ".svg")
+    if (logo && !wantedFetch.asked[logo]) {
+      wantedFetch.asked[logo] = true
+      wantedFetch.waiting.push(logo)
+      Qt.callLater(wantedFetch.next)
+    }
+    return ""
   }
+  function fileOf(logo) { return logo.replace(/^.*\//, "") }
   Ask {
-    id: oldLogosFetch
+    id: wantedFetch
     rank: Traffic.Picture
     property var asked: ({})
     property var waiting: []
     property var asking: []
     function next() {
-      if (running || !waiting.length) return
-      const league = waiting[0].split("/")[0] + "/", isIts = logo => logo.startsWith(league)
-      asking = waiting.filter(isIts)
-      waiting = waiting.filter(logo => !isIts(logo))
+      if (running || logosFetch.running) return
+      const left = waiting.splice(0).filter(logo => !root.savedLogos[root.fileOf(logo)])
+      if (!left.length) return
+      const league = left[0].split("/")[0] + "/", isIts = logo => logo.startsWith(league)
+      asking = left.filter(isIts)
+      waiting.push(...left.filter(logo => !isIts(logo)))
       const names = asking.map(logo => logo.replace(league, ""))
       enqueue(["sh", root.logosScript, root.cacheDir, root.logoBase.replace("nhl/", league), root.protocols]
         .concat(names), 0)
@@ -664,7 +718,7 @@ Item {
     onDone: output => {
       const saved = root.readLogos(output)
       // What didn't come can be asked for again, the next time somebody looks.
-      asking.filter(logo => !saved[logo.replace(/^.*\//, "")]).forEach(logo => { delete asked[logo] })
+      asking.filter(logo => !saved[root.fileOf(logo)]).forEach(logo => { delete asked[logo] })
       next()
     }
   }

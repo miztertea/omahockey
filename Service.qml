@@ -31,11 +31,20 @@ Item {
   Director {
     id: conductor
     feed: league
-    onNotice: (kind, game, side) => notifier.send(kind, game, side)
+    onNotice: (kind, game, side, about, to) => to.forEach(listener => {
+      if (listener.service) webhooks.send(listener, kind, game, side, about)
+      else notifier.send(kind, game, side, about)
+    })
   }
 
   readonly property alias words: notifier
-  Notifier { id: notifier; strings: catalog; kitFor: league.kit; isFavorite: conductor.isFavorite }
+  Notifier {
+    id: notifier
+    strings: catalog; config: league.config
+    kitFor: league.kit; isFavorite: conductor.isFavorite
+  }
+  readonly property alias hooks: webhooks
+  Webhooks { id: webhooks; config: league.config; words: notifier; kitFor: league.kit }
 
   ScorebugWindow {
     id: scorebugWindow
@@ -151,13 +160,8 @@ Item {
     function bell(id: string): string { return root.ring(id) }
     function resize(): string { return conductor.toggleArranging() }
     function refresh(): string { league.refresh(); return "ok" }
-    function card(tab: string): string {
-      root.openMenu(tab)
-      return "ok"
-    }
-    function demo(name: string): string {
-      return conductor.demo(name)
-    }
+    function card(tab: string): string { root.openMenu(tab); return "ok" }
+    function demo(name: string): string { return conductor.demo(name) }
     // What each notification looks like, whatever the settings.
     function notify(kind: string): string {
       if (!notifier.kinds.includes(kind)) return "one of: " + notifier.kinds.join(" ")

@@ -8,6 +8,7 @@ import "../data/Playoffs.js" as Playoffs
 import "../data/Springs.js" as Springs
 import "../data/Teams.js" as Teams
 import "../lib/Format.js" as Format
+import "../lib/Roam.js" as Roam
 import "../lib/Skins.js" as Skins
 import "controls"
 import "playoffs"
@@ -58,14 +59,17 @@ Item {
   }
   function stepTo(count) { stopped = count >= games.length ? -1 : Math.max(0, count) }
 
-  // Arrows for the years and the games, and the rest as anywhere.
+  // Arrows for the years, and for the games of all of it or of the open series.
   function press(event) {
-    const key = Util.readingKey(event)
+    const key = Roam.arrow(event, Util.readingKey(event, true))
     const by = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_PageUp]: -10, [Qt.Key_PageDown]: 10 }[key]
     if (by) goTo(year + by)
     else if (key === Qt.Key_Home) goTo(history.current)
-    else if (key === Qt.Key_Up) stepTo(count - 1)
-    else if (key === Qt.Key_Down) stepTo(count + 1)
+    else if (key === Qt.Key_Up || key === Qt.Key_Down) {
+      const way = key === Qt.Key_Up ? -1 : 1
+      if (looking) card.step(way)
+      else stepTo(count + way)
+    }
     else if (key === Qt.Key_Escape && looking) looking = ""
     else if (key === Qt.Key_Space && games.length) replay.toggle()
     else return false
@@ -102,20 +106,8 @@ Item {
   }
   // Today's teams go by their nickname, as everywhere else.
   function nameIn({ abbrev, name }) { return Teams.find(abbrev) ? Teams.nickname(abbrev) : name }
-  readonly property var nobody: ({
-    team: null, seed: "", wins: 0, won: false, lost: false, playing: false, locked: false
-  })
   readonly property var finalists: series[shape.final] ?? []
   readonly property var champion: finalists.find(side => side.won)?.team ?? null
-
-  function fetchLogos() {
-    const winners = Object.values(history.champions)
-    const everybody = (spring?.series ?? []).reduce((all, { sides }) => all.concat(sides.map(({ team }) => team)), [])
-    feed.wantLogos(everybody.concat(winners).map(({ logo }) => logo)
-      .filter((logo, i, all) => all.indexOf(logo) === i))
-  }
-  onSpringChanged: Qt.callLater(fetchLogos)
-  Component.onCompleted: fetchLogos()
 
   // ---- In whose colors -----------------------------------------------------------
 
@@ -137,7 +129,7 @@ Item {
   readonly property string caption: {
     if (!latest) return strings.t("playoffs.start")
     const { letter, round, number, game } = latest, [first, second] = teamsOf(letter)
-    const score = `${first.abbrev} ${game.score[0]}  ${second.abbrev} ${game.score[1]}${overtime(game.overtimes)}`
+    const score = `${nameIn(first)} ${game.score[0]}  ${nameIn(second)} ${game.score[1]}${overtime(game.overtimes)}`
     return strings.t("playoffs.game").arg(spring.rounds[round]).arg(number).arg(dayOf(game)).arg(score)
       + (game.venue ? " · " + game.venue : "")
   }
@@ -151,8 +143,8 @@ Item {
   readonly property var people: {
     if (!spring) return []
     const { mvp, clincher, scorer } = spring, all = []
+    const teams = spring.series.reduce((all, { sides }) => all.concat(sides.map(({ team }) => team)), [])
     const kitOf = abbrev => {
-      const teams = spring.series.reduce((all, { sides }) => all.concat(sides.map(({ team }) => team)), [])
       const team = teams.find(team => team.abbrev === abbrev)
       return team ? feed.oldKit(team) : feed.kit(abbrev)
     }
@@ -184,6 +176,7 @@ Item {
     id: tree
     y: timeline.height + root.px(10)
     width: parent.width
+    enabled: !card.visible              // it's in front
     readonly property Item below: replay.visible ? replay : about
     height: parent.height - y - (below.visible ? below.height + root.px(10) : 0)
 
@@ -234,7 +227,7 @@ Item {
         unit: root.unit
         x: tree.xOf(place.column); y: tree.yOf(place.y) - height / 2
         width: tree.boxW; height: tree.boxH
-        sides: root.series[modelData] ?? [root.nobody, root.nobody]
+        sides: root.series[modelData] ?? [Bracket.NOBODY, Bracket.NOBODY]
         named: tree.few
         guessing: root.guessing
         lit: root.stopped >= 0 && root.latest?.letter === modelData
@@ -280,7 +273,7 @@ Item {
       feed: root.feed
       title: root.strings.t("playoffs.title").arg(root.year)
       about: root.guessing ? root.strings.t("playoffs.today") : root.nameOf(root.roundOf(root.shape.final))
-      sides: root.finalists.length ? root.finalists : [root.nobody, root.nobody]
+      sides: root.finalists.length ? root.finalists : [Bracket.NOBODY, Bracket.NOBODY]
       clinched: root.clinched
       people: root.people
       guessing: root.guessing
@@ -337,6 +330,7 @@ Item {
 
   property string looking: ""           // its letter
   SeriesCard {
+    id: card
     readonly property var one: root.spring?.series.find(({ letter }) => letter === root.looking) ?? null
     visible: one !== null && root.series[root.looking]?.every(({ team }) => team)
     y: tree.y; width: parent.width; height: tree.height
@@ -345,7 +339,7 @@ Item {
     feed: root.feed
     title: one ? root.nameOf(one.round) : ""
     games: one?.games ?? []
-    sides: visible ? root.series[root.looking] : [root.nobody, root.nobody]
+    sides: visible ? root.series[root.looking] : [Bracket.NOBODY, Bracket.NOBODY]
     // From before, the league has little more than the goals.
     whole: root.year > 2010
     accent: root.accent

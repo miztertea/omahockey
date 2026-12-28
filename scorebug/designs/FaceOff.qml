@@ -77,7 +77,7 @@ Design {
         anchors.horizontalCenter: parent.horizontalCenter
         text: design.bug.strings.t("shots")
         color: "#9A9A9A"
-        size: 13
+        size: 15
         bold: false
       }
     }

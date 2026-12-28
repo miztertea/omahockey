@@ -1,0 +1,16 @@
+// One of the settings with a few answers that go from less to more, by its key:
+// a slider with a notch for each.
+Slide {
+  id: steps
+
+  required property var values
+  // What an answer is called.
+  property var labelOf: value => page.strings.t(key + "." + value)
+
+  nameOf: index => labelOf(values[Math.round(index)])
+  maximum: values.length - 1
+  notches: values.length
+  value: values.indexOf(page.config[key])
+  suggested: values.indexOf(page.defaults[key])
+  onReleased: index => page.changed({ [key]: values[Math.round(index)] })
+}

@@ -19,7 +19,6 @@ SettingsPage {
   Section {
     visible: root.config.teams.length > 0
     title: root.strings.t("teams.mine")
-    about: root.strings.t("teams.mineAbout")
     corner: Bell {
       visible: root.config.teams.length > 1
       on: root.config.favorites.length === root.config.teams.length
@@ -39,8 +38,14 @@ SettingsPage {
   }
 
   Section {
-    title: root.strings.t("teams.all")
-    about: root.strings.t("teams.allAbout")
+    title: root.strings.t("teams.select")
+    AllBar {
+      width: parent.width
+      strings: root.strings
+      title: root.strings.t("teams.league")
+      on: root.config.teams.length === Teams.TEAMS.length
+      onClicked: root.changed(Settings.toggleTeams(root.config, Teams.TEAMS.map(team => team.abbrev)))
+    }
     TeamGrid {
       page: root
       picked: root.config.teams
@@ -48,20 +53,22 @@ SettingsPage {
       whole: true
       onWholeClicked: abbrevs => root.changed(Settings.toggleTeams(root.config, abbrevs))
     }
-    corner: TextButton {
-      text: root.strings.t("teams.everybody")
-      onClicked: root.changed(Settings.toggleTeams(root.config, Teams.TEAMS.map(team => team.abbrev)))
-    }
   }
 
   Section {
     title: root.strings.t("teams.logos")
-    about: root.strings.t("teams.logosAbout")
-    Choice { page: root; key: "logos"; values: Throwbacks.ERAS }
+    Segments {
+      width: parent.width; height: Style.space(40)
+      stretch: true
+      options: Throwbacks.ERAS.map(value => ({ value, label: root.strings.t("logos." + value) }))
+      value: root.config.logos
+      onPicked: logos => root.changed({ logos })
+    }
   }
 
   // The team whose other logos are out.
   property string dressing: ""
+  function dress(abbrev) { dressing = dressing === abbrev ? "" : abbrev }
 
   component TeamRow: Column {
     id: row
@@ -92,25 +99,17 @@ SettingsPage {
           id: choice
           required property string modelData
           spacing: Style.space(2)
-          TeamBadge {
+          TeamButton {
             abbrev: wardrobe.abbrev
             kitFor: abbrev => root.feed.kit(abbrev, choice.modelData)
-            width: Style.space(64); height: Style.space(46)
-            readonly property bool on: root.feed.kit(abbrev).logo === kit.logo
+            width: Style.space(96); height: Style.space(65)
+            on: root.feed.kit(abbrev).logo === kit.logo
               && root.feed.kit(abbrev).primary === kit.primary
-            border.color: Commons.Color.accent
-            border.width: on ? Math.max(2, Style.space(2)) : 0
-            opacity: on || pick.containsMouse ? 1 : 0.6
-            Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
-            ClickArea {
-              id: pick
-              onClicked: root.changed(Settings.wear(root.config, wardrobe.abbrev, choice.modelData))
-            }
+            onClicked: root.changed(Settings.wear(root.config, wardrobe.abbrev, choice.modelData))
           }
           Label {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.strings.t("logos." + choice.modelData)
-            font.pixelSize: Style.font.caption
             muted: true
           }
         }
@@ -126,7 +125,7 @@ SettingsPage {
     readonly property bool favorite: root.config.favorites.includes(abbrev)
     readonly property var kit: root.feed.kit(abbrev)
     readonly property color ink: Teams.textOn(kit.primary)
-    height: Style.space(root.many ? 36 : 44)
+    height: Style.space(root.many ? 44 : 56)
     radius: Style.cornerRadius
     clip: true
     gradient: Gradient {
@@ -152,27 +151,28 @@ SettingsPage {
       width: Style.space(18)
       text: Commons.I18n.formatNumber(row.index + 1)
       color: row.ink
-      font { pixelSize: Style.font.heading; bold: true }
+      font { pixelSize: Style.font.display * 0.8; bold: true }
     }
     Rectangle {
       id: badge
       anchors.left: place.right
-      width: Style.space(root.many ? 48 : 62); height: parent.height
+      width: Style.space(root.many ? 60 : 82); height: parent.height
       color: Qt.rgba(0, 0, 0, wardrobeButton.containsMouse ? 0.45 : 0.22)
       Logo { anchors { fill: parent; margins: Style.space(3) } source: row.kit.logo }
       ClickArea {
         id: wardrobeButton
-        onClicked: root.dressing = root.dressing === row.abbrev ? "" : row.abbrev
+        onClicked: root.dress(row.abbrev)
       }
+      PanelToolTip { visible: wardrobeButton.containsMouse; text: root.strings.t("teams.dress") }
     }
     Label {
       anchors.left: badge.right; anchors.leftMargin: Style.space(12)
       anchors.right: buttons.left
       anchors.verticalCenter: parent.verticalCenter
       elide: Text.ElideRight
-      text: root.many ? row.abbrev : Teams.find(row.abbrev).name
+      text: root.many ? Teams.nickname(row.abbrev) : Teams.find(row.abbrev).name
       color: row.ink
-      font { pixelSize: Style.font.title; bold: true }
+      font { pixelSize: root.many ? Style.font.title : Style.font.heading; bold: true }
     }
     Row {
       id: buttons
@@ -184,6 +184,12 @@ SettingsPage {
         iconText: root.many ? "\u{F013F}" : "\u{F005D}"     // one arrow up, or all the way
         tooltipText: root.strings.t(root.many ? "teams.top" : "teams.up")
         onClicked: root.changed((root.many ? Settings.moveToTop : Settings.moveUp)(root.config, row.abbrev))
+      }
+      RowButton {
+        foreground: row.ink
+        iconText: row.abbrev in root.config.ownLogos ? "\u{F0A7B}" : "\u{F053F}"   // a jersey, filled in for its own
+        tooltipText: root.strings.t("teams.dress")
+        onClicked: root.dress(row.abbrev)
       }
       RowButton {
         foreground: row.ink
@@ -201,8 +207,8 @@ SettingsPage {
     }
   }
 
-  component RowButton: PanelActionButton {
+  component RowButton: SmallButton {
     fontSize: Style.font.iconLarge
-    size: Style.space(root.many ? 26 : 32)
+    size: Style.space(root.many ? 30 : 38)
   }
 }

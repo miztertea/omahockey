@@ -184,3 +184,11 @@ test("a final score gives way to the next game after a while", () => {
   assert.deepEqual([guessed(2), guessed(3), guessed(3.5)], [true, true, false], "nobody heard the horn")
   assert.equal(Schedule.isJustOver(live, undefined, 30, now), false)
 })
+
+test("called off is news once, before or during the game", () => {
+  const now = Date.parse("2026-12-28T20:00:00Z"), off = Schedule.newlyOff
+  const at = (state, hours = 1) => [{ id: "1", state, start: now - hours * 3600000 }]
+  for (const state of ["FUT", "PRE", "LIVE", "CRIT"]) assert.equal(off(at(state), at("SUSP"), now).length, 1, state)
+  for (const state of ["PPD", "SUSP", "FINAL"]) assert.equal(off(at(state), at("PPD"), now).length, 0, state)
+  assert.equal(off(at("FUT", 200), at("PPD", 200), now).length, 0, "last week's, out of the cache")
+})

@@ -1,4 +1,5 @@
 import QtQuick
+import "Usage.js" as Usage
 
 // The line everything asked of the league waits in, so that it never gets many
 // requests at once, nor takes the whole connection. A live game doesn't wait,
@@ -16,10 +17,11 @@ Timer {
 
   property var line: []                 // Fetches, in the order they came
   property var sent: []                 // when each page of the last minute was asked for
-  property var loads: []                // { at, bytes } of the last hour
+  property var log: []                  // of the last day, see Usage.js
   property Fetch pictures: null         // under way, one batch at a time
   property real pausedUntil: 0
   property int refusals: 0
+  property bool lost: false             // the league can't be reached
 
   function join(fetch) {
     if (!line.includes(fetch)) line = line.concat(fetch)
@@ -30,9 +32,10 @@ Timer {
   // How each went. Too many for the league: nobody asks for a minute, then two,
   // four, up to a quarter of an hour.
   function heard(fetch, trouble) {
-    const now = Date.now(), sizes = trouble.match(/^bytes \d+$/gm) ?? []
-    const bytes = sizes.reduce((sum, line) => sum + Number(line.slice(6)), 0)
-    loads = loads.filter(({ at }) => at > now - 3600000).concat({ at: now, bytes })
+    const now = Date.now()
+    log = Usage.add(log, trouble, now)
+    // As curl has it: no such host, no connection, or no answer in time.
+    lost = /^curl: \((6|7|28|35)\)/m.test(trouble)
     if (fetch === pictures) pictures = null
     if (now < pausedUntil) return
     if (!/error: 429/.test(trouble)) { refusals = 0; go(); return }
@@ -40,20 +43,21 @@ Timer {
     refusals++
   }
 
-  function isClear(rank, now) {
+  function isClear({ rank, pages }, now) {
     if (now < pausedUntil) return false
     if (rank === Traffic.Live) return true
-    if (rank === Traffic.Open) return sent.length < most
+    if (rank === Traffic.Open) return sent.length + pages <= most
     if (rank === Traffic.Picture) return !pictures
     return sent.length < most / 2 && now - (sent[sent.length - 1] ?? 0) >= beat / 5
   }
 
   function go() {
     const now = Date.now()
-    sent = sent.filter(at => at > now - 60000)
+    // Those still to come are from before the clock was put back.
+    sent = sent.filter(at => at > now - 60000 && at <= now)
     for (;;) {
       const next = line.slice().sort((a, b) => a.rank - b.rank)[0]
-      if (!next || !isClear(next.rank, now)) return
+      if (!next || !isClear(next, now)) return
       leave(next)
       sent = sent.concat(Array(next.pages).fill(now))
       if (next.rank === Traffic.Picture) pictures = next

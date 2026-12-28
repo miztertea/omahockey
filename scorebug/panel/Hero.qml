@@ -31,15 +31,10 @@ Item {
     onPrimaryChanged: requestPaint()
     onTrimChanged: requestPaint()
     onPaint: {
-      const c = getContext("2d"), px = hero.bug.px, lean = px(13), stage = picture.width + px(22)
-      c.reset()
-      c.beginPath(); c.roundedRect(0, 0, width, height, px(3), px(3)); c.clip()
-      Paint.slab(c, height, lean, {
-        from: 0, to: width, straightFrom: true, straightTo: true, fill: Paint.shaded(c, height, width, 0, primary)
+      const { px, unit } = hero.bug
+      Paint.banner(getContext("2d"), width, height, {
+        radius: px(3), lean: px(13), stage: picture.width + px(22), stripe: px(5), unit, primary, trim
       })
-      Paint.beams(c, height, lean, [0.5, 0.62, 0.76].map(share => width * share), hero.bug.unit)
-      Paint.slab(c, height, lean, { from: 0, to: stage, straightFrom: true, fill: "rgba(0, 0, 0, 0.28)" })
-      Paint.slab(c, height, lean, { from: stage, to: stage + px(5), fill: trim })
     }
   }
   Logo {

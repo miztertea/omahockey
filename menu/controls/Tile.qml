@@ -14,6 +14,9 @@ Rectangle {
   signal clicked()
 
   radius: Style.cornerRadius
+  activeFocusOnTab: true
+  Keys.onSpacePressed: clicked()
+  Keys.onReturnPressed: clicked()
   border.width: 1
   border.color: on ? tile.accent : Util.alpha(Commons.Color.popups.text, hovered ? 0.3 : 0.12)
   color: on ? Util.alpha(tile.accent, hovered ? 0.36 : 0.3)
@@ -22,5 +25,6 @@ Rectangle {
   Behavior on color { ColorAnimation { duration: Style.duration(120) } }
   Behavior on scale { EaseOut { ms: 100 } }
 
+  FocusRing {}
   ClickArea { id: mouse; onClicked: tile.clicked() }
 }

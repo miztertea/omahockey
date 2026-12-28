@@ -82,11 +82,12 @@ test("a skater and a goalie, each by their own numbers", () => {
     [["season", 48, -3], ["career", 48, -3]])
   assert.deepEqual(skater.tracked, [{ key: "speed", part: 0.79, imperial: 22.7, metric: 36.5, value: 0 }])
 
-  const zones = json({ shotLocationSummary: [{ locationCode: "high", savePctg: 0.831, savePctgPercentile: 0.83 }] })
+  const zones = json({ shotLocationSummary: [{ locationCode: "high", savePctg: 0.831, savePctgPercentile: 0.83 },
+    { locationCode: "long", savePctg: 1, savePctgPercentile: 1 }] })
   const last = [{ gameDate: "2026-12-18", opponentAbbrev: "COL", shotsAgainst: 35, goalsAgainst: 3, decision: "W" }]
   const goalie = Players.parse(player("G", { last5Games: last }), "", zones)
   assert.ok(goalie.columns.includes("saved") && !goalie.columns.includes("goals"))
-  assert.deepEqual(goalie.tracked.map(({ key, value }) => [key, value]), [["savedHigh", 0.831]])
+  assert.deepEqual(goalie.tracked.map(({ key, value }) => [key, value]), [["savedHigh", 0.831], ["savedLong", 1]])
   assert.deepEqual([goalie.recent[0].saves, goalie.recent[0].shots, goalie.recent[0].decision], [32, 35, "W"])
   assert.equal(Players.parse("<html>", "", ""), null)
 })

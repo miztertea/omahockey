@@ -24,7 +24,7 @@ Column {
     return line && {
       player: line.player, photo: line.photo, who: line.who,
       over: strings.t("stats.saves").arg(line.saves).arg(line.shots),
-      under: strings.t("recap.saved").arg(Format.saves(line.saves / line.shots))
+      under: strings.t("recap.saved").arg(bug.saves(line.saves / line.shots))
     }
   }
   function starter(lines) { return lines.length > 1 ? `${lines[0].who}  ${lines[0].saves}/${lines[0].shots}` : "" }

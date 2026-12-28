@@ -1,5 +1,6 @@
 const test = require("node:test"), assert = require("node:assert/strict")
-const Teams = require("../load").load("data/Teams.js")
+const { load } = require("../load")
+const Teams = load("data/Teams.js"), Throwbacks = load("data/Throwbacks.js")
 
 test("all 32 teams, eight to a division, each with colors", () => {
   assert.equal(new Set(Teams.TEAMS.map(team => team.abbrev)).size, 32)
@@ -25,6 +26,12 @@ test("nicknames", () => {
 test("text is readable on a team's color", () => {
   assert.equal(Teams.textOn("#FFB81C"), "#111111")
   assert.equal(Teams.textOn("#CE1126"), "#FFFFFF")
+  for (const { abbrev } of Teams.TEAMS) {
+    for (const era of Throwbacks.ERAS) {
+      const { primary } = Throwbacks.kit(abbrev, era)
+      assert.ok(Teams.contrast(Teams.textOn(primary), primary) >= 3, `${abbrev} in the ${era}`)
+    }
+  }
   assert.ok(Teams.isDark("#111111"))
   assert.ok(!Teams.isDark("#CE1126"))
 })

@@ -22,7 +22,7 @@ Rectangle {
     if (key === "distance") return strings.t(bug.miles ? "unit.miles" : "unit.km")
       .arg(number(Math.round(measured), 0))
     if (key === "zone") return strings.t("percent").arg(number(value * 100, 1))
-    return key.startsWith("saved") ? Format.saves(value) : number(value, 0)
+    return key.startsWith("saved") ? bug.saves(value) : number(value, 0)
   }
 
   height: bug.px(62)

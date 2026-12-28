@@ -33,6 +33,13 @@ Item {
   // On the last one when it opens, and staying put as more are played.
   readonly property string opener: games[0]?.id ?? ""
   onOpenerChanged: at = Math.max(0, games.length - 1)
+  function step(by) { at = Util.clamp(at + by, 0, Math.max(0, games.length - 1)) }
+
+  // The keys are for it while it's open, and go back to where they were.
+  property Item last: null
+  onVisibleChanged: {
+    if (visible) { last = Window.activeFocusItem; forceActiveFocus() } else last?.forceActiveFocus()
+  }
 
   Lookup {
     id: goals
@@ -191,8 +198,8 @@ Item {
             unit: card.unit
             width: parent.width; elide: Text.ElideRight
             text: goal.modelData.assists.length
-              ? card.strings.t("playoffs.assists").arg(goal.modelData.assists.join(", "))
-              : card.strings.t("playoffs.unassisted")
+              ? card.strings.t("goal.assists").arg(goal.modelData.assists.join(", "))
+              : card.strings.t("goal.alone")
             size: 10
             muted: true
           }

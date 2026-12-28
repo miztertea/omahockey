@@ -9,12 +9,16 @@ TeamBadge {
 
   property bool on: false
   property color accent: Commons.Color.accent
-  readonly property alias hovered: mouse.containsMouse
+  readonly property bool hovered: mouse.containsMouse || activeFocus
   signal clicked()
 
-  opacity: on || mouse.containsMouse ? 1 : 0.45
+  opacity: on || hovered ? 1 : 0.45
   border.color: accent
   border.width: on ? Math.max(2, Style.space(2)) : 0
+  activeFocusOnTab: true
+  Keys.onSpacePressed: clicked()
+  Keys.onReturnPressed: clicked()
   Behavior on opacity { NumberAnimation { duration: Style.duration(120) } }
+  FocusRing {}
   ClickArea { id: mouse; onClicked: button.clicked() }
 }

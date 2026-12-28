@@ -24,6 +24,7 @@ Row {
   signal picked(string id)
   signal rung(string id)                // its bell
   signal calendarAsked()
+  signal teamsAsked()
 
   readonly property var teams: feed.config.teams
   readonly property string locale: Commons.I18n.formatLocale
@@ -87,8 +88,14 @@ Row {
       visible: root.headline === null
       width: parent.width
       wrapMode: Text.WordWrap
-      text: root.strings.t(root.feed.following ? "schedule.none" : "schedule.noTeams")
+      text: root.strings.t(!root.feed.following ? "schedule.noTeams"
+        : root.feed.whyEmpty(root.feed.season.today !== "", "schedule.none"))
       muted: true
+    }
+    TextButton {
+      visible: !root.feed.following
+      text: root.strings.t("tab.teams")
+      onClicked: root.teamsAsked()
     }
   }
 
@@ -103,22 +110,21 @@ Row {
     }
     Section {
       title: root.strings.t("schedule.around")
-      corner: PanelActionButton {
+      corner: SmallButton {
         foreground: Commons.Color.accent
         iconText: Settings.PAGE_ICONS.calendar
-        tooltipText: root.strings.t("calendar.open")
+        tooltipText: root.strings.t("tab.calendar")
         fontSize: Style.font.iconLarge
         size: Style.space(30)
         onClicked: root.calendarAsked()
       }
       Games {
         visible: lines.length > 0
-        lines: root.feed.leagueGames
-          .map(game => Schedule.line(game, root.feed.readings[game.id] ?? root.feed.others[game.id]))
+        lines: root.feed.leagueGames.map(root.feed.lineOf)
       }
       Label {
         visible: root.feed.leagueGames.length === 0
-        text: root.strings.t("schedule.aroundNone")
+        text: root.strings.t(root.feed.whyEmpty(root.feed.season.today !== "", "schedule.aroundNone"))
         muted: true
       }
     }
@@ -140,20 +146,14 @@ Row {
     property var lines: []
     width: parent.width
     spacing: Style.space(6)
-    Repeater {
-      // A game that changes keeps its row.
-      model: ScriptModel { values: list.lines; objectProp: "id" }
-      delegate: GameRow {
-        required property var modelData
-        entry: modelData
-        strings: root.strings
-        feed: root.feed
-        unit: width / 380
-        now: clock.date.getTime()
-        selected: modelData.id === root.shownId
-        onPicked: root.picked(modelData.id)
-        onRung: root.rung(modelData.id)
-      }
+    GameRows {
+      lines: list.lines
+      strings: root.strings
+      feed: root.feed
+      now: clock.date.getTime()
+      selected: root.shownId
+      onPicked: id => root.picked(id)
+      onRung: id => root.rung(id)
     }
   }
 

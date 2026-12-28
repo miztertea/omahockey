@@ -44,11 +44,9 @@ Design {
   }
 
   component Attempts: ShootoutDots {
-    required property var team
     bug: design.bug
     visible: design.bug.shootout
     anchors.verticalCenter: parent.verticalCenter
-    attempts: team.attempts
     size: 9
   }
 

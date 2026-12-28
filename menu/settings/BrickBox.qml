@@ -23,28 +23,18 @@ Column {
   // The one that's under way: where it was in the line, or -1, and the gap it
   // would go in, or -1 for none.
   property string held: ""
+  onLineChanged: held = ""              // from somewhere else
   property int from: -1
   property int gap: -1
   property point at
   function carry(key, index, x, y) {
     held = key; from = index; at = Qt.point(x, y)
-    gap = gapAt(x, y)
+    gap = tray.gapAt(box, x, y)
   }
   function letGo() {
     const wasHeld = held
     held = ""
     if (gap >= 0 || from >= 0) save(Bricks.put(line, wasHeld, from, gap))
-  }
-  // In front of the first one that's further along, a little outside too.
-  function gapAt(x, y) {
-    const { x: left, y: down } = tray.mapFromItem(box, x, y), around = Style.space(14)
-    if (left < -around || left > tray.width + around || down < -around || down > tray.height + around) return -1
-    const top = Util.clamp(down, row.y, row.y + row.height - 1)
-    const there = line.findIndex((_, i) => {
-      const chip = chips.itemAt(i), place = chip.mapToItem(tray, 0, 0), below = row.spacing / 2
-      return top < place.y - below || top < place.y + chip.height + below && left < place.x + chip.width / 2
-    })
-    return there < 0 ? line.length : there
   }
 
   width: parent.width
@@ -52,33 +42,17 @@ Column {
   z: held ? 1 : 0
 
   // Something with a brick on it that can be carried off.
-  component Block: Tile {
+  component Block: DragTile {
     id: block
     required property string brick
     property int spot: -1               // in the line
     property var piece: BarLine.piece([brick], 0, box.game, box.about)
-    property point start
-    property bool carried: false
-    signal tapped()
 
-    implicitWidth: face.implicitWidth + Style.space(18); implicitHeight: Style.space(32)
+    implicitWidth: face.implicitWidth + Style.space(18)
     opacity: box.held && box.held === brick && box.from === spot ? 0.3 : 1
-    area.preventStealing: true
-    onClicked: if (!carried) tapped()
-    Connections {
-      target: block.area
-      function onPressed(event) { block.start = Qt.point(event.x, event.y); block.carried = false }
-      function onPositionChanged(event) {
-        if (!block.area.pressed) return
-        const far = Math.hypot(event.x - block.start.x, event.y - block.start.y) > Style.space(6)
-        if (!block.carried && !far) return
-        block.carried = true
-        const { x, y } = block.mapToItem(box, event.x, event.y)
-        box.carry(block.brick, block.spot, x, y)
-      }
-      function onReleased() { if (block.carried) box.letGo() }
-      function onCanceled() { box.held = "" }
-    }
+    onCarry: (x, y) => { const to = block.mapToItem(box, x, y); box.carry(brick, spot, to.x, to.y) }
+    onDropped: box.letGo()
+    onCanceled: box.held = ""
     Brick {
       id: face
       anchors.centerIn: parent
@@ -96,53 +70,31 @@ Column {
     on: !isMark && box.line.includes(brick)
     onTapped: box.save(on ? box.line.filter(key => key !== brick) : Bricks.put(box.line, brick, -1, box.line.length))
   }
-  component Name: Label { muted: true; font.pixelSize: Style.font.caption }
+  component Name: Label { muted: true }
 
   // ---- The line ------------------------------------------------------------
 
-  Rectangle {
+  DropLine {
     id: tray
     z: 1
-    width: parent.width; height: Math.max(row.height, Style.space(32)) + Style.space(16)
-    radius: Style.cornerRadius
-    color: Util.alpha(Commons.Color.popups.text, 0.04)
-    border.width: 1
-    border.color: box.held && box.gap >= 0 ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.2)
-
-    Name { visible: !box.line.length; anchors.centerIn: parent; text: box.strings.t("bricks.empty") }
-    Flow {
-      id: row
-      x: Style.space(8); y: x
-      width: parent.width - 2 * x
-      spacing: Style.space(6)
-      Repeater {
-        id: chips
-        model: box.line
-        delegate: Block {
-          id: chip
-          required property string modelData
-          required property int index
-          brick: modelData; spot: index
-          piece: BarLine.piece(box.line, index, box.game, box.about)
-          on: true
-          onTapped: box.save(Bricks.put(box.line, brick, index, -1))
-          Name {
-            visible: chip.hovered && !box.held
-            anchors { right: parent.right; top: parent.top; rightMargin: Style.space(3) }
-            text: "×"
-          }
-        }
+    width: parent.width
+    line: box.line
+    gap: box.held ? box.gap : -1
+    empty: box.strings.t("bricks.empty")
+    delegate: Block {
+      id: chip
+      required property string modelData
+      required property int index
+      brick: modelData; spot: index
+      piece: BarLine.piece(box.line, index, box.game, box.about)
+      on: true
+      onTapped: { if (activeFocus) tray.kept = index; box.save(Bricks.put(box.line, brick, index, -1)) }
+      onNudged: way => tray.nudge(index, way, gap => box.save(Bricks.put(box.line, brick, index, gap)))
+      Name {
+        visible: chip.hovered && !box.held
+        anchors { right: parent.right; top: parent.top; rightMargin: Style.space(3) }
+        text: "×"
       }
-    }
-    // Where it would go.
-    Rectangle {
-      readonly property bool isLast: box.gap >= chips.count
-      readonly property Item beside: box.held && box.gap >= 0 ? chips.itemAt(isLast ? chips.count - 1 : box.gap) : null
-      visible: beside !== null
-      x: row.x + (beside ? beside.x + (isLast ? beside.width + row.spacing / 2 : -row.spacing / 2) : 0) - width / 2
-      y: row.y + (beside?.y ?? 0)
-      width: Style.space(3); height: beside?.height ?? 0; radius: width / 2
-      color: Commons.Color.accent
     }
     // The one that's under way, over everything else.
     Block {
@@ -153,7 +105,6 @@ Column {
       x: box.at.x - tray.x - width / 2; y: box.at.y - tray.y - height / 2
     }
   }
-  About { text: box.strings.t("bricks.how") }
 
   // ---- All there are -------------------------------------------------------
 
@@ -166,7 +117,7 @@ Column {
     value: "teams"
     onPicked: name => value = name
   }
-  readonly property real first: Style.space(64)
+  readonly property real first: Style.space(132)
 
   // A row for each part, with one for every side.
   component Sides: Grid {
@@ -216,31 +167,26 @@ Column {
     }
     Flow {
       id: things
-      width: parent.width - box.first - parent.spacing
-      spacing: parent.spacing
+      width: parent.width - box.first - shelf.spacing
+      spacing: shelf.spacing
       Repeater { model: shelf.bricks; delegate: Supply { required property string modelData; brick: modelData } }
     }
   }
   Sides { visible: drawers.value === "teams"; parts: Bricks.PARTS[box.which] }
   Sides { visible: drawers.value === "season"; parts: Bricks.SEASON }
 
-  // Each with what it is, as it isn't always to be seen from what it says.
+  // Each with its name, two abreast.
   Grid {
+    id: words
     visible: drawers.value === "game"
     width: parent.width
-    columns: 2; columnSpacing: Style.space(12); rowSpacing: Style.space(6)
+    columns: 2; spacing: Style.space(6)
     Repeater {
-      model: [].concat(...Bricks.WORDS[box.which].map(word => [{ word, isName: false }, { word, isName: true }]))
-      delegate: Loader {
-        id: entry
-        required property var modelData
-        height: Style.space(32)
-        sourceComponent: modelData.isName ? what : one
-        Component { id: one; Supply { brick: entry.modelData.word } }
-        Component {
-          id: what
-          Name { verticalAlignment: Text.AlignVCenter; text: box.strings.t("bricks." + entry.modelData.word) }
-        }
+      model: Bricks.WORDS[box.which]
+      delegate: Shelf {
+        required property string modelData
+        width: (words.width - words.spacing) / 2
+        name: modelData; bricks: [modelData]
       }
     }
   }
@@ -252,7 +198,6 @@ Column {
     name: "text"
     bricks: []
     TextField {
-      id: words
       width: Style.space(220)
       maximumLength: Bricks.MOST_LETTERS
       foreground: Commons.Color.popups.text
@@ -260,7 +205,7 @@ Column {
       onAccepted: {
         const key = "text." + text.trim()
         if (Bricks.isBrick(key, box.which)) box.save(Bricks.put(box.line, key, -1, box.line.length))
-        clear()
+        if (box.line.includes(key)) clear()
       }
     }
   }

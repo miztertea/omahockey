@@ -5,6 +5,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "../lib"
+import "../lib/Roam.js" as Roam
 import "../lib/Settings.js" as Settings
 import "controls"
 import "settings"
@@ -24,10 +25,11 @@ KeyboardPanel {
   readonly property var director: service.director
 
   readonly property var views: ["schedule", "calendar", "standings", "playoffs", "radio"]
-  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "hotkeys", "general"]
+  readonly property var settings: ["teams", "scorebug", "bar", "notifications", "general", "about"]
   property string page: "schedule"
   property string lastSetting: "teams"
   readonly property bool inSettings: settings.includes(page)
+  readonly property var keyed: views.concat("settings")     // by a number key, from 1
   property string section: ""           // the part of the bar it opens from
   property bool pinned: false
   signal dismissed()                    // done with, if it isn't pinned
@@ -49,7 +51,7 @@ KeyboardPanel {
   }
 
   // Pinned, it leaves the rest of the screen, and the keyboard, to the apps. But
-  // not while the hotkeys' page is waiting for some keys.
+  // not while a keybinding is waiting for some keys.
   readonly property Item catcher: current.item?.catcher ?? null
   yielding: pinned && !catcher
   WlrLayershell.layer: pinned && feed.config.fullscreen !== "over" ? WlrLayer.Top : WlrLayer.Overlay
@@ -64,8 +66,8 @@ KeyboardPanel {
   readonly property real room: fittedContentHeight(Infinity) - verticalContentInset - aboveView
   readonly property real tableGrow: Util.clamp(Math.min(fittedContentWidth(Infinity) / Style.space(1050),
     room / Style.space(640)), 1, 1.4)
-  readonly property real fullW: fittedContentWidth(Style.space(inSettings ? 700
-    : page === "standings" ? 1050 * tableGrow : page === "playoffs" ? bracketW : 1050)) - sidesW - sideW
+  readonly property real fullW: fittedContentWidth(Style.space(page === "standings" ? 1050 * tableGrow
+    : page === "playoffs" ? bracketW : 1050)) - sidesW - sideW
   // The bracket is as wide as it's of use for its height.
   readonly property real bracketW: Util.clamp((room / 0.62 + sidesW) / Style.space(1), 1050, 1560)
   readonly property real shrink: inSettings ? 1 : Math.min(1, room / Math.max(1, current.implicitHeight))
@@ -75,7 +77,7 @@ KeyboardPanel {
   contentWidth: targetW
   // Along with the panel's own height, which moves the same way.
   Behavior on contentWidth { enabled: menu.heightLive; EaseOut {} }
-  contentHeight: fittedContentHeight(aboveView + Math.max(view.contentHeight, inSettings ? pageButtons.height : 0))
+  contentHeight: fittedContentHeight(aboveView + Math.max(view.contentHeight, inSettings ? side.height : 0))
   readonly property real aboveView: header.height + layout.spacing
 
   // A page can be dressed as a team, down to the card itself.
@@ -91,12 +93,15 @@ KeyboardPanel {
     id: layout
     anchors.fill: parent
     spacing: Style.space(20)
-    // Escape is for the page first, if it has something open.
+    // The page goes first: Escape closes what it has open, and it can have a use
+    // for the arrows.
     Keys.onPressed: event => {
-      event.accepted = !!current.item?.press?.(event)
-      if (event.accepted || event.key !== Qt.Key_Escape) return
+      const view = menu.keyed[Number(event.text) - 1]
       event.accepted = true
-      menu.dismissed()
+      if (current.item?.press?.(event)) return
+      if (event.key === Qt.Key_Escape) menu.dismissed()
+      else if (view) { layout.forceActiveFocus(); menu.goTo(view) }
+      else event.accepted = menu.roam(event)
     }
 
     // Everybody's scores, for as long as somebody is looking.
@@ -133,7 +138,7 @@ KeyboardPanel {
         areaW: menu.screenW; areaH: menu.screenH
         onPlaced: at => menu.service.saveSettings({ menuAt: at })
       }
-      TabButtons { id: viewButtons; names: menu.views }
+      TabButtons { id: viewButtons; anchors.left: parent.left; names: menu.views }
       Row {
         id: corner
         anchors.right: parent.right
@@ -155,13 +160,26 @@ KeyboardPanel {
     Item {
       id: body
       width: parent.width; height: parent.height - menu.aboveView
-      PageButtons {
-        id: pageButtons
+      Column {
+        id: side
         visible: menu.inSettings
+        enabled: menu.open                // nothing is held any longer once it's closed
         width: Style.space(160)
-        pages: menu.named(menu.settings)
-        value: menu.page
-        onPicked: name => menu.goTo(name)
+        spacing: Style.space(20)
+        PageButtons {
+          width: parent.width
+          pages: menu.named(menu.settings)
+          value: menu.page
+          onPicked: name => menu.goTo(name)
+        }
+        ResetButtons {
+          width: parent.width
+          strings: menu.strings; config: menu.feed.config
+          page: menu.inSettings ? menu.page : "general"
+          section: menu.section
+          onChanged: values => menu.service.saveSettings(values)
+          onMoved: section => menu.moved(section)
+        }
       }
       // Scrolls on a screen too short for it.
       Flickable {
@@ -177,6 +195,16 @@ KeyboardPanel {
         // Switching something off can leave it scrolled past its new end.
         onContentHeightChanged: Util.clampContentY(view, contentY)
         WheelScroll { flickable: view }
+        // What the Tab key goes to comes into view.
+        readonly property Item focused: Window.activeFocusItem
+        onFocusedChanged: {
+          let item = focused
+          while (item && item !== contentItem) item = item.parent
+          if (!item || !focused.height) return
+          const top = focused.mapToItem(contentItem, 0, 0).y - ring, bottom = top + focused.height + 2 * ring
+          if (top < contentY) Util.clampContentY(view, top)
+          else if (bottom > contentY + height) Util.clampContentY(view, bottom - height)
+        }
         // Out in the padding.
         ScrollBar.vertical: ScrollMark {
           parent: layout.parent
@@ -207,12 +235,18 @@ KeyboardPanel {
     }
   }
 
+  // The arrows go to what's next to it, of all that Tab gets to in turn.
+  function roam(event) {
+    const key = Roam.arrow(event, Util.readingKey(event, true))
+    const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key]
+    return !!way && Roam.go(layout, way)
+  }
+
   // How far to stay from that side of the screen.
   function edge(side) { return side === barPos ? barThickness + gap : margin }
 
-  component CornerButton: PanelActionButton {
+  component CornerButton: SmallButton {
     anchors.verticalCenter: parent.verticalCenter
-    foreground: Commons.Color.popups.text
     fontSize: Style.font.icon
     size: Style.space(26)
   }
@@ -225,7 +259,8 @@ KeyboardPanel {
     onPicked: name => menu.goTo(name)
   }
   function named(pages) {
-    return pages.map(value => ({ value, label: strings.t("tab." + value), icon: Settings.PAGE_ICONS[value] }))
+    return pages.map(value => ({ value, label: strings.t("tab." + value), icon: Settings.PAGE_ICONS[value],
+      key: String(keyed.indexOf(value) + 1 || "") }))
   }
 
   // ---- Pages ---------------------------------------------------------------
@@ -238,6 +273,7 @@ KeyboardPanel {
     onPicked: id => menu.show(id)
     onRung: id => menu.service.ring(id)
     onCalendarAsked: menu.goTo("calendar")
+    onTeamsAsked: menu.goTo("teams")
   }
   readonly property Component calendarPage: CalendarTab {
     strings: menu.strings
@@ -296,37 +332,40 @@ KeyboardPanel {
     maxScale: menu.service.window.maxScale
     onChanged: values => menu.service.saveSettings(values)
     onSizing: scale => menu.service.window.previewSize(scale)
-    onSized: menu.service.window.endPreview()
+    onPlacing: x => menu.service.window.previewPlace(x)
+    onSettled: menu.service.window.endPreview()
     demoing: menu.director.demoing
     // Out of the way, to see it.
     onDemo: name => { menu.director.demo(name); if (name !== "off") menu.dismissed() }
   }
 
   readonly property Component notificationsPage: NotificationsTab {
-    words: menu.service.words
+    words: menu.service.words; hooks: menu.service.hooks
+    scroller: view
     strings: menu.strings
     feed: menu.feed
-    onChanged: values => menu.service.saveSettings(values)
-  }
-
-  readonly property Component hotkeysPage: HotkeysTab {
-    strings: menu.strings
-    feed: menu.feed
-    taken: menu.service.hotkeys.taken
     onChanged: values => menu.service.saveSettings(values)
   }
 
   readonly property Component generalPage: GeneralTab {
     strings: menu.strings
     feed: menu.feed
+    taken: menu.service.hotkeys.taken
     scroller: view
     onChanged: values => menu.service.saveSettings(values)
+    onLeaving: menu.dismissed()
+  }
+
+  readonly property Component aboutPage: AboutTab {
+    strings: menu.strings
+    feed: menu.feed
     onLeaving: menu.dismissed()
   }
 
   readonly property Component barPage: BarTab {
     strings: menu.strings
     feed: menu.feed
+    scroller: view
     vertical: menu.bar?.vertical ?? false
     section: menu.section
     onChanged: values => menu.service.saveSettings(values)

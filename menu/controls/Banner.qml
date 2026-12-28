@@ -25,6 +25,9 @@ Item {
 
   width: parent.width; height: Style.space(76)
   clip: true
+  // A picture, the same whichever way the language is read.
+  LayoutMirroring.enabled: false
+  LayoutMirroring.childrenInherit: true
 
   Canvas {
     readonly property color primary: banner.kit.primary
@@ -33,15 +36,10 @@ Item {
     onPrimaryChanged: requestPaint()
     onTrimChanged: requestPaint()
     onPaint: {
-      const c = getContext("2d"), unit = Style.space(100) / 100, lean = 9 * unit, { stage } = banner
-      c.reset()
-      c.beginPath(); c.roundedRect(0, 0, width, height, Style.cornerRadius, Style.cornerRadius); c.clip()
-      Paint.slab(c, height, lean, {
-        from: 0, to: width, straightFrom: true, straightTo: true, fill: Paint.shaded(c, height, width, 0, primary)
+      const unit = Style.space(100) / 100
+      Paint.banner(getContext("2d"), width, height, {
+        radius: Style.cornerRadius, lean: 9 * unit, stage: banner.stage, stripe: 4 * unit, unit, primary, trim
       })
-      Paint.beams(c, height, lean, [0.52, 0.63, 0.76].map(share => width * share), unit)
-      Paint.slab(c, height, lean, { from: 0, to: stage, straightFrom: true, fill: "rgba(0, 0, 0, 0.3)" })
-      Paint.slab(c, height, lean, { from: stage, to: stage + 4 * unit, fill: trim })
     }
   }
   Logo {
@@ -80,6 +78,7 @@ Item {
       font { pixelSize: Style.font.display; bold: true }
     }
     Label {
+      visible: text !== ""
       width: parent.width
       horizontalAlignment: words.side
       elide: Text.ElideRight

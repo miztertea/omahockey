@@ -62,11 +62,14 @@ function nickname(abbrev) {
   return twoWords ? twoWords[1] : team.name.split(" ").pop()
 }
 
+// Red, green and blue, each 0 to 1. Black for what isn't a color.
+function channels(color) {
+  return (/^#([0-9a-f]{6})$/i.exec(String(color))?.[1] ?? "000000").match(/../g).map(hex => parseInt(hex, 16) / 255)
+}
+
 // The first of some colors that nobody would take for this other one, or the
 // last: half the league wears navy or red.
 function apart(colors, other) {
-  const channels = color => (/^#([0-9a-f]{6})$/i.exec(String(color))?.[1] ?? "000000").match(/../g)
-    .map(hex => parseInt(hex, 16) / 255)
   const theirs = channels(other)
   const distance = color => Math.hypot(...channels(color).map((n, i) => n - theirs[i]))
   return colors.find(color => distance(color) > 0.33) ?? colors[colors.length - 1]
@@ -78,22 +81,18 @@ function trim({ primary, accent }) { return apart([accent, "#FFFFFF"], primary) 
 
 // Relative luminance, as WCAG has it: 0 for black, 1 for white.
 function luminance(color) {
-  const hex = /^#([0-9a-f]{6})$/i.exec(String(color))
-  if (!hex) return 0
-  const [r, g, b] = [0, 2, 4].map(at => {
-    const channel = parseInt(hex[1].slice(at, at + 2), 16) / 255
-    return channel <= 0.03928 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4)
-  })
+  const [r, g, b] = channels(color).map(n => n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
-
-function textOn(color) { return luminance(color) > 0.4 ? "#111111" : "#FFFFFF" }
 
 // How far apart two colors are, 1 to 21, as WCAG has it.
 function contrast(a, b) {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
   return (light + 0.05) / (dark + 0.05)
 }
+
+// White, unless that's hard to read: 3 is what WCAG asks of large letters.
+function textOn(color) { return contrast(color, "#FFFFFF") >= 3 ? "#FFFFFF" : "#111111" }
 
 // Which of a team's colors marks things on this background, or the other one
 // if they'd both be lost there.

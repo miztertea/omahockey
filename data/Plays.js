@@ -6,8 +6,8 @@
 //   { id, kind, team, who, other, what, more, mins, major, assists, score,
 //     period, periodType, maxRegulation, time }
 // kind is the league's name for it, who did it to or with other, and what is a
-// goal's or penalty's name, or one of the short ones below. Format.play has the
-// words for it.
+// goal's kind or a penalty's name, as in Events.js, or one of the short ones below.
+// Format.play has the words for it.
 
 // Who's in each. Turnovers are left out, as there are too many of them, and what
 // isn't here isn't shown.
@@ -51,7 +51,7 @@ function read(play, players, teams, maxRegulation) {
   const blocked = kind === "blocked-shot" && details.reason !== "teammate-blocked"
   const side = !blocked ? owner : owner === "away" ? "home" : "away"
   let what = "", more = ""
-  if (kind === "goal") what = Events.goalName(play.situationCode, side)
+  if (kind === "goal") what = Events.goalKind(play.situationCode, side)
   if (kind === "penalty") what = Events.infraction(details.descKey)
   if (kind === "missed-shot") what = missed(details.reason)
   if (kind === "stoppage") {

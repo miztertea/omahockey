@@ -48,6 +48,26 @@ test("during a game", () => {
   ["TOR 1–4 CAR · 2nd INT", "TOR 4–4 CAR · SO", "TOR 2–4 CAR · Final", "TOR @ CAR · Pregame"])
 })
 
+test("the score is the way around the teams are named, whoever is followed", () => {
+  const line = (...bricks) => ["CAR", "TOR", "BOS"].map(team =>
+    say(BarLine.pieces(bricks, Demo.game("live"), about([team]))))
+  // TOR 1, CAR 4: with nobody followed, ours is the home side.
+  assert.deepEqual(line("our.abbrev", "at", "their.abbrev", "dot", "score"),
+    ["CAR vs TOR · 4–1", "TOR @ CAR · 1–4", "CAR vs TOR · 4–1"])
+  assert.deepEqual(line("away.abbrev", "at", "home.abbrev", "dot", "score"), Array(3).fill("TOR @ CAR · 1–4"))
+  assert.deepEqual(line("score", "home.abbrev", "away.abbrev"), Array(3).fill("4–1 CAR TOR"))
+  assert.deepEqual(line("away.abbrev", "score"), Array(3).fill("TOR 1–4"))
+  assert.deepEqual(line("score", "at", "their.abbrev"), ["4–1 vs TOR", "1–4 @ CAR", "4–1 vs TOR"])
+  assert.deepEqual(line("score"), ["4–1", "1–4", "1–4"])
+})
+
+test("before the game there's one vs or @, and only between the teams", () => {
+  const pregame = (...bricks) => say(BarLine.pieces(bricks, { ...Demo.game("live"), state: "PRE" }, about(["CAR"], 0)))
+  assert.equal(pregame("our.abbrev", "at", "their.abbrev", "dot", "period", "score"), "CAR vs TOR · Pregame")
+  assert.equal(pregame("our.logo", "score", "at", "their.abbrev"), "[CAR] vs TOR")
+  assert.equal(pregame("away.abbrev", "score", "home.abbrev"), "TOR @ CAR")
+})
+
 test("the season, the channel, the last one, and your own words", () => {
   const parts = ["record", "place", "points", "streak", "lastTen", "goals"].map(part => "our." + part)
   assert.equal(next([...parts, "their.record"]),

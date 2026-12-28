@@ -47,7 +47,7 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual([end.active, end.next, end.over], [[IDS.bos], [IDS.next], [IDS.over, IDS.car]])
     assert.deepEqual([end.records, end.playoffs], [{ CAR: "22-4-3" }, playoffs])
     assert.match(end.logo, /^file:.*cache%20dir/)
-    assert.match(end.badLogo, /^http/, "a page that isn't a logo is not kept")
+    assert.equal(end.badLogo, "", "a page that isn't a logo is not kept")
     assert.ok(!league.looks[`gamecenter/${IDS.dal}/play-by-play`], "nobody follows that one")
     league.stop()
 
@@ -150,7 +150,7 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     { onSaid: (name, value) => logos.push(value.split("/").pop()) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(logos, ["CAR_dark.svg", "CAR.svg", "HFD_19791980-19911992.svg"], "the league's, then our own")
+    assert.deepEqual([...new Set(logos.filter(Boolean))], ["CAR.svg", "HFD_19791980-19911992.svg"])
   })
 
   test("looks further into a game only while it's open", async () => {
@@ -343,6 +343,25 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(requests <= (copies.length + 1) * 2 + 1, `${requests} requests for ${copies.length} copies`)
   })
 
+  test("says so once when a game is called off", async () => {
+    let looks = 0
+    const said = [], league = await listen(({ url }, response) => {
+      if (url !== "/v1/schedule/now") return response.writeHead(404).end()
+      const next = game(IDS.next, "CAR", "BOS", 5, "FUT")
+      if (looks++) next.gameScheduleState = "PPD"
+      response.end(JSON.stringify({ gameWeek: [{ date: day, games: [next] }] }))
+    })
+    const shell = run(`
+    Feed { id: feed; ${feedOptions(league.base, { cache: "off", settings: { teams: ["CAR"] } })}
+      onMoment: (game, kind) => root.say("moment", [kind, game.id, game.state]) }
+    Timer { interval: 1200; repeat: true; running: true; onTriggered: feed.refresh() }
+    Timer { interval: 4500; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.ok(looks >= 3, `${looks} looks`)
+    assert.deepEqual(said, [["off", IDS.next, "PPD"]])
+  })
+
   test("doesn't hurry, even if everything is out of date", async () => {
     let requests = 0
     const league = await listen(({ url }, response) => {
@@ -521,13 +540,32 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
       root.say("line", line.line.length)
       line.sent = []
     } }
-    Timer { interval: 3500; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => said.push(value) })
+    Timer { interval: 3500; running: true; onTriggered: {
+      root.say("line", line.log.reduce((sum, { requests, bytes }) => sum + requests + bytes, 0))
+      Qt.quit()
+    } }`, { onSaid: (name, value) => said.push(value) })
     assert.deepEqual(await shell.exited, [])
     server.stop()
-    assert.deepEqual(said, [3, 3], "no more than six in a minute, but for the live one")
+    assert.deepEqual(said.slice(0, 2), [3, 3], "no more than six in a minute, but for the live one")
+    assert.equal(said[2], 7 + 7 * 2, "each is counted, with its two bytes")
     assert.deepEqual(asked.slice(0, 4).sort(), ["/live", "/many", "/more", "/open"])
     assert.deepEqual(asked.slice(4), ["/full", "/quiet", "/quieter"])
     assert.ok(started[6] - started[5] > 300, "the quiet ones apart")
+  })
+
+  test("what was downloaded is still known after a restart", async () => {
+    const league = await openLeague(), dir = path.join(scratch, "usage"), file = path.join(dir, "usage.json")
+    const old = { at: Date.now() - 3 * 3600000, kind: "videos", requests: 2, bytes: 500 }
+    fs.mkdirSync(dir)
+    fs.writeFileSync(file, JSON.stringify({ log: [old] }))
+    const shell = run(`
+    Feed { ${feedOptions(league.base, { beat: 200, settings: { teams: ["CAR"] }, cache: "usage" })} }
+    Timer { interval: 3000; running: true; onTriggered: Qt.quit() }`)
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const { log } = JSON.parse(fs.readFileSync(file, "utf8"))
+    assert.deepEqual(log[0], old)
+    assert.ok(log.some(({ kind, bytes }) => kind === "schedule" && bytes > 0), "and the new with it")
   })
 
   test("the league says it's too much: nobody asks for a while", async () => {
@@ -575,21 +613,47 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(said.filter(Boolean), ["/b for b"])
   })
 
-  test("logos of other years: one without a name is nothing, and one that failed can be tried again", async () => {
-    const league = await openLeague(), said = []
+  test("a logo is asked for once somebody shows it, and one that failed when there's a new one", async () => {
+    const asked = [], said = []
+    const server = await listen(({ url }, response) => {
+      asked.push(url)
+      const isThere = !url.includes("BOS")
+      response.statusCode = isThere ? 200 : 404
+      response.end(isThere ? "<svg/>" : "")
+    })
     const shell = run(`
     Feed {
       id: feed
-      ${feedOptions(league.base, { cache: "old logos" })}
-      onSavedLogosChanged: root.say("read", 0)
+      ${feedOptions(server.base, { cache: "logos" })}
     }
-    function want() { feed.wantLogos(["", "nhl/BOS_19991999"]) }
-    Timer { interval: 1000; running: true; onTriggered: { root.say("start", 0); root.want() } }
-    Timer { interval: 2500; running: true; onTriggered: root.want() }
+    function show(...logos) {
+      logos.forEach(logo => feed.oldKit({ logo, primary: "", accent: "" }))
+      root.say("shown", [feed.kit("CAR").logo, feed.oldKit({ logo: "nhl/HFD_1", primary: "", accent: "" }).logo])
+    }
+    Timer { interval: 500; running: true; onTriggered: root.show("", "nhl/BOS_1") }
+    Timer { interval: 2500; running: true; onTriggered: root.show("nhl/BOS_1") }
     Timer { interval: 4000; running: true; onTriggered: Qt.quit() }`,
-    { onSaid: name => said.push(name) })
+    { onSaid: (name, value) => said.push(value) })
     assert.deepEqual(await shell.exited, [])
-    league.stop()
-    assert.deepEqual(said.slice(said.indexOf("start") + 1), ["read", "read"])
+    server.stop()
+    assert.deepEqual(said[0], ["", ""], "never the league's own address")
+    assert.deepEqual(said[1].map(logo => /^file:.*svg$/.test(logo)), [true, true])
+    const times = name => asked.filter(url => url.includes(name)).length
+    assert.deepEqual(["CAR", "HFD_1", "BOS_1"].map(times), [1, 1, 2])
+  })
+
+  test("with no way to the league it says so, and with nothing to show, that it's looking", async () => {
+    const said = []
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions("http://127.0.0.1:1", { cache: "nobody", settings: { teams: ["CAR"] } })}
+    }
+    function why() { root.say("why", [feed.whyEmpty(false, "none"), feed.whyEmpty(true, "none")]) }
+    Component.onCompleted: why()
+    Timer { interval: 1500; running: true; onTriggered: { root.why(); Qt.quit() } }`,
+    { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    assert.deepEqual(said, [["loading", "none"], ["unreachable", "none"]])
   })
 })

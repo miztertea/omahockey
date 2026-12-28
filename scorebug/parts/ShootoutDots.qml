@@ -6,7 +6,8 @@ Row {
   id: dots
 
   required property var bug
-  property var attempts: []
+  required property var team
+  readonly property var attempts: team.attempts
   property real size: 11
   property color takenColor: "#BDBDBD"
   property color emptyColor: "#555555"

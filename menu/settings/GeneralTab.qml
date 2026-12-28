@@ -1,32 +1,21 @@
 import QtQuick
 import qs.Commons
 import qs.Commons as Commons
-import "../../lib"
+import "../../data/Usage.js" as Usage
 import "../../lib/Settings.js" as Settings
 import "../controls"
 
-// Fetching in the background, and what's kept on disk.
+// Fetching in the background and what that takes, what's kept on disk, and the
+// keybindings.
 SettingsPage {
   id: root
   name: "general"
 
-  required property Flickable scroller      // what it scrolls in
-
+  property alias taken: keyBox.taken
+  property alias asking: keyBox.asking
+  readonly property Item catcher: keyBox.catcher
   readonly property var storage: feed.storage
-  readonly property var used: storage.used ?? { pictures: 0, logos: 0, league: 0, free: 0 }
-  readonly property real total: used.pictures + used.logos + used.league
-  // The kinds of files, from the most to the least vivid.
-  readonly property var kinds: [
-    { key: "pictures", color: Commons.Color.accent },
-    { key: "logos", color: Util.alpha(Commons.Color.accent, 0.6) },
-    { key: "league", color: Util.alpha(Commons.Color.popups.text, 0.6) }
-  ]
   signal leaving()                      // for the file manager
-
-  function sized(bytes) {
-    const unit = bytes >= 1e9 ? "gb" : bytes >= 1e6 ? "mb" : "kb", n = bytes / { gb: 1e9, mb: 1e6, kb: 1e3 }[unit]
-    return strings.t("bytes." + unit).arg(Commons.I18n.formatNumber(n, unit === "mb" && n < 100 ? 1 : 0))
-  }
 
   Component.onCompleted: storage.tidy()
   Connections {
@@ -35,100 +24,51 @@ SettingsPage {
   }
   Timer { id: justCleared; interval: 2000 }
 
-  Section {
-    title: root.strings.t("general.updates")
-    Column {
-      width: parent.width
-      spacing: Style.space(4)
-      Option { page: root; key: "autoRefresh" }
-      About { text: root.strings.t("general.updatesAbout") }
-    }
-    Column {
-      width: parent.width
-      spacing: Style.space(4)
-      Label { text: root.strings.t("option.delay") }
-      Slide {
-        id: delay
-        readonly property int seconds: Math.round(liveValue)
-        scroller: root.scroller
-        maximum: Settings.MAX_DELAY; step: 1
-        value: root.config.delay
-        nameOf: value => root.strings.t("unit.seconds").arg(Commons.I18n.formatNumber(Math.round(value)))
-        onReleased: value => root.changed({ delay: Math.round(value) })
-      }
-      About {
-        text: root.strings.t(delay.seconds < Settings.STEADY ? "general.delayShort" : "general.delayAbout")
-          .arg(Commons.I18n.formatNumber(Settings.STEADY))
-      }
-    }
+  readonly property color accent: Commons.Color.accent
+  readonly property color warning: Commons.Color.warning
+  readonly property color ink: Commons.Color.popups.text
+
+  function sized(bytes) {
+    const unit = bytes >= 1e9 ? "gb" : bytes >= 1e6 ? "mb" : "kb", n = bytes / { gb: 1e9, mb: 1e6, kb: 1e3 }[unit]
+    return strings.t("bytes." + unit).arg(Commons.I18n.formatNumber(n, unit === "mb" && n < 100 ? 1 : 0))
+  }
+  // [{ key, amount, color }, ...], for a Breakdown.
+  function named(group, parts) {
+    return parts.map(({ key, amount, color }) =>
+      ({ label: strings.t(group + key), amount, text: sized(amount), color }))
   }
 
   Section {
-    title: root.strings.t("general.every")
-    about: root.strings.t("general.everyAbout")
-    Repeater {
-      model: Object.keys(Settings.EVERY)
-      delegate: Choice {
-        required property string modelData
-        page: root; key: modelData; values: Settings.EVERY[modelData]
-        nameOf: minutes => root.strings.t(minutes < 60 ? "unit.minutes" : "unit.hours")
-          .arg(Commons.I18n.formatNumber(minutes < 60 ? minutes : minutes / 60))
-      }
+    title: root.strings.t("general.refresh")
+    Option { page: root; key: "autoRefresh" }
+    // It holds back what's open too, so it's here either way.
+    Slide {
+      page: root; key: "delay"
+      maximum: Settings.MAX_DELAY
+      value: root.config.delay; suggested: root.defaults.delay
+      nameOf: root.time
+      onReleased: delay => root.changed({ delay })
     }
-    About {
-      property real now: Date.now()
-      readonly property int lately: root.feed.traffic.sent.filter(at => at > now - 60000).length
-      Timer { interval: 1000; repeat: true; running: true; onTriggered: parent.now = Date.now() }
-      readonly property real bytes: root.feed.traffic.loads.filter(({ at }) => at > now - 3600000)
-        .reduce((sum, load) => sum + load.bytes, 0)
-      text: root.strings.t("general.traffic").arg(Commons.I18n.formatNumber(lately))
-        .arg(Commons.I18n.formatNumber(root.feed.traffic.most)).arg(root.sized(bytes))
+    Column {
+      visible: root.config.autoRefresh
+      width: parent.width
+      spacing: Style.space(12)
+      Repeater {
+        model: Object.keys(Settings.EVERY)
+        delegate: Steps {
+          required property string modelData
+          page: root; key: modelData; values: Settings.EVERY[modelData]
+          labelOf: minutes => root.time(minutes * 60)
+        }
+      }
+      Heading { text: root.strings.t("general.network") }
+      Network {}
     }
   }
 
   Section {
     title: root.strings.t("general.cache")
-    about: root.strings.t("general.cacheAbout")
-
-    Column {
-      width: parent.width
-      spacing: Style.space(8)
-      opacity: root.storage.used ? 1 : 0
-
-      Item {
-        width: parent.width; height: amount.height
-        Label {
-          id: amount
-          text: root.sized(root.total)
-          font.pixelSize: Style.font.title
-          font.bold: true
-        }
-        Label {
-          anchors.left: amount.right; anchors.leftMargin: Style.space(8)
-          anchors.baseline: amount.baseline
-          text: root.strings.t("general.cacheOf").arg(root.strings.t("cacheLimit." + root.config.cacheLimit))
-          muted: true
-        }
-        Label {
-          anchors.right: parent.right
-          anchors.baseline: amount.baseline
-          text: root.strings.t("general.diskFree").arg(root.sized(root.used.free))
-          muted: true
-        }
-      }
-      Meter { width: parent.width }
-      Row {
-        spacing: Style.space(18)
-        Repeater { model: root.kinds; delegate: Kind {} }
-      }
-    }
-
-    Choice { page: root; key: "cacheLimit"; values: Settings.CACHE_LIMITS }
-    Choice { page: root; key: "cacheDays"; values: Settings.CACHE_DAYS }
-    About { text: root.strings.t("general.cacheRules") }
-
-    Row {
-      anchors.right: parent.right
+    corner: Row {
       spacing: Style.space(8)
       TextButton {
         text: root.strings.t("general.cacheView")
@@ -139,45 +79,93 @@ SettingsPage {
         onClicked: root.storage.clear()
       }
     }
+    Cache {}
+    Steps { page: root; key: "cacheLimit"; values: Settings.CACHE_LIMITS }
+    Steps { page: root; key: "cacheDays"; values: Settings.CACHE_DAYS }
   }
 
-  // How full it is, by kind.
-  component Meter: Rectangle {
-    id: meter
-    height: Style.space(10)
-    radius: Style.cornerRadius
-    color: Util.alpha(Commons.Color.popups.text, 0.1)
-    clip: true
-    Row {
-      Repeater {
-        model: root.kinds
-        delegate: Rectangle {
-          required property var modelData
-          readonly property real part: root.used[modelData.key] / Math.max(root.config.cacheLimit * 1e6, root.total)
-          width: part > 0 ? Math.max(Style.space(2), Math.round(meter.width * part)) : 0
-          height: meter.height
-          color: modelData.color
-          Behavior on width { EaseOut {} }
-        }
-      }
-    }
+  Section {
+    title: root.strings.t("hotkeys.title")
+    KeyBox { id: keyBox; page: root }
   }
 
-  component Kind: Row {
-    id: kind
-    required property var modelData
-    spacing: Style.space(6)
-    Rectangle {
-      anchors.verticalCenter: parent.verticalCenter
-      width: Style.space(8); height: width
-      radius: Math.min(Style.cornerRadius, width / 2)
-      color: kind.modelData.color
-    }
+  // An amount, what goes with it, and something at the far end.
+  component Amount: Item {
+    id: amount
+    property alias text: number.text
+    property alias more: more.text
+    property alias end: end.text
+    width: parent.width; height: number.height
+    Label { id: number; font.pixelSize: Style.font.title; font.bold: true }
     Label {
-      text: root.strings.t("cacheKind." + kind.modelData.key)
-      font.pixelSize: Style.font.caption
+      id: more
+      anchors { left: number.right; leftMargin: Style.space(8); baseline: number.baseline }
       muted: true
     }
-    Label { text: root.sized(root.used[kind.modelData.key]); font.pixelSize: Style.font.caption }
+    Label {
+      id: end
+      anchors { right: parent.right; baseline: number.baseline }
+      muted: true
+    }
+  }
+
+  component Network: Column {
+    id: network
+    property int hours: 1
+    property real now: Date.now()
+    readonly property var traffic: root.feed.traffic
+    readonly property var used: Usage.sum(traffic.log, now - hours * 3600000)
+    // Not since before it was counting.
+    readonly property real minutes: Math.max(1, Math.min(hours * 60, (now - (traffic.log[0]?.at ?? now)) / 60000))
+    width: parent.width
+    spacing: Style.space(12)
+
+    Timer { interval: 5000; repeat: true; running: network.visible; onTriggered: network.now = Date.now() }
+
+    Segments {
+      width: parent.width
+      stretch: true
+      options: [1, 24].map(hours => ({ value: String(hours), label: root.strings.t("hours." + hours) }))
+      value: String(network.hours)
+      onPicked: hours => network.hours = Number(hours)
+    }
+    Amount {
+      text: root.sized(network.used.bytes)
+      more: root.strings.tn("network.requests", network.used.requests)
+        .arg(Commons.I18n.formatNumber(network.used.requests))
+      end: root.strings.t("network.average")
+        .arg(Commons.I18n.formatNumber(network.used.requests / network.minutes, 1))
+    }
+    Breakdown {
+      whole: network.used.bytes
+      parts: root.named("network.", [
+        { key: "live", color: root.accent }, { key: "stats", color: Util.alpha(root.accent, 0.5) },
+        { key: "videos", color: root.warning }, { key: "schedule", color: Util.alpha(root.warning, 0.5) },
+        { key: "standings", color: Util.alpha(root.ink, 0.85) }, { key: "pages", color: Util.alpha(root.ink, 0.5) },
+        { key: "pictures", color: Util.alpha(root.ink, 0.25) }
+      ].map(part => Object.assign(part, { amount: network.used.kinds[part.key] })))
+    }
+  }
+
+  component Cache: Column {
+    id: cache
+    readonly property var used: root.storage.used ?? { pictures: 0, logos: 0, league: 0, free: 0 }
+    readonly property real total: used.pictures + used.logos + used.league
+    width: parent.width
+    spacing: Style.space(12)
+    opacity: root.storage.used ? 1 : 0
+
+    Amount {
+      text: root.sized(cache.total)
+      more: root.strings.t("general.cacheOf").arg(root.strings.t("cacheLimit." + root.config.cacheLimit))
+      end: root.strings.t("general.diskFree").arg(root.sized(cache.used.free))
+    }
+    Breakdown {
+      whole: Math.max(root.config.cacheLimit * 1e6, cache.total)
+      parts: root.named("cacheKind.", [
+        { key: "pictures", color: root.accent }, { key: "logos", color: Util.alpha(root.accent, 0.6) },
+        { key: "league", color: Util.alpha(root.ink, 0.6) }
+      ].map(part => Object.assign(part, { amount: cache.used[part.key] })))
+    }
   }
 }

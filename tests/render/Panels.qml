@@ -14,7 +14,7 @@ Sheet {
 
   name: "Panels"
   wallpaper: true
-  Traffic { id: line; protocols: "=https"; beat: 10000 }
+  Traffic { id: line; protocols: sheet.protocols; beat: 10000 }
   readonly property var album: Album {
     cacheDir: Quickshell.env("HOME") + "/.cache/omarchy/miztertea.omahockey"; traffic: line
   }

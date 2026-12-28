@@ -15,10 +15,11 @@ Item {
   property var game: null
   readonly property real now: ticks.date.getTime()
   readonly property real seconds: game ? Game.secondsLeft(game, now) : 0
+  readonly property bool old: !!game && Game.isOld(game, now)
   readonly property real penaltySeconds: game ? Game.penaltyLeft(game, now) : -1
 
   SystemClock {
     id: ticks
-    enabled: clock.listShown || (clock.shown && !!clock.game && Game.counts(clock.game))
+    enabled: clock.listShown || (clock.shown && !!clock.game && Game.isLive(clock.game.state))
   }
 }

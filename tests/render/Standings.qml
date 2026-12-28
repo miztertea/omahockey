@@ -9,7 +9,7 @@ Sheet {
   id: sheet
 
   readonly property var feed: ({
-    config: Settings.read({ teams: ["CAR", "BOS"] }), kit: kitFor,
+    config: Settings.read({ teams: ["CAR", "BOS"] }), kit: kitFor, whyEmpty: (isKnown, none) => none,
     standings: Standings.cleanTable(Teams.TEAMS.map(({ abbrev }, i) => {
       const rank = i % 8 + 1, wins = 30 - 2 * rank, losses = 4 + 2 * rank
       return {

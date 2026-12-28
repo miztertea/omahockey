@@ -13,25 +13,27 @@ the maintainer merges. Security problems go [another way](SECURITY.md).
 | `Service.qml` | The long-lived half: ties the feed, the director and the scorebug together, and takes commands |
 | `BarWidget.qml` | The puck in the bar, and the menu's anchor |
 | `Notifier.qml` | Desktop notifications |
+| `Webhooks.qml` | The same to other services; `lib/Webhooks.js` has how each wants them |
 | `Tuner.qml`, `Radio.qml` | Which radio broadcast is on, and what plays it |
 | `Hotkeys.qml` | Puts the hotkeys into Hyprland while it runs |
 | `data/` | Getting the league's data and making sense of it. `Feed.qml` fetches the games and `Almanac.qml` everything else; the `.js` files parse, and check everything on the way in |
 | `lib/` | Settings, times and scores in words, demo games |
 | `scorebug/` | `Director.qml` decides what's up and when, `ScorebugWindow.qml` where, and `ScoreBug.qml` draws it with one of the `designs/` made of `parts/`, with what opens under it in `panel/` |
-| `menu/` | A file for each tab, with those of the settings in `settings/`, made of `controls/` |
+| `menu/` | A file for each tab, with those of the settings in `settings/`, and parts of the larger ones in `calendar/` and `playoffs/`, made of `controls/` |
 | `i18n/` | Every string. Another language is another file |
 | `tests/` | Comes along when you install it, but never runs |
 | `tools/` | `report.sh` gathers what a bug report needs, and `springs.js` adds the latest finished playoffs to `data/springs.json`, once a year |
 
 ## Testing
 
-`sh tests/all.sh` runs all that need no screen, as GitHub does for every change. They need
+`sh tests/all.sh` runs all that need no screen, as GitHub does for every change. GitHub also
+draws each of the pictures below, with `OFFLINE=1`, and an error in one fails too. They need
 Node 22 and Omarchy. Or one at a time:
 
 ```bash
 node --test tests/unit/*.test.js       # parsing, schedule, bracket, settings
-node --test tests/shell/*.test.js      # the real feed and director against a pretend NHL
-sh tests/lint.sh                       # qmllint, with Omarchy's own modules
+node --test tests/shell/*.test.js      # the real feed, director, menu and webhooks, against pretend servers
+sh tests/lint.sh                       # qmllint, with Omarchy's own modules, and no line over 120
 sh tests/render.sh Designs out.png     # every design in every situation, in one picture
 sh tests/render.sh Panels out.png      # every page of the panel under it
 sh tests/render.sh Brackets out.png    # the playoffs, from projected to won
@@ -74,11 +76,12 @@ then draw it in every situation with `tests/render.sh`.
 
 Copy `i18n/en.json` to your language's code, such as `fr.json`, and translate the values.
 What's missing falls back to English. `%1` and the like are filled in, so keep them, in
-whatever order your language needs.
+whatever order your language needs. What the league writes itself stays as it is: names, penalties,
+and short forms such as a W3 streak.
 
 ## Releasing
 
 Everybody gets what's on `main` with their next update, so it has to work at all times, and
 only takes pull requests. For a release, merge one with the version in `manifest.json` and
-what's new in `CHANGELOG.md`, and push a tag: `git tag v0.20.0 && git push origin v0.20.0`. GitHub tests it and writes the release, which
-can't be changed after.
+what's new in `CHANGELOG.md`, and push a tag: `git tag v1.2.3 && git push origin v1.2.3`.
+GitHub tests it and writes the release, which can't be changed after.

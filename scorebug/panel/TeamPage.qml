@@ -23,7 +23,7 @@ Column {
   function card(p, over) {
     return {
       player: p.player, team: half.abbrev, photo: p.photo, who: p.who, over,
-      under: p.position === "G" ? strings.t("team.goalieLine").arg(p.wins).arg(Format.saves(p.saved))
+      under: p.position === "G" ? strings.t("team.goalieLine").arg(p.wins).arg(bug.saves(p.saved))
         : strings.t("recap.points").arg(p.goals).arg(p.assists)
     }
   }

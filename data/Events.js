@@ -4,19 +4,15 @@
 // The goals and penalties in a game, from its play-by-play:
 //   { period, periodType, maxRegulation, time, kind, team, player, who, number, photo, what, mins, major }
 // kind is "goal" or "penalty", player the league's number for whoever it was,
-// who their last name, and what the rulebook's name for it. A goal also has
-// { first, total, assists }: the rest of the scorer's name, their goals this
-// season, and who set it up, as { player, who, photo }.
+// who their last name, or "" for the bench. what is the rulebook's name for a penalty,
+// and for a goal its goalKind. A goal also has { first, total, assists }: the rest of
+// the scorer's name, their goals this season, and who set it up, as { player, who, photo }.
 
 const MAX_EVENTS = 150
 
 // Penalties that put a team a man down; misconducts don't. Fights count too,
 // even though they usually offset.
 const SHORTHANDED = ["MIN", "MAJ", "BEN", "MAT"]
-
-const GOALS = {
-  even: "Goal", powerPlay: "Power-Play Goal", shortHanded: "Short-Handed Goal", emptyNet: "Empty-Net Goal"
-}
 
 // The feed's names for penalties that don't simply read as the rulebook's.
 const INFRACTIONS = {
@@ -66,12 +62,12 @@ function onIce(code) {
 }
 
 // The code on a goal is the situation it was scored in.
-function goalName(code, side) {
+function goalKind(code, side) {
   const ice = onIce(code)
-  if (!ice) return GOALS.even
+  if (!ice) return "even"
   const us = ice[side], them = ice[side === "home" ? "away" : "home"]
-  if (!them.goalie) return GOALS.emptyNet
-  return us.skaters > them.skaters ? GOALS.powerPlay : us.skaters < them.skaters ? GOALS.shortHanded : GOALS.even
+  if (!them.goalie) return "emptyNet"
+  return us.skaters > them.skaters ? "powerPlay" : us.skaters < them.skaters ? "shortHanded" : "even"
 }
 
 function sweater(value) {
@@ -102,7 +98,7 @@ function penalty(details, player) {
     mins: Clean.integer(details.duration, 10),
     major: type === "MAJ" || type === "MAT"
     // A bench minor goes against the bench, not a player.
-  }, type === "BEN" ? { player: "", who: "Bench", number: "", photo: "" } : player)
+  }, type === "BEN" ? { player: "", who: "", number: "", photo: "" } : player)
 }
 
 // Equal time to both sides at the same moment is no power play, so it isn't
@@ -156,7 +152,7 @@ function fromPlays(plays, players, teams, maxRegulation) {
       event = penalty(details, { player, who, number, photo })
     }
     // A shootout's goals are kept apart: see Game.js.
-    else if (periodType !== "SO") event = goal(details, goalName(play.situationCode, side), players, team)
+    else if (periodType !== "SO") event = goal(details, goalKind(play.situationCode, side), players, team)
     if (event) events.push(Object.assign(event, {
       team, time, periodType, maxRegulation, period: Clean.integer(descriptor.number, 20)
     }))

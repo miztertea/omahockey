@@ -10,6 +10,7 @@ import "lib/BarLine.js" as BarLine
 import "lib/Bricks.js" as Bricks
 import "lib/Settings.js" as Settings
 import "menu"
+import "menu/controls"
 
 // The line in the bar about the game that's on, or the next one, as it's put
 // together in the settings. Left click shows or hides the scorebug, right click
@@ -140,7 +141,7 @@ BarWidget {
 
   // Counts down with the scorebug, between readings of the game's clock.
   readonly property real now: ticks.date.getTime()
-  SystemClock { id: ticks; enabled: (root.director?.board ?? []).some(game => game.running) }
+  SystemClock { id: ticks; enabled: (root.director?.board ?? []).some(game => Game.isLive(game.state)) }
 
   // What there is to tell about: a game on the board, if one is on, or over for
   // no longer than the settings say.
@@ -184,10 +185,12 @@ BarWidget {
     const shown = vertical ? told.filter(isPicture).slice(0, 1) : BarLine.joined(told)
     return shown.length ? shown : [puck]
   }
+  readonly property bool old: !!tonight && !director.demoing && Game.isOld(tonight, now)
   readonly property string shownLine: previewText || BarLine.text(pieces)
 
   Row {
     id: line
+    opacity: root.old ? 0.5 : 1
     Repeater {
       // By number, so that the clock doesn't make them all anew.
       model: root.previewText !== "" ? 1 : root.pieces.length
@@ -200,11 +203,15 @@ BarWidget {
         hasVisualContent: true
         fixedWidth: isPicture && !root.vertical ? Style.bar.iconSlot : -1
         fixedHeight: isPicture && root.vertical ? Style.bar.iconSlot : -1
-        Logo {
+        Loader {
           anchors.centerIn: parent
-          width: Style.space(24); height: width
-          visible: !!part.piece.logo
-          source: visible ? root.feed.kit(part.piece.logo).logo : ""
+          active: !!part.piece.logo
+          sourceComponent: TeamBadge {
+            width: Style.space(24); height: width
+            abbrev: part.piece.logo ?? ""
+            kitFor: root.feed.kit
+            beside: Commons.Color.bar.text
+          }
         }
         RadioWaves {
           anchors.centerIn: parent
@@ -219,8 +226,9 @@ BarWidget {
 
   component Part: WidgetButton {
     bar: root.bar
-    // What was left out is in the tooltip.
-    tooltipText: (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
+    // What was left out is in the tooltip. With nobody asking, the league isn't to blame.
+    tooltipText: (root.old && root.feed.updating ? catalog.t("unreachable") + "\n" : "")
+      + (root.fullLine !== root.shownLine && root.fullLine ? root.fullLine + "\n" : "")
       + (root.onAir ? catalog.t("radio.team").arg(root.service?.radio.team ?? "") + "\n" : "")
       + catalog.t(root.following ? "tooltip" : "tooltipEmpty")
     active: !!root.director && root.director.goalFlash
