@@ -18,6 +18,7 @@ What's new in each version. Until 1.0, anything may still change.
 **New: a steady clock, in step with your broadcast**
 - Everything runs 25 seconds behind the game, so the clock knows where it's headed and
   doesn't jump back at a whistle
+- Every clock on the screen ticks at the same moment, on the second
 - Is your broadcast further behind? Set the **Delay** to match, up to 2 minutes. Or take
   the news as soon as it's there, at 0
 

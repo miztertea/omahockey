@@ -278,7 +278,8 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(scores, scores.map((score, i) => (scores[0] + i) % 90), "none missed, none twice")
     for (const { at } of copies.slice(1)) assert.ok(at % PERIOD < 1400, `${at % PERIOD} ms late`)
     for (const { at, age } of copies) {
-      assert.ok(age < 1100 && (at % PERIOD < 1000 || age >= 900), "a reading is as old as its copy")
+      const off = (at - age) % PERIOD
+      assert.ok(Math.min(off, PERIOD - off) < 10, `${off} ms: a reading is from when its copy was published`)
     }
     assert.ok(requests <= copies.length * 2 + 1, `${requests} requests for ${copies.length} copies`)
   })
@@ -406,6 +407,28 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     const [none, again] = seen("logos")
     assert.ok(none === 0 && again > 30, `${none} logos, then ${again}`)
     assert.deepEqual(fs.readdirSync(dir).sort(), ["league.json", "logos", "notes.txt"])
+  })
+
+  test("the clock on the screen changes on the second, whenever a reading comes in", async () => {
+    const league = await openLeague(), seen = []
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { beat: 700, cache: "ticks", settings: { teams: ["CAR"], delay: 2 } })}
+      onUpdated: dial.game = readings[currentId] ?? null
+    }
+    GameClock {
+      id: dial
+      shown: true
+      readonly property int digits: Math.ceil(seconds - 0.001)
+      onDigitsChanged: root.say("digits", [Date.now() % 1000, digits])
+    }
+    Timer { interval: 7000; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.ok(seen.length > 3, "it runs")
+    // The first is as the game comes up.
+    for (const [at] of seen.slice(1)) assert.ok(at < 250 || at > 980, `${at} ms into the second`)
   })
 
   test("a live game goes first, what's open next, and the rest in between", async () => {

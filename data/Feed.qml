@@ -132,7 +132,7 @@ Item {
       if (reading) {
         // It's over: what was still to come up is older.
         root.waiting = root.waiting.filter(({ id }) => id !== reading.id)
-        root.put([Object.assign(reading, { feed: "game", taken: Date.now() })])
+        root.put([Object.assign(reading, { feed: "game", taken: tick() })])
       }
       if (wanted !== game) root.look(wanted)
       else if (!reading) root.lookFailed()
@@ -411,15 +411,19 @@ Item {
   readonly property int delay: config.delay * 1000
   property var waiting: []
 
+  // All of it by the whole second. That's when the clocks on the screen tick, so
+  // what they show never changes in between, and when the league publishes.
+  function tick() { return Math.floor(Date.now() / 1000) * 1000 }
+
   function receive(list, feed, age) {
-    const at = Date.now()
+    const at = tick()
     list.forEach(game => { game.feed = feed; game.taken = at - age * 1000 + delay })
     // Not with nothing to show meanwhile, or no play-by-play.
     const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
-    const first = list.filter(game => !delay || isMissing(game)), rest = list.filter(game => !first.includes(game))
+    const first = list.filter(isMissing), rest = list.filter(game => !first.includes(game))
     waiting = waiting.concat(rest)
     if (first.length) put(first)
-    if (rest.length) {
+    if (delay && rest.length) {
       readings = aimed(readings)
       others = aimed(others)
       updated()
@@ -429,7 +433,7 @@ Item {
 
   // Readings by id, with their clocks headed for the next ones.
   function aimed(shown) {
-    const at = Date.now(), result = {}
+    const at = tick(), result = {}
     Object.keys(shown).forEach(id => {
       const next = waiting.find(game => game.id === id && game.feed === shown[id].feed)
       result[id] = next ? Game.headFor(shown[id], next, at) : shown[id]
@@ -439,7 +443,7 @@ Item {
 
   // On the screen, their clocks going on from the last ones.
   function put(list) {
-    const at = Date.now(), fresh = {}
+    const at = tick(), fresh = {}
     list.forEach(game => {
       Game.goOnFrom(readings[game.id] ?? others[game.id], game, at)
       fresh[game.id] = game
@@ -454,7 +458,8 @@ Item {
     id: release
     function set() {
       if (!root.waiting.length) return
-      interval = Math.max(1, Math.min(...root.waiting.map(game => game.taken)) - Date.now())
+      const due = Math.min(...root.waiting.map(game => game.taken))
+      interval = Math.max(1, Math.max(due, root.tick() + 1000) - Date.now())
       restart()
     }
     onTriggered: {

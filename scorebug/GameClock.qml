@@ -1,7 +1,9 @@
 import QtQuick
+import Quickshell
 import "../data/Game.js" as Game
 
-// The scorebug's clock, ticking between two readings.
+// The scorebug's clock, ticking between two readings. On the second, like every
+// other clock on the screen.
 Item {
   id: clock
 
@@ -11,20 +13,12 @@ Item {
   property bool listShown: false
 
   property var game: null
-  property real now: Date.now()
+  readonly property real now: ticks.date.getTime()
   readonly property real seconds: game ? Game.secondsLeft(game, now) : 0
   readonly property real penaltySeconds: game ? Game.penaltyLeft(game, now) : -1
 
-  function set(next) {
-    now = Date.now()
-    game = next
-  }
-
-  Timer {
-    interval: 200
-    repeat: true
-    triggeredOnStart: true
-    running: clock.listShown || (clock.shown && !!clock.game && Game.counts(clock.game))
-    onTriggered: clock.now = Date.now()
+  SystemClock {
+    id: ticks
+    enabled: clock.listShown || (clock.shown && !!clock.game && Game.counts(clock.game))
   }
 }
