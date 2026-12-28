@@ -26,20 +26,26 @@ Item {
   Component {
     id: poster
     // The address and the token go in by stdin: anyone here can read a command line.
-    // It isn't sent on to somewhere else, and tries again if the service is busy. Not
-    // if it's only slow, or the same could come twice.
+    // It isn't sent on to somewhere else. Only a service that says it's too busy gets
+    // it again: after any other trouble it may have it already.
     Process {
       id: process
       required property string hook
       required property string input
+      property int tries: 3
       command: ["curl", "-q", "--silent", "--globoff", "--proto", "=http,https", "--max-time", "30",
-        "--retry", "2", "--retry-max-time", "30", "--output", "/dev/null", "--write-out", "%{http_code}",
-        "--config", "-"]
+        "--output", "/dev/null", "--write-out", "%{http_code}", "--config", "-"]
       running: true
-      stdinEnabled: true
       stdout: StdioCollector { id: answer; waitForEnd: true }
+      onRunningChanged: if (running) stdinEnabled = true
       onStarted: { write(input); stdinEnabled = false }
-      onExited: Qt.callLater(() => { hooks.note(hook, Number(answer.text) || 0); process.destroy() })
+      onExited: Qt.callLater(() => {
+        const code = Number(answer.text) || 0
+        if ([429, 503].includes(code) && --tries) { again.start(); return }
+        hooks.note(hook, code)
+        process.destroy()
+      })
+      readonly property Timer again: Timer { interval: 3000; onTriggered: process.running = true }
     }
   }
 }

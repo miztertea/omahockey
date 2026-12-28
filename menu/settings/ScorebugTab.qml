@@ -118,7 +118,7 @@ SettingsPage {
       })
     }
     Steps {
-      visible: root.config.show === "moments"
+      visible: root.config.show !== "asked"
       page: root; key: "upFor"; values: Settings.UP_FOR; labelOf: root.time
     }
     Steps { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS; labelOf: root.time }

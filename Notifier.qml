@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.Commons as Commons
 import "data/Game.js" as Game
+import "data/Schedule.js" as Schedule
 import "data/Teams.js" as Teams
 import "lib/Bricks.js" as Bricks
 import "lib/Demo.js" as Demo
@@ -71,13 +72,13 @@ QtObject {
   function sendSample(kind, teams) { send(...sample(kind, teams)) }
 
   function ours(game) {
-    const away = game.away.abbrev || game.away, home = game.home.abbrev || game.home
+    const [away, home] = Schedule.teamsOf(game)
     return isFavorite(away) ? away : home
   }
   // The teams, and with a score once there is one.
   function matchup(game) {
-    return strings.t("matchup").arg(Teams.nickname(game.away.abbrev || game.away))
-      .arg(Teams.nickname(game.home.abbrev || game.home))
+    const [away, home] = Schedule.teamsOf(game).map(Teams.nickname)
+    return strings.t("matchup").arg(away).arg(home)
   }
   function score(game) { return Game.isLive(game.state) || Game.isFinal(game.state) ? Format.score(game) : "" }
   function clock(game) { return Format.period(game, strings) + " " + Format.clock(game.seconds) }

@@ -98,9 +98,9 @@ Column {
         width: parent.width - x
         options: Webhooks.SERVICES.map(value => ({ value, label: box.strings.t("service." + value) }))
         value: box.service
-        // Another one's address is no good to it. Picking undoes the binding.
+        // Picking undoes the binding.
         onChanged: service => {
-          scope.changed({ service, on: false })
+          scope.changed({ service })
           value = Qt.binding(() => box.service)
         }
       }

@@ -342,8 +342,9 @@ Item {
       if (ours) root.popUpFor("upPowerPlay", game)
     }
     function onMoment(game, kind, side, about) {
-      // In and out again with every whistle, or a goal under review: once will do.
-      const isOnce = ["pulled", "hatTrick"].includes(kind)
+      // In and out again with every whistle, a goal under review, or a copy that
+      // leaves out the penalties: once will do.
+      const isOnce = ["pulled", "hatTrick", "fight"].includes(kind)
       if (!isOnce || root.isFirst(kind + side + about, game)) root.tell(kind, game, side, about)
     }
     function onOvertime(game) { root.tell("overtime", game); root.popUpFor("upOvertime", game) }

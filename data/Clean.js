@@ -5,11 +5,14 @@
 // anything longer or larger than the scorebug is ready for.
 
 const MAX_BYTES = 3000000
+// With a key like that, an object can't be made into a string or a number. A letter
+// can also be there by its number.
+const spelled = word => word.replace(/./g, c => `(${c}|\\\\u00${c.charCodeAt(0).toString(16)})`)
+const SPOILT = new RegExp(`"(${spelled("toString")}|${spelled("valueOf")})"\\s*:`, "i")
 
 function parseJson(text) {
   const raw = String(text || "")
-  // With one of those, an object can't be made into a string or a number.
-  if (!raw || raw.length > MAX_BYTES || /"(toString|valueOf)"\s*:/.test(raw)) return null
+  if (!raw || raw.length > MAX_BYTES || SPOILT.test(raw)) return null
   try {
     const value = JSON.parse(raw)
     return value && typeof value === "object" ? value : null

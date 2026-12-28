@@ -164,7 +164,7 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
 
   test("and for anything else that's picked", async () => {
     const league = await openLeague(), said = []
-    const picked = ["PowerPlay", "Kill", "Pulled", "Milestone", "Off"].map(kind => ["notify" + kind, true])
+    const picked = ["PowerPlay", "Kill", "Pulled", "Fight", "Milestone", "Off"].map(kind => ["notify" + kind, true])
     const settings = { teams: ["CAR"], notifications: true, ...Object.fromEntries(picked) }
     const shell = run(`
     Feed { id: league; ${feedOptions(league.base, { beat: 60000, settings, cache: "told" })} }
@@ -177,13 +177,16 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
       league.moment(game, "pulled", "away", "")
       league.moment(game, "pulled", "away", "")
       league.moment(game, "fight", "", "Reaves – Carrier")
+      league.moment(game, "fight", "", "Reaves – Carrier")
+      league.moment(game, "break", "", game)
       league.milestone(game, { team: "CAR", who: "Hall" })
       league.moment(league.nextGames[0], "off", "", "")
       Qt.quit()
     } }`, { onSaid: (name, value) => said.push(value) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(said, ["powerPlay home", "kill home", "pulled away", "milestone home Hall", "off"])
+    assert.deepEqual(said, ["powerPlay home", "kill home", "pulled away", "fight  Reaves – Carrier",
+      "milestone home Hall", "off"])
   })
 
   test("none unless they're on", async () => {

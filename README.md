@@ -116,14 +116,20 @@ the Canes are the Whalers.
 
 <table>
 <tr>
-<td width="33%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
-<td width="33%" valign="top"><b>Menu Bar</b><br>Build your own line, piece by piece</td>
-<td width="33%" valign="top"><b>Keybindings</b><br>Click one, press the keys</td>
+<td width="50%" valign="top"><b>Scorebug</b><br>How it looks, where, and when</td>
+<td width="50%" valign="top"><b>Menu Bar</b><br>Build your own line, piece by piece</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/scorebug.png" alt="Settings: Scorebug"></td>
 <td valign="top"><img src="docs/bar.png" alt="Settings: Menu Bar"></td>
-<td valign="top"><img src="docs/hotkeys.png" alt="Settings: Keybindings"></td>
+</tr>
+<tr>
+<td valign="top"><b>Notifications</b><br>What for, and how they read. Webhooks are under them</td>
+<td valign="top"><b>General</b><br>What it downloads and keeps, and the keybindings</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/notifications.png" alt="Settings: Notifications"></td>
+<td valign="top"><img src="docs/general.png" alt="Settings: General"></td>
 </tr>
 </table>
 
@@ -135,7 +141,7 @@ omarchy plugin add https://github.com/miztertea/omahockey.git --enable
 
 Then click **Pick your teams** in the bar:
 
-<p align="center"><img src="docs/teams.webp" alt="Opening the menu from the bar, picking three teams, moving one up, ringing its bell, and looking at the scorebug's settings" width="560"></p>
+<p align="center"><img src="docs/teams.webp" alt="Picking three teams in the menu, moving one up, ringing its bell, and looking at the scorebug's settings" width="560"></p>
 
 The highest team gets the scorebug when several play at once. A bell means it may pop up
 and notify you.
@@ -235,8 +241,8 @@ like files, it's in the widget's entry in `~/.config/omarchy/shell.json`:
 | `autoRefresh` | `true` | Background refresh. Off, only what you have open is kept up to date |
 | `delay` | `25` | Seconds to run behind the game, 0 to 120, to match your broadcast. Under 25 the clock can jump |
 | `cacheLimit` | `100` | How many MB to keep on disk at most: `25`, `50`, `100`, `250` or `500` |
-| `everyStats` | `1` | Minutes between looks at a live game you have open: `0.5`, `1` or `2` |
-| `everyVideos` | `5` | The same for its videos: `2`, `5` or `10` |
+| `everyStats` | `1` | Minutes between looks at a live game you have open: `0.5`, `1` or `5` |
+| `everyVideos` | `5` | The same for its videos: `2`, `3`, `5`, `10` or `30` |
 | `everySchedule` | `30` | The same for this week's schedule: `15`, `30` or `60` |
 | `everyStandings` | `360` | The same for the standings and the bracket: `180`, `360` or `720` |
 | `everyPages` | `60` | The same for a player or a team you have open: `30`, `60` or `180` |

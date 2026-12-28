@@ -68,7 +68,7 @@ test("how often to look is one of what's offered", () => {
   for (const key of keys) {
     const [low] = EVERY[key], first = EVERY_FIRST[key]
     assert.ok(EVERY[key].includes(first), key)
-    assert.deepEqual([undefined, null, 0, 0.01, "x", String(low)].map(value => Settings.read({ [key]: value })[key]),
+    assert.deepEqual([undefined, null, 0, -1, "x", String(low)].map(value => Settings.read({ [key]: value })[key]),
       [first, first, first, first, first, low])
   }
 })
@@ -79,8 +79,22 @@ test("the default is in the middle of each slider", () => {
     notifySoon: MINUTES_BEFORE, cacheLimit: CACHE_LIMITS, cacheDays: CACHE_DAYS }
   const first = Settings.read({})
   for (const [key, values] of Object.entries(sliders)) assert.equal(values[(values.length - 1) / 2], first[key], key)
-  assert.deepEqual(read({ everyStats: 5, everyVideos: 30, everyStandings: 60 }, "everyStats", "everyVideos",
-    "everyStandings"), [2, 10, 360], "those that were offered before")
+})
+
+test("what was offered before isn't looked at more often now", () => {
+  const keys = ["everyStats", "everyVideos", "everySchedule", "everyStandings", "everyPages"]
+  const before = [[1, 2, 5], [5, 10, 30], [15, 30, 60], [60, 180, 360], [30, 60, 180]]
+  keys.forEach((key, i) => assert.deepEqual(before[i].map(value => Settings.read({ [key]: value })[key]),
+    { everyStats: [1, 5, 5], everyStandings: [180, 180, 360] }[key] ?? before[i], key))
+})
+
+test("a webhook for another service starts over", () => {
+  const config = Settings.read({ webhooks: [
+    { id: "a", service: "discord", on: true, address: "https://discord.com/api/webhooks/1/a" }] })
+  const [other] = Settings.read(Settings.changeHook(config, "a", { service: "slack" })).webhooks
+  assert.deepEqual([other.service, other.on, other.address], ["slack", false, ""])
+  const [same] = Settings.changeHook(config, "a", { service: "discord" }).webhooks
+  assert.deepEqual([same.on, same.address], [true, config.webhooks[0].address])
 })
 
 test("notifications are off until asked for", () => {

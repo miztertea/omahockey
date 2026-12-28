@@ -19,7 +19,8 @@ test("each webhook gets it once, and what it answers is known", { timeout: 20000
       heard.push({ url: request.url, token: request.headers["x-gotify-key"], type: request.headers["content-type"],
         body: JSON.parse(body) })
       running.push(...commandLines().filter(line => /curl .*--config -/.test(line)))
-      response.statusCode = { "/gone": 404, "/moved": 302 }[request.url] ?? 200
+      response.statusCode = { "/gone": 404, "/moved": 302, "/broken": 502,
+        "/busy": heard.filter(({ url }) => url === "/busy").length < 2 ? 503 : 200 }[request.url] ?? 200
       response.setHeader("Location", "/elsewhere")
       response.end()
     })
@@ -30,6 +31,7 @@ test("each webhook gets it once, and what it answers is known", { timeout: 20000
   const webhooks = [
     hook("home", "homeAssistant", base + "/secret"), hook("gone", "json", base + "/gone"),
     hook("push", "gotify", base, { token: "hidden" }), hook("moved", "slack", base + "/moved"),
+    hook("broken", "json", base + "/broken"), hook("busy", "json", base + "/busy"),
     hook("nobody", "ntfy", "http://127.0.0.1:1/nobody"),
     hook("chat", "discord", base + "/chat", { noteTop: ["score"], noteBottom: [] })
   ]
@@ -43,20 +45,22 @@ test("each webhook gets it once, and what it answers is known", { timeout: 20000
     Webhooks { id: hooks; config: league.config; words: words; kitFor: league.kit }
     Timer { interval: 300; running: true; onTriggered: {
       const all = league.config.webhooks
-      all.slice(0, 5).forEach(hook => hooks.send(hook, ...words.sample("goal", ["CAR", "TOR"])))
-      hooks.sendSample(all[5], "goal")
+      all.slice(0, 7).forEach(hook => hooks.send(hook, ...words.sample("goal", ["CAR", "TOR"])))
+      hooks.sendSample(all[7], "goal")
     } }
     Timer { interval: 100; repeat: true; running: true; onTriggered: {
       const codes = Object.values(hooks.answers)
-      if (codes.length < 6 || codes.includes(-1)) return
+      if (codes.length < 8 || codes.includes(-1)) return
       root.say("answers", hooks.answers)
       Qt.quit()
     } }`, { imports: ['"lib/Settings.js" as Settings'], onSaid: (name, value) => said.push(value) })
   assert.deepEqual(await shell.exited, [])
   server.close()
 
-  assert.deepEqual(said, [{ home: 200, gone: 404, push: 200, moved: 302, chat: 200, nobody: 0 }])
-  assert.deepEqual(heard.map(({ url }) => url).sort(), ["/chat", "/gone", "/message", "/moved", "/secret"])
+  assert.deepEqual(said, [{ home: 200, gone: 404, push: 200, moved: 302,
+    broken: 502, busy: 200, chat: 200, nobody: 0 }])
+  assert.deepEqual(heard.map(({ url }) => url).sort(), ["/broken", "/busy", "/busy", "/chat", "/gone",
+    "/message", "/moved", "/secret"])
   const { type, body } = heard.find(({ url }) => url === "/secret")
   assert.deepEqual([type, body.event, body.test, body.home_score, body.rgb],
     ["application/json", "goal", false, 4, [204, 0, 0]])
