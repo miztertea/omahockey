@@ -283,6 +283,32 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(seen[0] - scored < 4000, `${seen[0] - scored} ms after the league had it`)
   })
 
+  test("a delay changed in mid-game applies at once", async () => {
+    const league = await openLeague(), seen = []
+    const shell = run(`
+    Feed {
+      id: feed
+      ${feedOptions(league.base, { beat: 400, cache: "moved", settings: { teams: ["CAR"], delay: 60 } })}
+      function look(what) {
+        const game = readings["${IDS.car}"]
+        root.say(what, [waiting.length, game.home.score, game.clock?.[0].since, game.taken])
+      }
+    }
+    Timer { interval: 4000; running: true; onTriggered: {
+      feed.look("before")
+      feed.settings = { teams: ["CAR"], delay: 0 }
+      feed.look("at once")
+    } }
+    Timer { interval: 6500; running: true; onTriggered: { feed.look("after"); Qt.quit() } }`,
+    { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    const [[waiting, score, since, taken], [, , replanned, moved], [, later]] = seen
+    assert.ok(waiting > 0 && replanned > since, "planned anew")
+    assert.equal(taken - moved, 60000)
+    assert.ok(later > score, `the goal that was waiting is up: ${score} then ${later}`)
+  })
+
   test("both feeds at the same moment: every game moves on, the one on the scorebug too", async () => {
     // A copy every 2 seconds, stamped with when it runs out, as the league's are.
     const PERIOD = 2000, seen = []
