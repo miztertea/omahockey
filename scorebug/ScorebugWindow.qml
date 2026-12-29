@@ -138,6 +138,7 @@ OverlayWindow {
     records: game && Number(game.id.slice(0, 4)) !== win.feed.playoffs?.year - 1 ? {} : win.feed.records
     clockSeconds: win.director.clock.seconds
     old: win.director.clock.old && !win.director.demoing
+    lost: win.feed.traffic.lost
     up: win.director.shown
     penaltySeconds: win.director.clock.penaltySeconds
     now: win.director.clock.now

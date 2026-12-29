@@ -69,7 +69,8 @@ Item {
   property string watching: ""  // the game that's open, if any
   property alias person: books.person   // and the player and team, see Almanac.qml
   property alias club: books.club
-  property var details: null    // about that one, see Details.js
+  property alias hinted: books.hinted
+  readonly property var details: about.value    // about that one, see Details.js
   property var videos: null     // { game } of it, or { away, home } before, see Videos.js
   readonly property alias season: book  // all of it, for the calendar
   readonly property alias almanac: books
@@ -177,7 +178,8 @@ Item {
 
   Almanac {
     id: books
-    api: root.api; traffic: line; minutes: root.config.everyPages
+    api: root.api; cacheDir: root.cacheDir; traffic: line; minutes: root.config.everyPages
+    teams: root.likely ? [root.likely.away, root.likely.home] : []
     counting: root.ready && root.config.autoRefresh && root.config.teams.length > 0
     playing: root.activeGames.length > 0
     ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
@@ -596,54 +598,48 @@ Item {
   // ---- The open game -------------------------------------------------------
 
   // Kept when it closes, to have something at once the next time.
+  property string opened: ""
   onWatchingChanged: {
     if (!watching) return
-    if (details?.id !== watching) details = videos = null
-    Qt.callLater(fetchDetails)
+    if (opened !== watching) videos = null
+    opened = watching
+    Qt.callLater(freshenVideos)
+  }
+  onDetailsChanged: Qt.callLater(freshenVideos)
+
+  // The scorebug's game, or the next: its page and both teams' are there before
+  // somebody opens them.
+  readonly property var likely: ready && config.autoRefresh ? current ?? nextGames[0] ?? null : null
+  readonly property real began: {
+    // Its numbers from before it started are of no use once it's going.
+    const at = likely && Game.isLive(likely.state) ? Date.parse(likely.start) + 10 * minute : 0
+    return at < now ? at : 0
   }
 
-  Timer {
-    // The stars and highlights take a while anyway.
-    readonly property bool isOn: root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching)
-    interval: (isOn ? root.config.everyStats : 5) * root.minute
-    repeat: true
-    running: root.watching !== ""
-    onTriggered: root.fetchDetails()
+  Lookup {
+    id: about
+    topic: root.opened
+    open: root.watching !== ""
+    early: root.likely ? [root.likely.id] : []
+    earlySince: root.began
+    file: root.cacheDir + "/pages/game-"
+    traffic: line
+    retry: root.beat
+    minutes: root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching) ? root.config.everyStats : 5
+    // The league has it in two halves.
+    pages: id => ["landing", "right-rail"].map(half => root.api + "gamecenter/" + id + "/" + half)
+    read: Details.parse
   }
   Timer {
     // Somebody is waiting for what didn't come.
     interval: root.beat; repeat: true
-    running: root.watching !== "" && !(root.details && root.videos)
-    onTriggered: if (root.details) root.fetchVideos(); else root.fetchDetails()
-  }
-
-  function fetchDetails() {
-    if (!watching || landingFetch.running || railFetch.running) return
-    landingFetch.get(api + "gamecenter/" + watching + "/landing")
-  }
-
-  // The league has it in two halves.
-  Ask {
-    id: landingFetch
-    onDone: output => {
-      railFetch.landing = output
-      if (root.watching) railFetch.get(root.api + "gamecenter/" + root.watching + "/right-rail")
-    }
-  }
-  Ask {
-    id: railFetch
-    property string landing: ""
-    onDone: output => {
-      const latest = Details.parse(landing, output)
-      if (latest && latest.id === root.watching) { root.details = latest; root.freshenVideos() }
-      // Another game was opened meanwhile.
-      else if (latest) root.fetchDetails()
-    }
+    running: root.watching !== "" && !root.videos
+    onTriggered: root.freshenVideos()
   }
 
   // The league takes minutes to cut one.
   property real videosDue: 0
-  function freshenVideos() { if (!videos || Date.now() >= videosDue) fetchVideos() }
+  function freshenVideos() { if (watching && details && (!videos || Date.now() >= videosDue)) fetchVideos() }
 
   // Before the game there are none of it yet, but of both teams' last ones.
   function fetchVideos() {

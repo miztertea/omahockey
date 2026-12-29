@@ -366,7 +366,7 @@ a [webhook](#webhooks), the events you picked for it go to that address, and not
 | Schedule | `api-web.nhle.com` | This week's every 30 minutes, the next two twice a day, and the rest of the season every 3 days. A day that's over, once |
 | Standings and bracket | `api-web.nhle.com` | Every 6 hours, and every 5 minutes while you look at them |
 | Milestones | `api.nhle.com` | Every 3 hours, but not during your games |
-| A game, a player, a team | `api-web.nhle.com`, `records.nhl.com`, `forge-dapi.d3.nhle.com` | While you look at it: a live game every minute, its videos every 5, a player or a team every hour |
+| A game, a player, a team | `api-web.nhle.com`, `records.nhl.com`, `forge-dapi.d3.nhle.com` | Your current or next game and its two teams ahead of time, twice a day at most and once more when it has started. A player when you point at one. Then while you look: a live game every minute, its videos every 5, a player or a team every hour |
 | Logos and photos | `assets.nhle.com`, `media.d3.nhle.com` | Once, then from your disk. After a week or a month it asks whether they've changed, and only then gets them again |
 | Clips | The league's video host, Brightcove | When you play one |
 | Radio | The team's own stream | While you listen |
@@ -379,7 +379,7 @@ the rest under Settings, General. Pictures and logos come at 2 MB a second at mo
 
 To stop all background updates, turn off **Background Refresh** under Settings, General.
 What you have open still keeps up. That page also shows how much was downloaded in the last hour
-and day and for what, clips and radio aside, and how much space the saved pictures take, with a
+and day and for what, clips and radio aside, and how much space the saved pictures and pages take, with a
 limit to set. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 
 ## Questions
@@ -387,8 +387,8 @@ limit to set. They're in `~/.cache/omarchy/miztertea.omahockey/`.
 | | |
 |---|---|
 | **Can I watch games with it?** | No. It plays the clips the league puts up for free, and the teams' radio broadcasts. The panel says which channels have the game |
-| **Why isn't the play-by-play in step with the radio?** | They come separately, so either can be a little ahead. The **Broadcast Delay** under Settings, General, holds back the play-by-play |
-| **Will it spoil my stream?** | It can be ahead of one. Raise the **Broadcast Delay** under Settings, General, until they match. Or set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
+| **Why isn't the play-by-play in step with the radio?** | They come separately, so either can be a little ahead. The **Broadcast Delay** under Settings, Scorebug, holds back the play-by-play |
+| **Will it spoil my stream?** | It can be ahead of one. Raise the **Broadcast Delay** under Settings, Scorebug, until they match. Or set the scorebug to come up only when you open it, and turn off notifications, or turn off that game's bell |
 | **Is it heavy?** | About 10 MB of memory. A video takes some 230 MB while it's open, and about 80 MB of that stays until the shell restarts |
 | **Do I need an account?** | No, and no API key |
 | **Bar on the side? Light theme? 720p?** | Yes to all three. On a side bar there's only your line's first icon or logo, and the rest is in its tooltip |

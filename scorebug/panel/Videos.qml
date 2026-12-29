@@ -61,6 +61,6 @@ Column {
   Notice {
     bug: page.bug
     visible: page.list.length === 0
-    text: page.strings.t(page.bug.videos ? "videos.none" : "panel.loading")
+    text: page.bug.videos ? page.strings.t("videos.none") : page.bug.waiting
   }
 }

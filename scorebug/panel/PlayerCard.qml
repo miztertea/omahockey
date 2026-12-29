@@ -18,7 +18,12 @@ Rectangle {
   height: bug.px(76)
   color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.16 : 0.06)
 
-  ClickArea { id: mouse; enabled: !!card.line?.player; onClicked: card.bug.playerAsked(card.line.player) }
+  ClickArea {
+    id: mouse
+    enabled: !!card.line?.player
+    onContainsMouseChanged: card.bug.playerHinted(containsMouse ? card.line.player : "")
+    onClicked: card.bug.playerAsked(card.line.player)
+  }
 
   Photo {
     id: picture

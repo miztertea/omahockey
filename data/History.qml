@@ -38,16 +38,18 @@ Item {
     id: since
     readonly property var missed: Array.from({ length: Math.max(0, history.current - history.newest) },
       (_, i) => String(history.newest + 1 + i)).filter(year => history.begun || year !== String(history.current))
-    readonly property string season: `${Number(topic) - 1}${topic}`
     topic: missed.find(year => !found[year]) ?? missed[missed.length - 1] ?? ""
-    readonly property string schedule: history.api + "schedule/playoff-series/" + season + "/"
     // What's over stays as it is.
     minutes: Number(topic) === history.current ? 30 : 1e6
-    pages: [
-      history.api + "playoff-bracket/" + topic,
-      history.recordsApi + "award-details?cayenneExp=trophyId=7%20and%20seasonId=" + season,
-      history.api + "skater-stats-leaders/" + season + "/3?categories=points&limit=1"
-    ].concat("abcdefghijklmno".split("").map(letter => schedule + letter))
+    pages: year => {
+      const season = `${Number(year) - 1}${year}`
+      return [
+        history.api + "playoff-bracket/" + year,
+        history.recordsApi + "award-details?cayenneExp=trophyId=7%20and%20seasonId=" + season,
+        history.api + "skater-stats-leaders/" + season + "/3?categories=points&limit=1"
+      ].concat("abcdefghijklmno".split("").map(letter =>
+        history.api + "schedule/playoff-series/" + season + "/" + letter))
+    }
     // Who scored the winner comes with the file, as it takes the last game's own page.
     // A series that's won has games. Without, that page didn't come: again in a minute.
     read: (bracket, awards, leaders, ...schedules) => {

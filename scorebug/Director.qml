@@ -60,6 +60,7 @@ Item {
   }
   property string person: ""          // the player and the team that are open, to look up
   property string club: ""
+  property string hinted: ""          // a player who may be next
 
   signal celebrateGoal(string side, bool big, bool both)
   signal celebrateWin(string side, string abbrev)

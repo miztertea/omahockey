@@ -28,7 +28,11 @@ Sheet {
       required property string modelData
       width: panel.width; height: panel.y + panel.height
 
-      Almanac { traffic: line; id: books; person: panel.person; club: panel.club }
+      Almanac {
+        id: books
+        cacheDir: sheet.album.cacheDir; traffic: line
+        person: panel.person; club: panel.club
+      }
       ScoreBug {
         id: bug
         width: parent.width

@@ -168,7 +168,7 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     { onSaid: (name, value) => seen.push(value) })
     assert.deepEqual(await shell.exited, [])
     league.stop()
-    assert.deepEqual(seen, [[IDS.bos, 0, ""], null, [IDS.next, 1, "LW"]], "the last one opened, whole or in part")
+    assert.deepEqual(seen, [null, [IDS.bos, 0, ""], null, [IDS.next, 1, "LW"]], "the last one opened, whole or in part")
   })
 
   test("asks again soon for what didn't come, and shows the lineups without the record book", async () => {
@@ -488,6 +488,39 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual([said.closed, said.again], [[null], ["Hall"]], "kept for the next time")
   })
 
+  test("has the game's page and the teams before they're opened, once, also after a restart", async () => {
+    const league = await openLeague()
+    const open = async (cache, settings) => {
+      const said = {}, shell = run(`
+      Feed { id: feed; ${feedOptions(league.base, { cache, beat: 1000, settings })} }
+      Timer { interval: 3000; running: true; onTriggered: {
+        feed.hinted = "8475791"
+        feed.almanac.club = "CAR"
+        feed.watching = "${IDS.car}"
+      } }
+      Timer { interval: 3050; running: true; onTriggered: {
+        root.say("at once", [feed.details?.id, feed.almanac.team?.roster[0].who])
+      } }
+      Timer { interval: 3800; running: true; onTriggered: {
+        feed.person = "8475791"
+        root.say("player", feed.almanac.player?.who)
+        Qt.quit()
+      } }`, { onSaid: (name, value) => { said[name] = value } })
+      assert.deepEqual(await shell.exited, [])
+      return said
+    }
+    const ready = { "at once": [IDS.car, "Hall"], player: "Hall" }
+    const pages = [`gamecenter/${IDS.car}/landing`, "roster/CAR/current", "player/8475791/landing"]
+    const looks = () => pages.map(page => league.looks[page] ?? 0)
+    assert.deepEqual(await open("early", { teams: ["CAR"] }), ready)
+    assert.deepEqual(looks(), [1, 1, 1])
+    assert.deepEqual(await open("early", { teams: ["CAR"] }), ready)
+    assert.deepEqual(looks(), [1, 1, 1], "all from disk")
+    const { "at once": [game, player] } = await open("not early", { teams: ["CAR"], autoRefresh: false })
+    league.stop()
+    assert.ok(!game && !player, "nothing ahead of time without updates in the background")
+  })
+
   test("fetches a picture once, again only if it changed, and only keeps pictures", async () => {
     const asked = [], png = Buffer.from("89504e470d0a1a0a", "hex")
     let unchanged = 0
@@ -536,12 +569,19 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     }
     ["a", "b", "c", "d"].forEach((name, i) => add(name, 1 + 10 * i))
     add("not ours", 99)
+    fs.mkdirSync(dir + "/pages")
+    ;[["team-CAR", 1], ["player-1", 8], ["notes", 99]].forEach(([name, days]) => {
+      const at = new Date(Date.now() - days * 24 * 3600000)
+      fs.writeFileSync(`${dir}/pages/${name}`, "x".repeat(50))
+      fs.utimesSync(`${dir}/pages/${name}`, at, at)
+    })
     fs.writeFileSync(dir + "/league.json", "x".repeat(500))
     const tidy = (max, days) => execFileSync("sh",
       [path.join(__dirname, "../../data/storage.sh"), dir, "tidy", max, days], { encoding: "utf8" }).split("\n")
     assert.ok(!tidy(1e6, 0).some(line => line.startsWith("gone")), "for ever")
-    assert.deepEqual(tidy(1e6, 30).slice(0, 4), ["gone d", "pictures 4000", "logos 0", "league 500"])
-    assert.deepEqual(tidy(2500, 30).slice(0, 2), ["gone c", "pictures 3000"], "with room for two")
+    assert.deepEqual(tidy(1e6, 30).slice(0, 4), ["gone d", "pictures 4000", "logos 0", "league 600"])
+    assert.deepEqual(fs.readdirSync(dir + "/pages").sort(), ["notes", "team-CAR"], "a page is good for a week")
+    assert.deepEqual(tidy(2600, 30).slice(0, 2), ["gone c", "pictures 3000"], "with room for two")
     assert.deepEqual(left(), ["a", "b", "not ours"])
   })
 
@@ -684,7 +724,7 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
       id: page
       topic: "a"
       traffic: Traffic { protocols: "=http"; beat: 10000 }
-      pages: ["http://127.0.0.1:${server.address().port}/" + topic]
+      pages: topic => ["http://127.0.0.1:${server.address().port}/" + topic]
       read: text => text + " for " + topic
       onValueChanged: root.say("value", value)
     }

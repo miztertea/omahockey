@@ -45,7 +45,7 @@ Item {
     id: goals
     traffic: card.feed.traffic
     topic: card.visible && card.game ? card.game.id : ""
-    pages: [`${card.feed.api}gamecenter/${topic}/landing`]
+    pages: id => [`${card.feed.api}gamecenter/${id}/landing`]
     read: Springs.readGoals
     minutes: 60
   }

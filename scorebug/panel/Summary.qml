@@ -59,7 +59,7 @@ Column {
     Notice {
       bug: page.bug
       visible: !page.stars.length && !page.details?.recap
-      text: page.strings.t(page.details ? "recap.none" : "panel.loading")
+      text: page.details ? page.strings.t("recap.none") : page.bug.waiting
     }
   }
   Section {
@@ -77,7 +77,7 @@ Column {
     Notice {
       bug: page.bug
       visible: !page.goals.length
-      text: page.strings.t(page.waiting ? "panel.loading" : "panel.noGoals")
+      text: page.waiting ? page.bug.waiting : page.strings.t("panel.noGoals")
     }
   }
   Section {

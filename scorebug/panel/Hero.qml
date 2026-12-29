@@ -16,6 +16,7 @@ Item {
   property string title: ""
   property string under: ""
   property bool clickable: false
+  readonly property alias pointedAt: mouse.containsMouse
   signal clicked()
 
   readonly property var kit: bug.kitFor(team)

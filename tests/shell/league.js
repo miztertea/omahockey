@@ -74,6 +74,7 @@ const pages = {
   [`gamecenter/${IDS.next}/right-rail`]: () => ({ last10Record: {
     awayTeam: { pastGameResults: [{ gameResult: "SOW" }, { gameResult: "L" }] }
   } }),
+  [`gamecenter/${IDS.car}/landing`]: () => ({ id: Number(IDS.car), gameState: "LIVE" }),
   [`gamecenter/${IDS.bos}/landing`]: () => ({ id: Number(IDS.bos) }),
   // A minutes milestone isn't one of ours.
   "/stats/milestones/skaters": () => ({ data: [
