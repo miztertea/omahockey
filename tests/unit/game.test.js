@@ -325,6 +325,8 @@ test("a goal or penalty goes up once our clock stands where it was, and nothing 
   const scored = game(590, 1, [goal("10:10")])
   assert.ok(due(scored))
   assert.ok(!due(scored, {}, 5000), "our clock is still counting")
+  assert.ok(due(scored, { clock: [{ seconds: 590, since: 0, until: 590 }, { seconds: 590, since: 21000, until: 0 }] },
+    20100), "a timer is a little late, with the count a moment off")
   assert.ok(due(game(500, 1, [goal("10:10")])), "from a copy that shows play going on")
   assert.ok(due(game(590, 0, [goal("10:10")])), "a penalty")
   assert.ok(!due(game(590, 0, [])), "nothing new")

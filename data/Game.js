@@ -346,7 +346,7 @@ function plan(tape, previous, game, delay, now) {
 // penalty as soon as our clock stands where it was: nothing in it is from later than that.
 function isDue(next, shown, now) {
   if (next.taken <= now) return true
-  if (!shown || next.id !== shown.id || secondsLeft(shown, now) !== secondsLeft(shown, now + 1000)) return false
+  if (!shown || next.id !== shown.id || now < reach(legAt(shown.clock ?? [ownClock(shown)], now))) return false
   // A game's own feed isn't left for the scores, which don't say who or when.
   const isGame = next.feed === "game"
   if (!isGame && shown.feed === "game") return false
