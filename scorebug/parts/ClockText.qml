@@ -1,4 +1,5 @@
 import QtQuick
+import qs.Commons
 
 // The clock, or what stands in for it: FINAL, or a time of day. As wide as
 // "00:00" at least, so nothing twitches as the digits change, and placed by
@@ -20,6 +21,24 @@ Item {
   opacity: bug.old ? 0.4 : 1
   width: natural * fitted
   height: Math.ceil(digits.height)
+
+  // A correction fades in, so it isn't taken for a tick: the clock going back up, or on by more
+  // than a late tick. Not as the scorebug comes up, nor from one game or period to the next.
+  readonly property string shownFor: bug.up && bug.live
+    ? [bug.game.id, bug.game.period, bug.intermission].join() : ""
+  readonly property int seconds: Math.ceil(bug.clockSeconds)
+  property string wasFor: ""
+  property int had: 0
+  readonly property alias fading: fade.running
+  onShownForChanged: Qt.callLater(check)
+  onSecondsChanged: Qt.callLater(check)
+  // Later, once the game and its clock have both changed.
+  function check() {
+    if (shownFor && shownFor === wasFor && (seconds > had || had - seconds > 2)) fade.restart()
+    wasFor = shownFor
+    had = seconds
+  }
+  NumberAnimation { id: fade; target: label; property: "opacity"; from: 0; to: 1; duration: Style.duration(200) }
 
   TextMetrics { id: metrics; font: label.font; text: "00:00" }
   BugText {

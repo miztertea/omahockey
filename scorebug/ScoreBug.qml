@@ -26,6 +26,7 @@ Item {
   property var records: ({})
   property real clockSeconds: 0
   property bool old: false              // nothing new for a while, see Game.isOld
+  property bool up: false               // on the screen to be watched, not coming or going
   property real penaltySeconds: -1      // left in a power play, or -1
   property real now: Date.now()
   property var board: []                // tonight's games, see Schedule.board

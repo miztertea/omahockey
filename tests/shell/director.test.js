@@ -408,4 +408,48 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.equal(pinned.trayOpen, false)
     assert.deepEqual([next.mode, next.about], ["next", "A"])
   })
+
+  test("fades a corrected clock in, but not a tick, a new game, or as it comes up", async () => {
+    const said = []
+    const shell = run(`
+    QtObject {
+      id: bug
+      property var game: null
+      property bool up: false
+      property bool intermission: false
+      readonly property bool live: !!game
+      readonly property real clockSeconds: dial.seconds
+      readonly property string clockLabel: String(Math.ceil(clockSeconds))
+      property bool old: false
+      property color ink: "black"
+      property real unit: 1
+      property real lettering: 0.74
+    }
+    GameClock { id: dial; game: bug.game; shown: bug.up }
+    ClockText { id: face; bug: bug }
+    function at(id, period, seconds, running) {
+      bug.game = { id, period, seconds, running: !!running, state: "LIVE", taken: Date.now() }
+    }
+    property var steps: [
+      ["first", () => at("a", 1, 600)],
+      ["comes up", () => { at("a", 1, 590); bug.up = true }],
+      ["put right", () => at("a", 1, 584)],
+      ["put back", () => at("a", 1, 590)],
+      ["another game", () => at("b", 1, 300)],
+      ["another period", () => at("b", 2, 1200)],
+      ["counting", () => at("b", 2, 1200, true)],
+      ["gone", () => bug.up = false],
+      ["back", () => { at("b", 2, 900); bug.up = true }],
+      ["animations off", () => { Commons.Style.reduceMotion = true; at("b", 2, 700) }]
+    ]
+    property int step: 0
+    Timer { id: look; interval: 60; onTriggered: root.say("", [root.steps[root.step++][0], face.fading]) }
+    Timer {
+      interval: 1400; repeat: true; running: true; triggeredOnStart: true
+      onTriggered: if (root.step < root.steps.length) { root.steps[root.step][1](); look.restart() } else Qt.quit()
+    }`, { imports: ['"scorebug/parts"'], onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    assert.deepEqual(said.filter(([, fading]) => fading).map(([what]) => what), ["put right", "put back"])
+    assert.equal(said.length, 10)
+  })
 })
