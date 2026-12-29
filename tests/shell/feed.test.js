@@ -738,6 +738,29 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(said.filter(Boolean), ["/b for b"])
   })
 
+  test("what isn't open is asked for a minute apart at the soonest, also the page just closed", async () => {
+    const asked = [], said = {}
+    const server = await listen(({ url }, response) => {
+      asked.push(url)
+      response.writeHead(url === "/a" ? 200 : 500).end(url)
+    })
+    const shell = run(`
+    Lookup {
+      id: page
+      topic: "a"; early: ["a", "b"]; retry: 200
+      traffic: Traffic { protocols: "=http"; beat: 500 }
+      pages: topic => ["${server.base}/" + topic]
+      read: text => text || null
+    }
+    Timer { interval: 700; running: true; onTriggered: { page.open = false; page.earlySince = Date.now() } }
+    Timer { interval: 2000; running: true; onTriggered: root.say("soon", 0) }
+    Timer { interval: 4500; running: true; onTriggered: { root.say("later", 0); Qt.quit() } }`,
+    { onSaid: name => { said[name] = asked.slice().sort() } })
+    assert.deepEqual(await shell.exited, [])
+    server.stop()
+    assert.deepEqual(said, { soon: ["/a", "/b"], later: ["/a", "/a", "/b", "/b"] })
+  })
+
   test("a logo is asked for once somebody shows it, and one that failed when there's a new one", async () => {
     const asked = [], said = []
     const server = await listen(({ url }, response) => {

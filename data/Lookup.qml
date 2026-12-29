@@ -28,7 +28,7 @@ Item {
   property var tried: ({})              // by topic, when it was last asked for
   readonly property int most: 20
 
-  onTopicChanged: { tried = {}; Qt.callLater(look) }
+  onTopicChanged: { delete tried[topic]; Qt.callLater(look) }
   onOpenChanged: Qt.callLater(look)
   onEarlyChanged: Qt.callLater(look)
   Timer {
@@ -38,20 +38,21 @@ Item {
   }
 
   function isDue(name) {
-    const { at } = found[name] ?? { at: 0 }, now = Date.now()
-    if (now - (tried[name] ?? 0) < 0.9 * retry) return false
-    return name === topic && open ? now - at >= minutes * 60000 : at < earlySince || now - at >= 12 * 3600000
+    const { at } = found[name] ?? { at: 0 }, now = Date.now(), isOpen = name === topic && open
+    // Nobody is waiting for what isn't open: a minute at the soonest.
+    if (now - (tried[name] ?? 0) < 0.9 * (isOpen ? retry : Math.max(retry, 6 * traffic.beat))) return false
+    return isOpen ? now - at >= minutes * 60000 : at < earlySince || now - at >= 12 * 3600000
   }
 
   function look() {
     const names = [topic].concat(early).filter(Boolean)
     names.forEach(recall)
     if (fetch.sent) return
-    const next = names.find(name => (name !== topic || open) && isDue(name))
+    const next = [open ? topic : ""].concat(early).find(name => name && isDue(name))
     if (!next) return
     fetch.topic = next
     fetch.read = read
-    fetch.rank = next === topic ? rank : earlyRank
+    fetch.rank = open && next === topic ? rank : earlyRank
     // A character that JSON can't have in it ends each page.
     fetch.get(pages(next), "\u001e")
   }
