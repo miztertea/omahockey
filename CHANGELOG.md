@@ -50,6 +50,12 @@ What's new in each version. Until 1.0, anything may still change.
 **Easier on the league**
 - Logos wait their turn like everything else, and are always shown from your disk
 
+**Better: less waiting**
+- Your game's page and both teams' are there before you open them, and a player's is on its way
+  once you point at them
+- What you've opened is kept on disk for a week, and shown at once while it's brought up to date
+- With no connection the game panel says so, instead of "One moment…"
+
 **Better: the menu by keyboard**
 - The arrows go to whatever is next to it, and 1 to 6 to the pages
 - Shift with an arrow moves a piece of the bar's line, or of a notification
@@ -80,10 +86,12 @@ What's new in each version. Until 1.0, anything may still change.
   until the next play
 - A goalie who stopped everything has 1.000, not .000
 - No empty net after an overtime winner, and the clock no longer runs out just before it
-- With nothing new from the league for a minute, the clock waits instead of running on. It's
-  dimmed, like the bar's line, whose tooltip says why
+- With nothing new from the league for a minute, the clock waits instead of running on. The
+  scorebug is dimmed, like the bar's line, whose tooltip says why
+- In a language that's read from right to left, the menu isn't scrambled any more
+- The warning that a key is taken can be read on light themes
 - On a light theme, the bar's logos are on their team's color. Some couldn't be seen
-- **Delay** is now **Broadcast Delay**, and stays there with **Background Refresh** off
+- **Delay** is now **Broadcast Delay**, and is under **Scorebug**
 - A team's name shows when you point at its logo in the settings
 - With animations off, a goal is up as long as with them, and the score stays gold
 - Letters are dark on the Ducks' orange and the Golden Knights' gold, where white was hard to read

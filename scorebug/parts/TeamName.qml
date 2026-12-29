@@ -25,6 +25,5 @@ Column {
     color: name.team.textColor
     size: 17
     bold: false
-    opacity: 0.85
   }
 }

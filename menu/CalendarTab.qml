@@ -112,7 +112,7 @@ Column {
   })
   // Whether it was one of ours.
   function press(event) {
-    const key = Roam.arrow(event, Util.readingKey(event, true))
+    const key = Roam.arrow(event)
     const step = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_Up]: -7, [Qt.Key_Down]: 7 }[key]
     const pages = { [Qt.Key_PageUp]: -1, [Qt.Key_PageDown]: 1 }[event.key]
     // On anything but a day they go to what's next to it.
@@ -153,7 +153,7 @@ Column {
       id: back
       x: banner.stage + Style.space(20)
       enabled: root.page > root.firstPage
-      text: Commons.I18n.rightToLeft ? "\u{F0142}" : "\u{F0141}"
+      text: "\u{F0141}"
       key: "Page Up"
       onClicked: root.turn(-1)
     }
@@ -161,7 +161,7 @@ Column {
       id: onward
       x: banner.textX + banner.textW + Style.space(8)
       enabled: !root.atEnd
-      text: Commons.I18n.rightToLeft ? "\u{F0141}" : "\u{F0142}"
+      text: "\u{F0142}"
       key: "Page Down"
       onClicked: root.turn(1)
     }

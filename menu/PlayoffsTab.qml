@@ -61,7 +61,7 @@ Item {
 
   // Arrows for the years, and for the games of all of it or of the open series.
   function press(event) {
-    const key = Roam.arrow(event, Util.readingKey(event, true))
+    const key = Roam.arrow(event)
     const by = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1, [Qt.Key_PageUp]: -10, [Qt.Key_PageDown]: 10 }[key]
     if (by) goTo(year + by)
     else if (key === Qt.Key_Home) goTo(history.current)

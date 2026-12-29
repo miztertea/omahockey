@@ -18,7 +18,6 @@ Item {
   readonly property rect digits: metrics.tightBoundingRect
 
   visible: bug.clockLabel !== ""
-  opacity: bug.old ? 0.4 : 1
   width: natural * fitted
   height: Math.ceil(digits.height)
 

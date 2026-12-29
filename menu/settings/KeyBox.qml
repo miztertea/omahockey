@@ -122,9 +122,8 @@ Column {
       elide: Text.ElideRight
       text: hotkey.on ? root.strings.t(root.unusable ? "hotkeys.unusable" : "hotkeys.how")
         : hotkey.holder ? root.strings.t(hotkey.asks ? "hotkeys.ask" : "hotkeys.instead").arg(hotkey.holder) : ""
-      color: hotkey.asks || root.unusable ? Commons.Color.warning : Commons.Color.popups.text
       font.pixelSize: Style.font.bodySmall
-      muted: true
+      muted: !hotkey.asks
     }
     Row {
       id: answers
