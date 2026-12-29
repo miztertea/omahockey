@@ -282,6 +282,12 @@ test("a plan stands at a stop, and counts to the next from when play went on", (
   assert.equal(Game.standsAt({ clock }, 130000), 195000, "a minute past the last news")
 })
 
+test("a running game with nothing on the tape stands where its copy does", () => {
+  assert.deepEqual(at(Game.plan([], null, live(492), 25000, 100000), 100, 160), [492, 492])
+  const overtime = live(132, { periodType: "OT", period: 4 })
+  assert.deepEqual(at(Game.plan([], null, overtime, 25000, 100000), 100), [132])
+})
+
 test("a plan leaves a counting clock alone, and goes back to a whistle it ran past", () => {
   const tape = tapeOf([copy(90, 600, { running: false }), copy(110, 590, { whistles: [600] })])
   const shown = { ...live(590), clock: [{ seconds: 600, since: 125000, until: 530 }] }

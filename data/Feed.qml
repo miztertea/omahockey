@@ -69,7 +69,7 @@ Item {
   property string watching: ""  // the game that's open, if any
   property alias person: books.person   // and the player and team, see Almanac.qml
   property alias club: books.club
-  property alias hinted: books.hinted
+  property string hinted: ""
   readonly property var details: about.value    // about that one, see Details.js
   property var videos: null     // { game } of it, or { away, home } before, see Videos.js
   readonly property alias season: book  // all of it, for the calendar
@@ -180,6 +180,7 @@ Item {
     id: books
     api: root.api; cacheDir: root.cacheDir; traffic: line; minutes: root.config.everyPages
     teams: root.likely ? [root.likely.away, root.likely.home] : []
+    hinted: root.config.autoRefresh ? root.hinted : ""
     counting: root.ready && root.config.autoRefresh && root.config.teams.length > 0
     playing: root.activeGames.length > 0
     ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
@@ -605,6 +606,7 @@ Item {
     opened = watching
     Qt.callLater(freshenVideos)
   }
+  onVideosChanged: Qt.callLater(freshenVideos)
   onDetailsChanged: Qt.callLater(freshenVideos)
 
   // The scorebug's game, or the next: its page and both teams' are there before
@@ -639,7 +641,9 @@ Item {
 
   // The league takes minutes to cut one.
   property real videosDue: 0
-  function freshenVideos() { if (watching && details && (!videos || Date.now() >= videosDue)) fetchVideos() }
+  function freshenVideos() {
+    if (watching && details && (!videos || !!videos.game !== details.started || Date.now() >= videosDue)) fetchVideos()
+  }
 
   // Before the game there are none of it yet, but of both teams' last ones.
   function fetchVideos() {

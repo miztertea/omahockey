@@ -312,7 +312,7 @@ function plan(tape, previous, game, delay, now) {
     // A stopped copy can be older than our clock: play has gone on past its stop, as at a new delay.
     const isOn = s?.start <= now && (game.running || s.from <= game.seconds + 2)
     first = isOn ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor }
-      : stand(game.running && s ? s.from : game.seconds, now)
+      : stand(game.running && s?.start < Infinity ? s.from : game.seconds, now)
   } else {
     const leg = legAt(previous.clock, now), left = secondsLeft(previous, now)
     if (left > leg.until) {
