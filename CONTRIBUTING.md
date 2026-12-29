@@ -72,7 +72,9 @@ node tests/scenes.js recordings/<file> 0 15 25 35   # the same measures over a w
 To add a scene, add it to `tests/scenes/scenes.json`: a name, the start of the recording's file
 name, which of its games (1 or 2), and `from` and `to` in minutes into it, with about a minute
 before what it's about. `skip` cuts ranges of minutes out of a long stop, `drop` loses them as a lost
-network would, and `edits` changes what was recorded, see `tests/cut.js`. Then rebuild the file with
+network would, and `edits` changes what was recorded, see `tests/cut.js`. `delay` is the seconds to
+run behind, 25 if left out, and `feed: "scores"` plays the scores feed; such a scene runs in pretend
+time only. Then rebuild the file with
 `node tests/cut.js <folder of recordings>`, which needs the recordings of every scene. In
 `tests/unit/scenes.test.js`, say in `HOLDS` how to tell that the scene holds what it's named after,
 and write down in its `expect` what the clock does and what comes up, once you've checked that it's

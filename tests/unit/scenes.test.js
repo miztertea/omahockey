@@ -96,6 +96,10 @@ for (const scene of scenes) {
     const { events } = measure({ seconds, copies: [] }, scene.delay)
     assert.deepEqual(events.map(e => `${e.kind} ${e.period} ${clock(e.left)} ${e.when}`), expected.events ?? [],
       "each goal and penalty once, and against its stop")
+    // Only where it's the early release that's being tried: seconds from our clock getting there.
+    if (expected.waits) assert.deepEqual(events.map(e => e.wait), expected.waits, "up as soon as it can be")
+    const power = seconds.find(s => s.game.situation?.kind === "PP")
+    if (expected.pp) assert.equal(Math.ceil(Game.penaltyLeft(power.game, power.now)), expected.pp, "power play")
     assert.deepEqual(announced(seconds), { goals: expected.goals ?? [], finals: expected.finals ?? 0,
       powerPlays: expected.powerPlays ?? [], situations: expected.situations ?? [], moments: expected.moments ?? [] })
   })

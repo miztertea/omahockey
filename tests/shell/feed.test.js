@@ -283,6 +283,37 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(seen[0] - scored < 4000, `${seen[0] - scored} ms after the league had it`)
   })
 
+  test("a goal that's waiting goes up as soon as the clock gets to its stop", async () => {
+    let looks = 0
+    const league = await listen(({ url }, response) => {
+      const page = { ...car(1), clock: { secondsRemaining: 600, running: true }, plays: [] }
+      if (url === "/v1/schedule/now") return response.end(JSON.stringify({ gameWeek: [{ date: day, games: [page] }] }))
+      if (!url.endsWith("/play-by-play")) return response.writeHead(404).end()
+      // Seen 30 seconds behind, so 10:30 counting. The next copy has a whistle and goal 4 seconds on.
+      if (++looks > 1) {
+        page.clock = { secondsRemaining: 626, running: false }
+        page.homeTeam.score++
+        page.plays = [{ eventId: 1, typeDescKey: "goal", timeInPeriod: "9:34", timeRemaining: "10:26",
+          periodDescriptor: { number: 3, periodType: "REG" }, details: { eventOwnerTeamId: 2 } }]
+      }
+      response.writeHead(200, { ETag: `"${Math.min(looks, 2)}"`, "Cache-Control": "max-age=1" })
+      response.end(JSON.stringify(page))
+    })
+    const seen = []
+    const shell = run(`
+    Feed {
+      ${feedOptions(league.base, { beat: 400, cache: "wake", settings: { teams: ["CAR"], delay: 30 } })}
+      onGoal: { root.say("goal", Date.now()); Qt.quit() }
+    }
+    property real begun: Date.now()
+    Component.onCompleted: root.say("begun", begun)
+    Timer { interval: 12000; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.equal(seen.length, 2, "it came up, long before its delay was over")
+    assert.ok(seen[1] - seen[0] > 2000, "and not before our clock got there")
+  })
+
   test("a delay changed in mid-game applies at once", async () => {
     const league = await openLeague(), seen = []
     const shell = run(`

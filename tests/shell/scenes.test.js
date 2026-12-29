@@ -70,6 +70,8 @@ const called = game => game.events.map((e, i) => {
     periodDescriptor: { number: e.period }, timeRemaining: `${Math.floor(left / 60)}:${left % 60}` }
 })
 
+const clock = left => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
+
 test("every scene, through the real Feed", { timeout: 600000 }, async t => {
   const { seen, trouble } = await watch()
   assert.deepEqual(trouble, [])
@@ -86,9 +88,14 @@ test("every scene, through the real Feed", { timeout: 600000 }, async t => {
       assert.deepEqual(pauses.filter(p => p.seconds > 2 && !(expected.pauses ?? []).includes(p.left)), [],
         "stopped in mid-play")
       assert.deepEqual(events.filter(e => e.when === "early"), [], "before our clock was there")
-      const late = list => list.filter(e => e.endsWith("late")).length
-      const expectedEvents = expected.events ?? []
-      assert.ok(events.filter(e => e.when === "late").length <= late(expectedEvents), "after its stop")
+      // Each one listed comes up, at its stop. There can be more: offsetting minors aren't listed here
+      // until the league makes majors of them, and then they're news.
+      const came = events.map(e => `${e.kind} ${e.period} ${clock(e.left)} ${e.when}`)
+      for (const event of expected.events ?? []) {
+        assert.ok(came.includes(event), `${event}, in ${came}`)
+        came.splice(came.indexOf(event), 1)
+      }
+      assert.ok(came.every(event => event.endsWith("stop")), `after its stop: ${came}`)
       const of = what => told.filter(([kind]) => kind === what).map(([, value]) => value)
       assert.deepEqual(of("goal"), expected.goals ?? [], "each goal once")
       assert.equal(of("final").length, expected.finals ?? 0, "the final once")
