@@ -438,6 +438,8 @@ Item {
   // clock can head for it.
   readonly property int delay: config.delay * 1000
   property var waiting: []
+  // By game, what each copy said about its clock, see Game.addReading.
+  property var tapes: ({})
 
   // All of it by the whole second. That's when the clocks on the screen tick, so
   // what they show never changes in between, and when the league publishes.
@@ -450,6 +452,9 @@ Item {
       game.taken = at + delay
       const waits = waiting.filter(({ id }) => id === game.id)
       Game.holdOvertime(waits[waits.length - 1] ?? readings[game.id] ?? others[game.id], game)
+      if (Game.isLive(game.state) && !game.intermission) {
+        tapes[game.id] = Game.addReading(tapes[game.id] ?? [], game, at)
+      }
     })
     // Not with nothing to show meanwhile, or no play-by-play.
     const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
@@ -464,14 +469,12 @@ Item {
     release.set()
   }
 
-  // The copies of a game that are in, but not due yet.
-  function ahead({ id, feed }) { return waiting.filter(game => game.id === id && game.feed === feed) }
   // Readings by id, with their clocks going by what has come in.
-  function timed(shown) {
+  function timed(shown, isNew = false) {
     const at = tick(), result = {}
     Object.keys(shown).forEach(id => {
-      const game = shown[id], next = ahead(game)
-      result[id] = next.length ? Object.assign({}, game, { clock: Game.clockFor(game, game, next, at) }) : game
+      const game = shown[id], clock = Game.plan(tapes[id] ?? [], isNew ? null : game, game, delay, at)
+      result[id] = Object.assign({}, game, { clock })
     })
     return result
   }
@@ -483,7 +486,7 @@ Item {
     // the scores are left out first, or they'd take its place.
     list.filter(game => game.feed === "game" || !isRead(game)).forEach(game => {
       const previous = readings[game.id] ?? others[game.id]
-      game.clock = Game.clockFor(previous, game, ahead(game), at)
+      game.clock = Game.plan(tapes[game.id] ?? [], previous, game, delay, at)
       Game.smoothPenalty(previous, game, at)
       fresh[game.id] = game
     })
@@ -513,8 +516,14 @@ Item {
   // Moved while a game is on: what's waiting moves along, and stays in order.
   property int lastDelay: delay
   onDelayChanged: {
-    waiting.forEach(game => { game.taken += delay - lastDelay })
+    const moved = delay - lastDelay
+    const all = waiting.concat(Object.values(readings), Object.values(others))
+    new Set(all).forEach(game => { game.taken += moved })
     lastDelay = delay
+    // At once, not only from the next stop.
+    readings = timed(readings, true)
+    others = timed(others, true)
+    updated()
     release.set()
   }
 
@@ -571,6 +580,9 @@ Item {
     schedule.filter(game => readings[game.id] && isWanted(game))
       .forEach(({ id }) => { kept[id] = readings[id] })
     readings = kept
+    const taped = {}
+    Object.keys(tapes).filter(id => kept[id] || others[id]).forEach(id => { taped[id] = tapes[id] })
+    tapes = taped
   }
 
   // ---- The open game -------------------------------------------------------

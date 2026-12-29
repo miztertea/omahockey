@@ -9,7 +9,7 @@
 //     period, periodType, maxRegulation, seconds, running, intermission, taken, clock,
 //     whistles, situation, shootout, events, marks, goalies, best, plays, radio }
 // seconds is what was left on the clock when it was taken, and clock what it does on
-// the screen, see clockFor. whistles is what was left at each in this period. From
+// the screen, see plan. whistles is what was left at each in this period. From
 // whistles on, it all comes only from the play-by-play; see Shots.js for the
 // marks, goalies and best, and Plays.js. radio is a link to each team's own
 // broadcast, or "".
@@ -180,9 +180,12 @@ function shootout(plays, teams) {
 
 // Seconds of hockey with so many left in a period. An overtime is short, but not in
 // the playoffs, which are the 03 in a game's id.
-function hockeyTime({ id, period, periodType }, left) {
-  const length = periodType === "OT" && id.slice(4, 6) !== "03" ? OVERTIME_SECONDS : PERIOD_SECONDS
-  return period * PERIOD_SECONDS + length - Math.min(length, left)
+function periodLength({ id, periodType }) {
+  return periodType === "OT" && id.slice(4, 6) !== "03" ? OVERTIME_SECONDS : PERIOD_SECONDS
+}
+function hockeyTime(game, left) {
+  const length = periodLength(game)
+  return game.period * PERIOD_SECONDS + length - Math.min(length, left)
 }
 
 // How far a game is, to tell which of two readings is newer.
@@ -216,16 +219,21 @@ const OLD_AFTER = 60
 // Whether the score can be another by now, with nothing heard for so long.
 function isOld({ state, taken }, now) { return isLive(state) && taken > 0 && now - taken > OLD_AFTER * 1000 }
 
-// A reading's clock by itself: { seconds, since, until }, so many seconds left at
-// since, on its way to until.
+// A clock is a list of legs, in order: { seconds, since, until }, from since so many seconds
+// left, on their way to until, and there it stands until the next leg's since.
+function legAt(legs, now) { return legs.filter(leg => leg.since <= now).pop() ?? legs[0] }
+function reach({ seconds, since, until }) { return since + (seconds - until) * 1000 }
+// A reading's clock by itself, for one that nothing was planned for.
 function ownClock(game) {
   const { seconds, taken } = game
   return { seconds, since: taken, until: !counts(game) ? seconds : game.intermission ? 0 : seconds - OLD_AFTER }
 }
 function secondsLeft(game, now) {
-  const { seconds, since, until } = game.clock ?? ownClock(game)
+  const { seconds, since, until } = legAt(game.clock ?? [ownClock(game)], now)
   return Math.max(0, until, seconds - Math.max(0, now - since) / 1000)
 }
+// When the clock next gets to where it stands.
+function standsAt(game, now) { return (game.clock ?? []).map(reach).find(at => at > now) ?? Infinity }
 // And in its power play, or -1. It ends at a set time on that clock. Until the clock
 // gets to where it is, it shows most: what it had when first seen, or has shown since.
 function penaltyLeft(game, now) {
@@ -240,42 +248,90 @@ function holdOvertime(previous, next) {
   if (previous.seconds > 30 + 2 * (next.taken - previous.taken) / 1000) next.seconds = previous.seconds
 }
 
-// A copy comes every 20 seconds, with a clock that's up to 15 behind by then. To
-// go on through the next one, a faceoff waits until this much play is known.
-const AHEAD = 25
-// Further off than this it isn't late, but wrong.
-const TOO_FAR = 45
+// What every copy of a live game has said about its clock: at is when it was published.
+// This period and the one before are kept.
+function addReading(tape, game, at) {
+  const { period, seconds, running, whistles = [] } = game
+  // Stopped with more left than we heard before: the league put time back on, and those had it wrong.
+  const isUnder = r => !running && r.period === period && r.seconds < seconds && r.at <= at
+  return tape.filter(r => r.period >= period - 1).map(r => isUnder(r) ? Object.assign({}, r, { seconds }) : r)
+    .concat({ at, period, seconds, running, whistles })
+}
 
-// The clock for a reading that's on the screen, going on from what the last one
-// showed. waiting are those that are in, but not due yet: it runs to the furthest
-// they have it, and if it has to wait for more, then at a whistle.
-function clockFor(previous, game, waiting, now) {
+// What was left at each stop there has been in the game's period, the most first. Those within
+// 2 seconds of each other are one.
+function stopsOf(tape, game) {
+  const list = tape.filter(r => r.period === game.period)
+  const marked = list.filter(r => r.whistles.length).pop()?.whistles ?? []
+  const all = [periodLength(game), ...marked, ...list.filter(r => !r.running).map(r => r.seconds)]
+  return all.sort((a, b) => b - a).filter((left, i) => !i || all[i - 1] - left > 2)
+}
+
+// From each stop to the next, and when play goes on from it on our clock: as early as any
+// reading has it, and the delay after that.
+function stretchesOf(list, stops, delay) {
+  return stops.map((from, i) => {
+    const to = stops[i + 1]
+    const zero = Math.min(...list.map(r => r.seconds <= to ? r.at + to * 1000
+      : r.running && r.seconds < from - 2 ? r.at + r.seconds * 1000 : Infinity))
+    return { from, to, start: Math.floor((zero - from * 1000 + delay) / 1000) * 1000 }
+  })
+}
+
+// What a live game's clock does from now on. previous is the reading that has been on the
+// screen, or null to start afresh, and game the one that goes on it. delay is in ms. While it
+// counts nothing changes it; it's only put right where it stands.
+function plan(tape, previous, game, delay, now) {
   if (!isLive(game.state)) return null
-  const own = ownClock(game), theirs = secondsLeft({ clock: own }, now)
-  const isNext = !previous || !isLive(previous.state)
-    || previous.period !== game.period || previous.intermission !== game.intermission
-  let seconds = isNext ? theirs : secondsLeft(previous, now)
+  // After a sleep or a lost network too it goes on from where it is: it's put right once it stands.
+  const isNew = !previous?.clock || !isLive(previous.state) || previous.period !== game.period
+    || previous.intermission !== game.intermission
   if (game.intermission) {
+    const theirs = secondsLeft({ clock: [ownClock(game)] }, now)
+    let seconds = isNew ? theirs : secondsLeft(previous, now)
     // It can be extended, and a copy can be older than it says.
     if (seconds - theirs >= 5 || theirs - seconds >= 60) seconds = theirs
-    return { seconds, since: now, until: 0 }
+    return [{ seconds, since: now, until: 0 }]
   }
 
-  const isSame = next => next.period === game.period && !next.intermission
-  const known = [game].concat(waiting.filter(isSame)), isOut = !waiting.every(isSame)
-  const least = Math.min(...known.map(next => next.seconds)), late = least - seconds
-  // With nothing to go by it guesses, and can have missed a whistle.
-  const isGuess = !waiting.length
-  if (seconds - game.seconds > TOO_FAR || late > (isGuess && !game.running ? 1 : TOO_FAR)) seconds = game.seconds
-  if (isGuess) {
-    const wait = isNext ? game.taken - now : (game.seconds - seconds) * 1000
-    return { seconds, since: now + Math.max(0, wait), until: Math.min(seconds, own.until) }
+  const list = tape.filter(r => r.period === game.period), stops = stopsOf(list, game)
+  // With no stop to head for, it waits a minute of play past the last news.
+  const floor = Math.max(0, Math.min(game.seconds, ...list.map(r => r.seconds)) - OLD_AFTER)
+  const stretches = stretchesOf(list, stops, delay)
+  // The one play is in by now, as far as anybody knows.
+  const current = stretches.map(s => s.start <= now).lastIndexOf(true)
+  const leftAt = (s, at) => Math.max(s.to ?? floor, s.from - Math.round((at - s.start) / 1000))
+  const stand = (left, since) => ({ seconds: left, since, until: left })
+
+  let first
+  if (isNew) {
+    const s = stretches[current]
+    first = s ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor } : stand(game.seconds, now)
+  } else {
+    const leg = legAt(previous.clock, now), left = secondsLeft(previous, now)
+    if (left > leg.until) {
+      // Counting. A whistle it has run past, with nothing to say play went on from it: back there.
+      const ahead = stops.filter(stop => stop < leg.seconds - 2), passed = ahead.filter(stop => stop >= left).pop()
+      const goesOn = passed === undefined || stretches[stops.indexOf(passed)].start <= now
+      first = goesOn ? { seconds: leg.seconds, since: leg.since,
+        until: Math.min(left, ahead.find(stop => stop <= left) ?? floor) }
+        : stand(passed - left <= 2 ? left : passed, now)
+    } else first = stand(left, reach(leg))
   }
 
-  const end = isOut ? 0 : Math.min(seconds, least)
-  const whistles = [].concat(...known.map(next => (next.whistles ?? []).concat(next.running ? [] : next.seconds)))
-  const last = Math.min(...whistles.filter(at => at >= end && at <= seconds))
-  return { seconds, since: now, until: !isOut && last - end < AHEAD ? last : end }
+  const legs = [first]
+  for (const s of stretches.slice(Math.max(0, current))) {
+    // Each stands for 2 seconds at least before the next.
+    const last = legs[legs.length - 1], since = Math.max(s.start, reach(last) + 2000, now)
+    if (since === Infinity) continue
+    let left = leftAt(s, since)
+    const isOver = left === s.to
+    // A second or two late, all of it is counted still. A second or two off where it stands stays.
+    if (!isOver && s.from - left <= 2) left = s.from
+    if (Math.abs(last.until - left) <= 2) left = last.until
+    legs.push({ seconds: left, since, until: isOver ? left : Math.min(left, s.to ?? floor) })
+  }
+  return legs
 }
 
 // A power play that ends a second or two off is the same one still: it ends when it did,

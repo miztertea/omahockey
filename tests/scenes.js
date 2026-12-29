@@ -41,9 +41,9 @@ function parse(copy, id, feed) {
 // The game through the plugin's own functions: { now, game, left } for each second.
 function play(source, id, { delay = 25, feed = "game" } = {}) {
   const copies = copiesOf(source, id, feed), wait = delay * SECOND
-  let shown = null, waiting = [], next = 0
+  let shown = null, waiting = [], next = 0, tape = []
   const put = (game, now) => {
-    game.clock = Game.clockFor(shown, game, waiting.filter(other => other !== game), now)
+    game.clock = Game.plan(tape, shown, game, wait, now)
     Game.smoothPenalty(shown, game, now)
     shown = game
   }
@@ -55,17 +55,18 @@ function play(source, id, { delay = 25, feed = "game" } = {}) {
       const game = parse(copies[next], id, feed)
       Object.assign(game, { feed, taken: copies[next].at + wait })
       Game.holdOvertime(waiting.at(-1) ?? shown, game)
+      if (isPlaying(game)) tape = Game.addReading(tape, game, copies[next].at)
       if (shown) waiting.push(game)
       else put(game, now)
       isNew = true
     }
-    if (isNew && waiting.length) shown = { ...shown, clock: Game.clockFor(shown, shown, waiting, now) }
+    if (isNew && waiting.length) shown = { ...shown, clock: Game.plan(tape, shown, shown, wait, now) }
     const due = waiting.filter(game => game.taken <= now)
     for (const game of due) {
       waiting = waiting.filter(other => other !== game)
       put(game, now)
     }
-    seconds.push({ now, game: shown, left: Math.ceil(Game.secondsLeft(shown, now) - 0.001) })
+    seconds.push({ now, game: shown, left: Math.ceil(Game.secondsLeft(shown, now) - 0.001) || 0 })
   }
   return { seconds, copies: copies.map(copy => ({ at: copy.at, game: parse(copy, id, feed) })) }
 }
@@ -107,7 +108,7 @@ function truthOf(copies) {
 function measure({ seconds, copies }, delay = 25) {
   const truth = truthOf(copies)
   const isStop = (period, left) => !!truth[period]?.stops.some(stop => Math.abs(stop - left) <= 2)
-  const changes = [], pauses = [], corrections = [], lag = []
+  const changes = [], pauses = [], corrections = [], stands = [], lag = []
   let counting = false, pause = 0, longest = 0, stood = 0
   seconds.forEach(({ now, game, left }, i) => {
     const before = seconds[i - 1], later = seconds[i + 1]
@@ -129,8 +130,9 @@ function measure({ seconds, copies }, delay = 25) {
     pause = isPaused ? pause + 1 : 0
     if (isPaused) pauses.at(-1).seconds = pause
     counting = step === 1
+    if (step === 0 && isStop(game.period, left) && stands.at(-1) !== left) stands.push(left)
   })
-  return { changes, pauses, corrections, events: eventsOf(seconds), lag: lag.sort((a, b) => a - b), longest }
+  return { changes, pauses, corrections, stands, events: eventsOf(seconds), lag: lag.sort((a, b) => a - b), longest }
 }
 
 // Every goal and penalty that came up: before its stop ("early"), during it, or after ("late").
