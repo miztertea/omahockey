@@ -132,6 +132,12 @@ test("a reset puts pages back, but keeps the teams", () => {
   assert.deepEqual(after, Settings.read({ teams: ["CAR", "BOS"], notifications: true }), "nothing is left out")
 })
 
+test("Broadcast Delay is reset with the Scorebug page, where it's set", () => {
+  const config = Settings.read({ delay: 60 })
+  assert.equal(Settings.fresh(["scorebug"], config).delay, 25)
+  assert.ok(!("delay" in Settings.fresh(["general"], config)))
+})
+
 test("changing teams", () => {
   const config = (teams, favorites) => ({ teams, favorites })
   const { toggleTeam, toggleFavorite, moveUp } = Settings
