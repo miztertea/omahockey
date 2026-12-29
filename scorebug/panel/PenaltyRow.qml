@@ -13,7 +13,7 @@ EventRow {
   event: penalty.who ? penalty : { who: bug.strings.t("bench") }
   what: penalty.what; when: Format.goalTime(penalty, bug.strings)
   clickable: penalty.player !== ""
-  onPointedAtChanged: bug.playerHinted(pointedAt ? penalty.player : "")
+  onPointedAtChanged: bug.playerHinted(penalty.player, pointedAt)
   onClicked: bug.playerAsked(penalty.player)
   BugText {
     bug: row.bug

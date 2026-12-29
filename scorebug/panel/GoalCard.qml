@@ -77,7 +77,7 @@ Column {
         .arg([card.bug.away.abbrev, card.goal.score.join("–"), card.bug.home.abbrev].join(" "))]
       .filter(Boolean).join(" · ")
     clickable: card.goal.player !== ""
-    onPointedAtChanged: card.bug.playerHinted(pointedAt ? card.goal.player : "")
+    onPointedAtChanged: card.bug.playerHinted(card.goal.player, pointedAt)
     onClicked: card.bug.playerAsked(card.goal.player)
   }
   Cards {

@@ -51,8 +51,12 @@ DropPanel {
   }
   Connections {
     target: panel.bug
-    // Not one the pointer only passes over.
-    function onPlayerHinted(player) { rest.player = player; rest.restart() }
+    // Not one the pointer only passes over. It comes to the next before it leaves the last.
+    function onPlayerHinted(player, on) {
+      if (!on && rest.player !== player) return
+      rest.player = on ? player : ""
+      rest.restart()
+    }
     function onPlayerAsked(player) { if (player) panel.open({ player }) }
     function onTeamAsked(side) { panel.side = side; panel.picked = "teams" }
   }

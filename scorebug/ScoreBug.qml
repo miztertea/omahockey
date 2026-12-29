@@ -64,7 +64,7 @@ Item {
   signal arrangeToggled()
   // From anywhere on the panel, for a page of their own.
   signal playerAsked(string player)
-  signal playerHinted(string player)    // the pointer is on them, or "" on nobody
+  signal playerHinted(string player, bool on)     // the pointer came, or left
   signal teamAsked(string side)
   signal resizeStarted()
   signal resized(real factor)           // against its size at the start

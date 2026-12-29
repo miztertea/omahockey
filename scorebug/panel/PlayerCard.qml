@@ -21,7 +21,7 @@ Rectangle {
   ClickArea {
     id: mouse
     enabled: !!card.line?.player
-    onContainsMouseChanged: card.bug.playerHinted(containsMouse ? card.line.player : "")
+    onContainsMouseChanged: if (card.line?.player) card.bug.playerHinted(card.line.player, containsMouse)
     onClicked: card.bug.playerAsked(card.line.player)
   }
 
