@@ -434,8 +434,8 @@ Item {
   // ---- The delay -----------------------------------------------------------
 
   // Readings wait here until they're as old as the delay, and taken is when
-  // that is. So the next one is known before the last one's time is up, and the
-  // clock can head for it.
+  // that is. So the clock knows what's coming, see Game.plan, and a goal or
+  // penalty can go up as soon as the clock stands where it was.
   readonly property int delay: config.delay * 1000
   property var waiting: []
   // By game, what each copy said about its clock, see Game.addReading.

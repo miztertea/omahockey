@@ -56,8 +56,10 @@ What's new in each version. Until 1.0, anything may still change.
 - J and K work like H and L, also in the calendar and the playoffs
 
 **Better: the clock**
-- It counts one second at a time, as the arena's does, where it used to speed up, slow down and
-  skip. If it has to wait for the league, then nearly always at a whistle
+- While play is on it only counts, one second at a time, where it used to speed up, slow down,
+  skip and wait
+- It's put right only while it stands, at a whistle, and on the scorebug the new time fades in
+- Goals and penalties come up while play is still stopped, without waiting out the delay
 
 **Fixed**
 - The report for a bug leaves out the addresses and tokens of your webhooks

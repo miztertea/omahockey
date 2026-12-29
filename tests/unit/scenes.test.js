@@ -97,6 +97,6 @@ for (const scene of scenes) {
     assert.deepEqual(events.map(e => `${e.kind} ${e.period} ${clock(e.left)} ${e.when}`), expected.events ?? [],
       "each goal and penalty once, and against its stop")
     assert.deepEqual(announced(seconds), { goals: expected.goals ?? [], finals: expected.finals ?? 0,
-      situations: expected.situations ?? [], moments: expected.moments ?? [] })
+      powerPlays: expected.powerPlays ?? [], situations: expected.situations ?? [], moments: expected.moments ?? [] })
   })
 }

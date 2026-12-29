@@ -45,6 +45,8 @@ function play(source, id, { delay = 25, feed = "game" } = {}) {
   const put = (game, now) => {
     game.clock = Game.plan(tape, shown, game, wait, now)
     Game.smoothPenalty(shown, game, now)
+    game.powerPlay = Game.powerPlay(shown, game)
+    if (Game.isPowerPlayOver(game)) game.situation = null
     shown = game
   }
   const seconds = []
@@ -143,6 +145,9 @@ function eventsOf(seconds) {
       known.add(key)
       const period = play.periodDescriptor.number
       const [minutes, secs] = play.timeRemaining.split(":").map(Number), left = minutes * 60 + secs
+      // What was over before the first look isn't news, even if the league only lists it later.
+      const first = seconds[0]
+      if (period < first.game.period || period === first.game.period && left > first.left + 2) continue
       const index = test => seconds.findIndex(s => isPlaying(s.game) && s.game.period === period && test(s.left))
       const reached = index(shown => shown <= left + 2), passed = index(shown => shown < left - 2)
       const when = reached >= 0 && i < reached - 1 ? "early" : passed >= 0 && i > passed ? "late" : "stop"
@@ -155,13 +160,15 @@ function eventsOf(seconds) {
 
 // Goals, finals and the rest there is to tell, as they came up, by the readings on the screen.
 function announced(seconds) {
-  const found = { goals: [], finals: 0, situations: [], moments: [] }
+  const found = { goals: [], finals: 0, powerPlays: [], situations: [], moments: [] }
   seconds.forEach(({ game }, i) => {
     const before = seconds[i - 1]?.game, kind = game.situation?.kind ?? ""
     if (kind !== (found.situations.at(-1) ?? "")) found.situations.push(kind)
     if (!before || before === game) return
     for (const side of Game.goalsBetween(before, game)) found.goals.push(side)
     if (!Game.isFinal(before.state) && Game.isFinal(game.state)) found.finals++
+    const side = Game.wentOnPowerPlay(before, game)
+    if (side) found.powerPlays.push(side)
     for (const { kind } of Game.moments(before, game)) found.moments.push(kind)
   })
   return found
