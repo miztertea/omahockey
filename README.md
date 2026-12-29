@@ -162,7 +162,7 @@ and notify you.
 |---|---|
 | **Update** | `omarchy plugin update miztertea.omahockey`, then `omarchy restart shell`. Your settings stay |
 | **Move to another computer** | Copy `~/.config/omarchy/shell.json`, install it there, then `omarchy restart shell` |
-| **Remove** | `omarchy plugin remove miztertea.omahockey`, and `rm -r ~/.cache/omarchy/miztertea.omahockey` for the pictures it saved |
+| **Remove** | `omarchy plugin remove miztertea.omahockey`, and `rm -r ~/.cache/omarchy/miztertea.omahockey` for the pictures and pages it saved |
 
 Omarchy forgets a plugin's settings when you remove or disable it. To have them back
 later, keep a copy of its entry in `~/.config/omarchy/shell.json`.
