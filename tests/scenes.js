@@ -44,7 +44,7 @@ function play(source, id, { delay = 25, feed = "game" } = {}) {
   let shown = null, waiting = [], next = 0, tape = []
   const put = (game, now) => {
     game.clock = Game.plan(tape, shown, game, wait, now)
-    Game.smoothPenalty(shown, game, now)
+    Game.fitSituation(shown, game, now)
     game.powerPlay = Game.powerPlay(shown, game)
     if (Game.isPowerPlayOver(game)) game.situation = null
     shown = game
@@ -174,7 +174,7 @@ function announced(seconds) {
   return found
 }
 
-module.exports = { copiesOf, play, measure, truthOf, announced }
+module.exports = { copiesOf, play, measure, announced }
 
 // A whole recording, as a table: a line for each delay, and one for each kind of event.
 function report(file, delays) {

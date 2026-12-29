@@ -235,7 +235,7 @@ function secondsLeft(game, now) {
 // When the clock next gets to where it stands.
 function standsAt(game, now) { return (game.clock ?? []).map(reach).find(at => at > now) ?? Infinity }
 // And in its power play, or -1. It ends at a set time on that clock. Until the clock
-// gets to where it is, it shows most: what it had when first seen, or has shown since.
+// gets to where it is, it shows most: what it had at the call, or has shown since.
 function penaltyLeft(game, now) {
   const { seconds = -1, most = seconds } = game.situation ?? {}
   return seconds < 0 ? -1 : Math.max(0, Math.min(most, seconds - (game.seconds - secondsLeft(game, now))))
@@ -253,9 +253,11 @@ function holdOvertime(previous, next) {
 function addReading(tape, game, at) {
   const { period, seconds, running, whistles = [] } = game
   // Stopped with more left than we heard before: the league put time back on, and those had it wrong.
+  // The scores can lag behind a game's own feed, so they only put their own readings right.
   const isUnder = r => !running && r.period === period && r.seconds < seconds && r.at <= at
+    && (game.feed === "game" || r.feed === game.feed)
   return tape.filter(r => r.period >= period - 1).map(r => isUnder(r) ? Object.assign({}, r, { seconds }) : r)
-    .concat({ at, period, seconds, running, whistles })
+    .concat({ at, period, seconds, running, whistles, feed: game.feed })
 }
 
 // What was left at each stop there has been in the game's period, the most first. Those within
@@ -306,8 +308,9 @@ function plan(tape, previous, game, delay, now) {
   let first
   if (isNew) {
     const s = stretches[current]
-    first = game.running && s?.start <= now ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor }
-      : stand(game.seconds, now)
+    // A stopped copy can be older than our clock: play has gone on past its stop, as at a new delay.
+    const isOn = s?.start <= now && (game.running || s.from <= game.seconds + 2)
+    first = isOn ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor } : stand(game.seconds, now)
   } else {
     const leg = legAt(previous.clock, now), left = secondsLeft(previous, now)
     if (left > leg.until) {
@@ -362,11 +365,26 @@ function isDue(next, shown, now) {
   return next.events.every(e => e.period < next.period || periodLength(next) - secondsOf(e.time) >= least)
 }
 
-// A power play that ends a second or two off is the same one still: it ends when it did,
-// and never goes up.
-function smoothPenalty(previous, next, now) {
-  const ours = previous ? penaltyLeft(previous, now) : -1, { side, seconds } = next.situation ?? {}
-  if (ours < 0 || !(seconds >= 0) || previous.situation.side !== side) return
+// Makes a new reading's situation fit our clock, which can be behind the copy it's from. A power
+// play that ends a second or two off is the same one still: it ends when it did, and never goes up.
+function fitSituation(previous, next, now) {
+  const { kind, side, seconds } = next.situation ?? {}, ours = previous ? penaltyLeft(previous, now) : -1
+  const left = secondsLeft(next, now)
+  // Up early for a goal or penalty, the copy can have play we haven't got to: not its raised arm
+  // or pulled goalie yet.
+  if (previous && next.taken > now && next.seconds < left - 2 && (kind === "DP" || kind === "EN")) {
+    next.situation = previous.situation?.kind === kind ? previous.situation : null
+    return
+  }
+  if (!(seconds >= 0)) return
+  // Behind the copy, it has had less of the power play, but none before the call. The scores
+  // don't say when that was.
+  const calls = (next.events ?? [])
+    .filter(e => e.kind === "penalty" && e.period === next.period && e.team !== next[side].abbrev)
+    .map(e => periodLength(next) - secondsOf(e.time))
+  const behind = next.feed === "scores" ? 0 : Math.min(left, ...calls) - next.seconds
+  next.situation.most = seconds + Math.max(0, behind)
+  if (ours < 0 || previous.situation.side !== side) return
   const off = previous.seconds - previous.situation.seconds - (next.seconds - seconds)
   if (Math.abs(off) > 2) return
   next.situation.seconds = Math.max(0, seconds - off)

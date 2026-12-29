@@ -487,7 +487,7 @@ Item {
     list.filter(game => game.feed === "game" || !isRead(game)).forEach(game => {
       const previous = readings[game.id] ?? others[game.id]
       game.clock = Game.plan(tapes[game.id] ?? [], previous, game, delay, at)
-      Game.smoothPenalty(previous, game, at)
+      Game.fitSituation(previous, game, at)
       fresh[game.id] = game
     })
     take(Object.values(fresh))
