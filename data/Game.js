@@ -300,8 +300,9 @@ function plan(tape, previous, game, delay, now) {
   // With no stop to head for, it waits a minute of play past the last news.
   const lowest = Math.min(game.seconds, ...list.map(r => r.seconds)), floor = Math.max(0, lowest - OLD_AFTER)
   const stretches = stretchesOf(list, stops, delay)
-  // The one play is in by now, as far as anybody knows.
-  const current = stretches.map(s => s.start <= now).lastIndexOf(true)
+  // The one play is in by now, as far as anybody knows. Afresh, it's at least the one the copy is from.
+  const current = Math.max(stretches.map(s => s.start <= now).lastIndexOf(true),
+    isNew ? stops.filter(stop => stop >= game.seconds).length - 1 : -1)
   const leftAt = (s, at) => Math.max(s.to ?? floor, Math.min(s.from, s.from - Math.round((at - s.start) / 1000)))
   const stand = (left, since) => ({ seconds: left, since, until: left })
 
@@ -310,7 +311,8 @@ function plan(tape, previous, game, delay, now) {
     const s = stretches[current]
     // A stopped copy can be older than our clock: play has gone on past its stop, as at a new delay.
     const isOn = s?.start <= now && (game.running || s.from <= game.seconds + 2)
-    first = isOn ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor } : stand(game.seconds, now)
+    first = isOn ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor }
+      : stand(game.running && s ? s.from : game.seconds, now)
   } else {
     const leg = legAt(previous.clock, now), left = secondsLeft(previous, now)
     if (left > leg.until) {

@@ -310,6 +310,13 @@ test("a clock that's stopped when first seen stands, and doesn't go up for where
   assert.deepEqual(at(Game.plan(tape, shown, shown, 25000, 5000), 7, 100), [600, 600])
 })
 
+test("a game first seen in mid-play starts from the last whistle, not from one before it", () => {
+  // Play went on from 0:45 at second 0 at the latest, so from 25 on our clock.
+  const tape = tapeOf([copy(21, 24, { whistles: [88, 53, 45] })])
+  const clock = Game.plan(tape, null, live(24, { whistles: [88, 53, 45] }), 25000, 21000)
+  assert.deepEqual(at(clock, 21, 25, 26, 46), [45, 45, 44, 24])
+})
+
 test("a clock that ran 2 seconds or less past a whistle stays where it is", () => {
   const tape = tapeOf([copy(90, 600, { running: false }), copy(110, 590, { whistles: [600] }),
     copy(130, 581, { running: false, whistles: [600, 581] })])
