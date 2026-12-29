@@ -70,6 +70,11 @@ const EDITS = {
       team.score--
     }
   },
+  // The referee's arm goes up a copy sooner, while play is still on.
+  armUp(copies, edit) {
+    const [first, second] = after(copies, edit)
+    first.raw.plays.push(second.raw.plays.findLast(play => play.typeDescKey === "delayed-penalty"))
+  },
   // Who's on the ice, and for how long more.
   ice(copies, edit) {
     const later = after(copies, edit), start = later[0].raw.clock.secondsRemaining
@@ -84,15 +89,6 @@ const EDITS = {
     const one = later[0].raw.plays.findLast(play => play.typeDescKey === "penalty")
     for (const { raw } of later) {
       raw.plays.filter(play => play.eventId === one.eventId).forEach(play => { play.details.duration = 4 })
-    }
-  },
-  // The penalties at one time are for fighting.
-  fights(copies, edit) {
-    for (const { raw } of copies) {
-      for (const play of raw.plays) {
-        if (play.typeDescKey !== "penalty" || play.timeInPeriod !== edit.at) continue
-        Object.assign(play.details, { descKey: "fighting", typeCode: "MAJ", duration: 5 })
-      }
     }
   },
   // The end of the third period is an overtime: five minutes of it.

@@ -3,7 +3,7 @@ const test = require("node:test"), assert = require("node:assert/strict")
 const fs = require("node:fs"), path = require("node:path"), zlib = require("node:zlib")
 const { load, root } = require("../load")
 const recording = require("../recording")
-const { play, measure } = require("../scenes")
+const { play, measure, announced } = require("../scenes")
 
 const Game = load("data/Game.js"), Teams = load("data/Teams.js")
 const file = path.join(root, "tests/scenes/scenes.jsonl.gz")
@@ -45,7 +45,7 @@ const HOLDS = {
   "period-end": c => inOrder(c, running, g => g.seconds === 0 && !g.intermission, g => g.intermission),
   "period-start": c => inOrder(c, g => g.intermission, g => g.period === 2 && g.seconds === 1200, running),
   "final": c => inOrder(c, running, g => g.state === "FINAL"),
-  "fights": c => inOrder(c, g => g.events.some(e => e.what === "Fighting"), g => !g.situation),
+  "fights": c => c.at(-1).events.filter(e => e.what === "Fighting").length >= 2,
   "clock-put-back": c => inOrder(c, stopped, (g, b) => stopped(g) && g.seconds === b.seconds + 5),
   "goal-taken-back": c => inOrder(c, newGoal, (g, b) => scoreOf(g) < scoreOf(b)),
   "network-loss": (c, copies) => copies.some((copy, i) => i && copy.at - copies[i - 1].at > 60000),
@@ -59,6 +59,7 @@ const HOLDS = {
   "scores-only": c => c[0].events.length === 0 && inOrder(c, running, (g, b) => scoreOf(g) > scoreOf(b))
 }
 
+const clock = left => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`
 const scenes = list.map((scene, i) => ({ ...scene, id: source.games[i].id, teams: source.games[i] }))
 
 test("the scenes that are listed are the ones in the file", () => {
@@ -88,5 +89,14 @@ for (const scene of scenes) {
     assert.deepEqual(seen.pauses.map(pause => pause.left), expected.pauses ?? [], "stopped in mid-play")
     assert.deepEqual(seen.corrections.map(({ from, to }) => [from, to]), expected.corrections ?? [])
     assert.deepEqual(seen.stands, expected.stands ?? [])
+  })
+
+  test(`${scene.name}: the news`, () => {
+    const { seconds } = play(source, scene.id, scene), expected = scene.expect
+    const { events } = measure({ seconds, copies: [] }, scene.delay)
+    assert.deepEqual(events.map(e => `${e.kind} ${e.period} ${clock(e.left)} ${e.when}`), expected.events ?? [],
+      "each goal and penalty once, and against its stop")
+    assert.deepEqual(announced(seconds), { goals: expected.goals ?? [], finals: expected.finals ?? 0,
+      situations: expected.situations ?? [], moments: expected.moments ?? [] })
   })
 }

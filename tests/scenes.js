@@ -61,11 +61,9 @@ function play(source, id, { delay = 25, feed = "game" } = {}) {
       isNew = true
     }
     if (isNew && waiting.length) shown = { ...shown, clock: Game.plan(tape, shown, shown, wait, now) }
-    const due = waiting.filter(game => game.taken <= now)
-    for (const game of due) {
-      waiting = waiting.filter(other => other !== game)
-      put(game, now)
-    }
+    const due = waiting.filter(game => Game.isDue(game, shown, now))
+    waiting = waiting.filter(game => !due.some(up => game.taken <= up.taken))
+    for (const game of due) put(game, now)
     seconds.push({ now, game: shown, left: Math.ceil(Game.secondsLeft(shown, now) - 0.001) || 0 })
   }
   return { seconds, copies: copies.map(copy => ({ at: copy.at, game: parse(copy, id, feed) })) }
@@ -155,15 +153,16 @@ function eventsOf(seconds) {
   return found
 }
 
-// Goals and finals as they came up, by the readings on the screen.
+// Goals, finals and the rest there is to tell, as they came up, by the readings on the screen.
 function announced(seconds) {
-  const found = { goals: [], finals: 0, situations: [] }
+  const found = { goals: [], finals: 0, situations: [], moments: [] }
   seconds.forEach(({ game }, i) => {
     const before = seconds[i - 1]?.game, kind = game.situation?.kind ?? ""
     if (kind !== (found.situations.at(-1) ?? "")) found.situations.push(kind)
     if (!before || before === game) return
     for (const side of Game.goalsBetween(before, game)) found.goals.push(side)
     if (!Game.isFinal(before.state) && Game.isFinal(game.state)) found.finals++
+    for (const { kind } of Game.moments(before, game)) found.moments.push(kind)
   })
   return found
 }

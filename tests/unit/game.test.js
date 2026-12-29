@@ -228,10 +228,9 @@ function watch(readings, delay = 25, read = Game.secondsLeft) {
       else put(game, now)
     }
     if (came.length && waiting.length) shown = { ...shown, clock: Game.plan(tape, shown, shown, delay * 1000, now) }
-    for (const due of waiting.filter(({ taken }) => taken <= now)) {
-      waiting = waiting.filter(next => next !== due)
-      put(due, now)
-    }
+    const due = waiting.filter(game => game.taken <= now)
+    waiting = waiting.filter(game => game.taken > now)
+    for (const game of due) put(game, now)
     return shown && read(shown, now)
   }).filter(left => left !== null)
 }
@@ -303,10 +302,46 @@ test("a clock that stood too low goes back up and counts, without waiting to be 
   assert.deepEqual(at(clock, 112, 122), [558, 548])
 })
 
+test("a clock that's stopped when first seen stands, and doesn't go up for where it's been", () => {
+  const tape = tapeOf([copy(0, 600, { running: false })])
+  const clock = Game.plan(tape, null, live(600, { running: false, taken: 25000 }), 25000, 0)
+  assert.deepEqual(at(clock, 0, 20, 100), [600, 600, 600])
+  const shown = { ...live(600, { running: false }), clock }
+  assert.deepEqual(at(Game.plan(tape, shown, shown, 25000, 5000), 7, 100), [600, 600])
+})
+
 test("2 seconds or less off where it stands is left alone", () => {
   const stood = left => Game.plan(tapeOf([copy(0, 600, { running: false })]),
     { ...live(600, { running: false }), clock: [{ seconds: left, since: 0, until: left }] }, live(600), 25000, 30000)
   assert.deepEqual([598, 601, 605].map(left => at(stood(left), 40)[0]), [598, 601, 600])
+})
+
+test("a goal or penalty goes up once our clock stands where it was, and nothing from later", () => {
+  const side = score => ({ score }), goal = (time, period = 1) => ({ time, period })
+  const game = (seconds, score, events, more) => ({ ...live(seconds), feed: "game", taken: 99000, away: side(0),
+    home: side(score), events, ...more })
+  const shown = game(600, 0, [], { clock: [{ seconds: 600, since: 0, until: 590 }] })
+  const due = (next, more, now = 20000) => Game.isDue(next, { ...shown, ...more }, now)
+  const scored = game(590, 1, [goal("10:10")])
+  assert.ok(due(scored))
+  assert.ok(!due(scored, {}, 5000), "our clock is still counting")
+  assert.ok(due(game(500, 1, [goal("10:10")])), "from a copy that shows play going on")
+  assert.ok(due(game(590, 0, [goal("10:10")])), "a penalty")
+  assert.ok(!due(game(590, 0, [])), "nothing new")
+  assert.ok(!due(game(500, 2, [goal("10:10"), goal("11:40")])), "a later goal in it")
+  assert.ok(!due(game(590, 1, [goal("0:20", 2)], { period: 2 })), "the next period")
+  assert.ok(!due(game(590, 1, [goal("10:10")], { periodType: "SO" })), "a shootout")
+  assert.ok(!due(game(590, 1, [goal("10:10")], { intermission: true })), "an intermission")
+  assert.ok(!due(game(0, 1, [goal("10:10")], { state: "FINAL" })), "over, and not by a winner in overtime")
+  assert.ok(!due(game(0, 1, [goal("3:30")], { state: "FINAL", periodType: "OT" }), { periodType: "OT",
+    clock: [{ seconds: 150, since: 0, until: 150 }] }), "a winner that's later than our clock")
+  assert.ok(due(game(90, 1, [goal("3:30")], { state: "FINAL", periodType: "OT" }), { periodType: "OT",
+    clock: [{ seconds: 90, since: 0, until: 90 }] }), "an overtime winner")
+  assert.ok(due(game(590, 1, [], { feed: "scores" }), { feed: "scores" }))
+  assert.ok(!due(game(500, 1, [], { feed: "scores" }), { feed: "scores" }), "the scores go by their clock")
+  assert.ok(!due(game(590, 1, [], { feed: "scores" })), "not over the game's own feed")
+  assert.ok(due({ ...scored, taken: 20000 }, {}, 20000), "as old as the delay")
+  assert.ok(!Game.isDue(scored, undefined, 20000))
 })
 
 test("a break counts down, and is put right when it's really somewhere else", () => {

@@ -255,6 +255,34 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.ok(waiting > 0, "with the next ones here already")
   })
 
+  test("shows a goal before its delay is over, while the clock stands where it was scored", async () => {
+    let looks = 0, scored = 0
+    const league = await listen(({ url }, response) => {
+      const page = { ...car(1), clock: { secondsRemaining: 600, running: false }, plays: [] }
+      if (url === "/v1/schedule/now") return response.end(JSON.stringify({ gameWeek: [{ date: day, games: [page] }] }))
+      if (!url.endsWith("/play-by-play")) return response.writeHead(404).end()
+      if (++looks > 1) {
+        scored ||= Date.now()
+        page.homeTeam.score++
+        page.plays = [{ eventId: 1, typeDescKey: "goal", timeInPeriod: "10:00", timeRemaining: "10:00",
+          periodDescriptor: { number: 3, periodType: "REG" }, details: { eventOwnerTeamId: 2 } }]
+      }
+      response.writeHead(200, { ETag: `"${Math.min(looks, 2)}"`, "Cache-Control": "max-age=1" })
+      response.end(JSON.stringify(page))
+    })
+    const seen = []
+    const shell = run(`
+    Feed {
+      ${feedOptions(league.base, { beat: 400, cache: "early", settings: { teams: ["CAR"], delay: 30 } })}
+      onGoal: { root.say("goal", Date.now()); Qt.quit() }
+    }
+    Timer { interval: 8000; running: true; onTriggered: Qt.quit() }`, { onSaid: (name, value) => seen.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.equal(seen.length, 1, "it came up, long before its 30 seconds")
+    assert.ok(seen[0] - scored < 4000, `${seen[0] - scored} ms after the league had it`)
+  })
+
   test("both feeds at the same moment: every game moves on, the one on the scorebug too", async () => {
     // A copy every 2 seconds, stamped with when it runs out, as the league's are.
     const PERIOD = 2000, seen = []

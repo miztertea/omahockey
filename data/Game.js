@@ -296,17 +296,18 @@ function plan(tape, previous, game, delay, now) {
 
   const list = tape.filter(r => r.period === game.period), stops = stopsOf(list, game)
   // With no stop to head for, it waits a minute of play past the last news.
-  const floor = Math.max(0, Math.min(game.seconds, ...list.map(r => r.seconds)) - OLD_AFTER)
+  const lowest = Math.min(game.seconds, ...list.map(r => r.seconds)), floor = Math.max(0, lowest - OLD_AFTER)
   const stretches = stretchesOf(list, stops, delay)
   // The one play is in by now, as far as anybody knows.
   const current = stretches.map(s => s.start <= now).lastIndexOf(true)
-  const leftAt = (s, at) => Math.max(s.to ?? floor, s.from - Math.round((at - s.start) / 1000))
+  const leftAt = (s, at) => Math.max(s.to ?? floor, Math.min(s.from, s.from - Math.round((at - s.start) / 1000)))
   const stand = (left, since) => ({ seconds: left, since, until: left })
 
   let first
   if (isNew) {
     const s = stretches[current]
-    first = s ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor } : stand(game.seconds, now)
+    first = game.running && s?.start <= now ? { seconds: leftAt(s, now), since: now, until: s.to ?? floor }
+      : stand(game.seconds, now)
   } else {
     const leg = legAt(previous.clock, now), left = secondsLeft(previous, now)
     if (left > leg.until) {
@@ -322,9 +323,16 @@ function plan(tape, previous, game, delay, now) {
   const legs = [first]
   for (const s of stretches.slice(Math.max(0, current))) {
     // Each stands for 2 seconds at least before the next.
-    const last = legs[legs.length - 1], since = Math.max(s.start, reach(last) + 2000, now)
+    const last = legs[legs.length - 1]
+    let since = Math.max(s.start, reach(last) + 2000, now)
     if (since === Infinity) continue
     let left = leftAt(s, since)
+    // It only goes back up from where no copy has had play yet. Otherwise it waits for play.
+    if (left > last.until + 2 && last.until >= lowest - 2) {
+      if (s.to >= last.until - 2) continue
+      since = s.start + (s.from - last.until) * 1000
+      left = last.until
+    }
     const isOver = left === s.to
     // A second or two late, all of it is counted still. A second or two off where it stands stays.
     if (!isOver && s.from - left <= 2) left = s.from
@@ -332,6 +340,26 @@ function plan(tape, previous, game, delay, now) {
     legs.push({ seconds: left, since, until: isOver ? left : Math.min(left, s.to ?? floor) })
   }
   return legs
+}
+
+// Whether a copy that's waiting can go up. It can once it's as old as the delay, and a goal or
+// penalty as soon as our clock stands where it was: nothing in it is from later than that.
+function isDue(next, shown, now) {
+  if (next.taken <= now) return true
+  if (!shown || next.id !== shown.id || secondsLeft(shown, now) !== secondsLeft(shown, now + 1000)) return false
+  // A game's own feed isn't left for the scores, which don't say who or when.
+  const isGame = next.feed === "game"
+  if (!isGame && shown.feed === "game") return false
+  const scored = ["away", "home"].some(side => next[side].score > shown[side].score)
+  // An overtime winner ends the game, so that copy can say it's over.
+  const isWinner = scored && next.periodType === "OT" && isFinal(next.state)
+  if (!isLive(shown.state) || !(isLive(next.state) || isWinner) || next.period !== shown.period) return false
+  if (next.intermission || shown.intermission || next.periodType === "SO") return false
+  if (!scored && !(isGame && shown.feed === "game" && next.events.length > shown.events.length)) return false
+  // 2 seconds of slack, as for the stops.
+  const least = secondsLeft(shown, now) - 2
+  if (!isGame) return next.seconds >= least
+  return next.events.every(e => e.period < next.period || periodLength(next) - secondsOf(e.time) >= least)
 }
 
 // A power play that ends a second or two off is the same one still: it ends when it did,

@@ -494,20 +494,28 @@ Item {
     if (browsing) others = Object.assign({}, others, fresh)
   }
 
+  function isDue(game, at) { return Game.isDue(game, readings[game.id] ?? others[game.id], at) }
+
+  // Goes off when the next one is as old as the delay, or a clock that one waits for comes to stand.
   Timer {
     id: release
     property real at: 0
     function set() {
       if (!root.waiting.length) return
-      const due = Math.max(Math.min(...root.waiting.map(game => game.taken)), root.tick() + 1000)
+      const now = root.tick(), times = root.waiting.map(game => {
+        const shown = root.readings[game.id] ?? root.others[game.id]
+        return root.isDue(game, now) ? now : Math.min(game.taken, shown ? Game.standsAt(shown, now) : Infinity)
+      })
+      const due = Math.max(Math.min(...times), now + 1000)
       // One that came in just as it was time doesn't put it off.
       at = running ? Math.min(at, due) : due
       interval = Math.max(1, at - Date.now())
       restart()
     }
     onTriggered: {
-      const at = Date.now(), due = root.waiting.filter(game => game.taken <= at)
-      root.waiting = root.waiting.filter(game => game.taken > at)
+      const at = Date.now(), due = root.waiting.filter(game => root.isDue(game, at))
+      // What's older than one that goes up has had its turn.
+      root.waiting = root.waiting.filter(game => !due.some(up => up.id === game.id && game.taken <= up.taken))
       if (due.length) root.put(due)
       set()
     }
