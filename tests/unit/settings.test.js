@@ -30,7 +30,7 @@ test("anything odd falls back to the default", () => {
 
 test("what the scorebug comes up for", () => {
   const up = raw => { const { show, moments } = Settings.read(raw); return [show, [...moments]] }
-  const back = ["upStart", "upGoals", "upMilestone", "upOvertime", "upWin"]
+  const back = ["upGoals", "upMilestone", "upOvertime", "upWin"]
   assert.deepEqual([{}, { show: "<b>" }, { show: "game", upLoss: true }].map(up), Array(3).fill(["game", back]))
   const picked = ["upGoals", "upMilestone", "upOvertime", "upWin", "upLoss"]
   assert.deepEqual(up({ show: "moments", upStart: "yes" }), ["moments", picked])

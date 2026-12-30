@@ -52,6 +52,7 @@ const pages = {
   "schedule/2027-01-23": () => ({
     gameWeek: [{ date: "2027-01-23", games: [game(IDS.far, "SEA", "VGK", 660, "FUT")] }]
   }),
+  [`gamecenter/${IDS.edm}/play-by-play`]: edm,
   [`gamecenter/${IDS.moved}/landing`]: () => ({ ...game(IDS.moved, "EDM", "CGY", 900, "FUT"), gameDate: "2027-02-02" }),
   ["score/" + day]: n => ({ games: [car(1), bos(n), dal(n), edm(n), van()] }),
   [`gamecenter/${IDS.car}/play-by-play`]: n => {

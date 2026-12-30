@@ -614,7 +614,7 @@ Item {
   readonly property var likely: ready && config.autoRefresh ? current ?? nextGames[0] ?? null : null
   readonly property real began: {
     // Its numbers from before it started are of no use once it's going.
-    const at = likely && Game.isLive(likely.state) ? Date.parse(likely.start) + 10 * minute : 0
+    const at = likely && Game.isLive(likely.state) ? likely.start + 10 * minute : 0
     return at < now ? at : 0
   }
 

@@ -489,24 +489,25 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
   })
 
   test("has the game's page and the teams before they're opened, once, also after a restart", async () => {
-    const league = await openLeague()
+    let league = await openLeague()
+    let ahead = 0                       // times the game's page was asked for by when it's opened
     const open = async (cache, settings) => {
-      const said = {}, shell = run(`
+      const said = {}, looked = {}, shell = run(`
       Feed { id: feed; ${feedOptions(league.base, { cache, beat: 1000, settings })} }
       Timer { interval: 3000; running: true; onTriggered: {
         feed.hinted = "8475791"
         feed.almanac.club = "CAR"
         feed.watching = "${IDS.car}"
-      } }
-      Timer { interval: 3050; running: true; onTriggered: {
-        root.say("at once", [feed.details?.id, feed.almanac.team?.roster[0].who])
+        // Before anything asked for by now can have come.
+        Qt.callLater(() => root.say("at once", [feed.details?.id, feed.almanac.team?.roster[0].who]))
       } }
       Timer { interval: 3800; running: true; onTriggered: {
         feed.person = "8475791"
         root.say("player", feed.almanac.player?.who)
         Qt.quit()
-      } }`, { onSaid: (name, value) => { said[name] = value } })
+      } }`, { onSaid: (name, value) => { said[name] = value; looked[name] = looks()[0] } })
       assert.deepEqual(await shell.exited, [])
+      ahead = looked["at once"]
       return said
     }
     const ready = { "at once": [IDS.car, "Hall"], player: "Hall" }
@@ -516,6 +517,13 @@ describe("the feed", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.deepEqual(looks(), [1, 1, 1])
     assert.deepEqual(await open("early", { teams: ["CAR"] }), ready)
     assert.deepEqual(looks(), [1, 1, 1], "all from disk")
+    // It started two hours ago, and is still on.
+    league.stop()
+    league = await openLeague()
+    const file = path.join(scratch, "early/pages/game-" + IDS.car)
+    fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^\d+/, Date.now() - 3 * 3600000))
+    assert.deepEqual(await open("early", { teams: ["CAR"] }), ready)
+    assert.deepEqual([ahead, ...looks()], [1, 1, 0, 0], "its page again, being from before the game")
     const { "at once": [game, player] } = await open("not early", { teams: ["CAR"], autoRefresh: false })
     league.stop()
     assert.ok(!game && !player, "nothing ahead of time without updates in the background")

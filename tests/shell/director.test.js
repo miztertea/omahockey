@@ -59,6 +59,26 @@ describe("the director", { concurrency: atOnce, timeout: 120000 }, () => {
     assert.equal(end.shown, false, "gone after the win, not on to another game")
   })
 
+  test("looked at and put away before the game, it still comes up for all of it", async () => {
+    const league = await openLeague(), said = [], settings = { teams: ["EDM"] }
+    const shell = run(`
+    property bool looked: false
+    Feed { id: league; ${feedOptions(league.base, { cache: "looked", beat: 400, settings })} }
+    Director {
+      id: director
+      feed: league
+      onGameChanged: if (!root.looked) { root.looked = true; Qt.callLater(() => { toggle(); toggle() }) }
+      onShownChanged: root.say("shown", [shown, game.state])
+    }
+    Timer { interval: 5000; running: true; onTriggered: {
+      root.say("for a moment", director.passing)
+      Qt.quit()
+    } }`, { onSaid: (name, value) => said.push(value) })
+    assert.deepEqual(await shell.exited, [])
+    league.stop()
+    assert.deepEqual(said, [[true, "PRE"], [false, "PRE"], [true, "LIVE"], false])
+  })
+
   test("only the big moments", async () => {
     const { shown, goal, win, end } = await evening("moments", { settings: { teams: ["CAR"], show: "moments" } })
     assert.deepEqual(goal, [["home", true]])

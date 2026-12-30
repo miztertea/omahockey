@@ -73,7 +73,7 @@ What's new in each version. Until 1.0, anything may still change.
   took it elsewhere
 - A game picked with a click on its reminder is the one that opens
 - With goals picked and wins not, an overtime winner comes up too
-- Putting away the preview of another game doesn't keep tonight's from coming up
+- Putting away the preview of a game doesn't keep it, or tonight's, from coming up at puck drop
 - A period, overtime, a power play, a hat trick, a fight or a pulled goalie is told once, also when the
   league changes its mind or puts time back on the clock
 - A game called off while it was on is told too

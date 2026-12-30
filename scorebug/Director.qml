@@ -95,7 +95,6 @@ Item {
   property bool poppedUp: false       // it came out by itself, for the held game
   property bool passing: false        // up for a set time
   property bool previewing: false     // up while its size is picked in the menu
-  property var dismissed: ({})        // by game id: put away by hand
   property var dropped: ({})          // by game id: shown for its puck drop
 
   function show(what, ms = 0) {
@@ -174,18 +173,13 @@ Item {
   // Each returns a word on what happened, for the command line.
 
   function toggle() {
-    if (shown) {
-      if (game && mode === "game" && !demoing) dismissed[game.id] = true
-      hide()
-      return "hidden"
-    }
+    if (shown) { hide(); return "hidden" }
     endDemo()
     poppedUp = false
     held = ""
     sync()
     const latest = feed.finals.find(feed.isJustOver)
     if (game && feed.currentId === game.id) {
-      delete dismissed[game.id]
       show("game")
     } else if (game && feed.isJustOver(game)) {
       show("game", 20000)
@@ -237,7 +231,6 @@ Item {
     listOpen = false
     listAlert = false
     if (on && feed.readings[id]) {
-      delete dismissed[id]
       sync()
       show("game")
       if (all) trayOpen = true
@@ -398,7 +391,6 @@ Item {
     feed.activeGames.filter(cares).forEach(({ id, state }) => {
       if (!Game.isLive(state) || dropped[id] || !feed.readings[id]) return
       dropped[id] = true
-      if (dismissed[id]) return
       if (id === feed.currentId && (!held || !shown)) {
         poppedUp = false
         held = ""
