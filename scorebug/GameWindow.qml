@@ -48,6 +48,7 @@ OverlayWindow {
 
   Binding { target: win.director; property: "person"; value: panel.person }
   Binding { target: win.director; property: "club"; value: panel.club }
+  Binding { target: win.director; property: "hinted"; value: panel.hinted }
 
   GamePanel {
     id: panel

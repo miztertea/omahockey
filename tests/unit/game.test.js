@@ -208,78 +208,199 @@ test("into overtime, once", () => {
   assert.ok(!Game.wentToOvertime(at(3, "REG"), at(4, "OT", "FINAL")), "over already")
 })
 
-// A game's readings as [published, left, more], in seconds, each in half a second later and
-// on the screen after the delay: what the clock says every second, or what read makes of it.
+// A game's readings as [published, left, more], in seconds, each in half a second later and on the
+// screen after the delay, as the Feed has it: what the clock says every second, or what read makes of it.
 function watch(readings, delay = 25, read = Game.secondsLeft) {
-  const copies = readings.map(([taken, seconds, more]) => ({ state: "LIVE", period: 1, running: true,
-    intermission: false, seconds, taken: (taken + delay) * 1000, came: taken + 1, whistles: [], ...more }))
-  let shown = null, waiting = []
+  const copies = readings.map(([at, seconds, more]) => ({ id: "2026020001", state: "LIVE", period: 1,
+    periodType: "REG", running: true, intermission: false, seconds, whistles: [], at: at * 1000,
+    taken: (at + delay) * 1000, came: at + 1, ...more }))
+  let shown = null, waiting = [], tape = []
+  const put = (game, now) => {
+    const next = { ...game, clock: Game.plan(tape, shown, game, delay * 1000, now) }
+    Game.fitSituation(shown, next, now)
+    shown = next
+  }
   return Array.from({ length: readings[readings.length - 1][0] + delay + 1 }, (_, second) => {
-    const now = second * 1000
-    waiting = waiting.concat(copies.filter(({ came }) => came === second))
-    if (!shown && waiting.length) shown = { ...waiting[0], clock: Game.clockFor(null, waiting.shift(), [], now) }
-    else if (shown && waiting.length) shown = { ...shown, clock: Game.clockFor(shown, shown, waiting, now) }
-    for (const due of waiting.filter(({ taken }) => taken <= now)) {
-      waiting = waiting.filter(next => next !== due)
-      const previous = shown
-      shown = { ...due, clock: Game.clockFor(previous, due, waiting, now) }
-      Game.smoothPenalty(previous, shown, now)
+    const now = second * 1000, came = copies.filter(copy => copy.came === second)
+    for (const game of came) {
+      tape = Game.addReading(tape, game, game.at)
+      if (shown) waiting.push(game)
+      else put(game, now)
     }
+    if (came.length && waiting.length) shown = { ...shown, clock: Game.plan(tape, shown, shown, delay * 1000, now) }
+    const due = waiting.filter(game => game.taken <= now)
+    waiting = waiting.filter(game => game.taken > now)
+    for (const game of due) put(game, now)
     return shown && read(shown, now)
   }).filter(left => left !== null)
 }
 const steps = shown => shown.slice(1).map((left, i) => shown[i] - left)
 
-test("a clock counts by the second, or stands still", () => {
+test("a clock only counts, and is put right where it stands", () => {
   // From Pittsburgh at Carolina. The league's own goes 30, 16, 15, 24 and 21 in 20 seconds.
   const faceoff = { whistles: [1021] }
   const shown = watch([[0, 1025, { running: false }], [20, 1021, { running: false, ...faceoff }], [60, 1013, faceoff],
     [80, 983, faceoff], [100, 967, faceoff], [120, 952, faceoff], [140, 928, faceoff], [160, 907, faceoff]])
   assert.deepEqual([...new Set(steps(shown))].sort(), [0, 1])
-  const late = shown[shown.length - 1] - 907
-  assert.ok(late >= 0 && late < 15, `${late} seconds late at the end, for having waited at the faceoff`)
   const stood = shown.filter((left, i) => left === shown[i - 1])
-  assert.deepEqual([...new Set(stood)].filter(left => left > 907), [1025, 1021], "only at the whistles")
+  assert.deepEqual([...new Set(stood)], [1025, 1021], "only at the whistles")
 })
 
-test("a clock runs to what's known, and waits at a whistle for more", () => {
-  const at = (seconds, more) => ({ state: "LIVE", period: 1, running: true, intermission: false, seconds, taken: 0,
-    whistles: [], ...more })
-  const shows = (game, waiting) => {
-    const clock = Game.clockFor(game, game, waiting, 0)
-    return [0, 10, 20, 90].map(later => Game.secondsLeft({ clock }, later * 1000))
-  }
-  assert.deepEqual(shows(at(600), [at(585)]), [600, 590, 585, 585])
-  assert.deepEqual(shows(at(600), [at(590, { running: false })]), [600, 590, 590, 590], "a whistle on the way")
-  assert.deepEqual(shows(at(600, { running: false }), [at(585)]), [600, 600, 600, 600], "a faceoff: too little")
-  assert.deepEqual(shows(at(600, { running: false }), [at(585), at(570)]), [600, 590, 580, 570], "and enough")
-  assert.deepEqual(shows(at(600), [at(570, { whistles: [590] })]), [600, 590, 590, 590], "one that's over already")
-  assert.deepEqual(shows(at(600), [at(610)]), [600, 600, 600, 600], "it doesn't go up before its time")
-  const rest = { running: false, intermission: true }
-  assert.deepEqual(shows(at(8), [at(1070, rest)]), [8, 0, 0, 0], "the period runs out")
-  assert.deepEqual(shows(at(30, { running: false }), [at(1200, { period: 2 })]), [30, 20, 10, 0])
-  assert.deepEqual(shows(at(140), [at(130, { state: "FINAL", running: false })]), [140, 130, 130, 130], "a winner")
-  assert.equal(Game.clockFor(null, at(0, { state: "FINAL" }), [], 0), null)
+const copy = (at, seconds, more) =>
+  ({ at: at * 1000, period: 1, seconds, running: true, whistles: [], ...more })
+const tapeOf = readings => readings.reduce((tape, r) => Game.addReading(tape, r, r.at), [])
+const live = (seconds, more) => ({ id: "2026020001", state: "LIVE", period: 1, periodType: "REG", running: true,
+  intermission: false, seconds, taken: 0, whistles: [], ...more })
+const at = (clock, ...seconds) => seconds.map(later => Game.secondsLeft({ clock }, later * 1000))
+
+test("the stops of a period: the whistles and where the clock stood, the newest first", () => {
+  const stops = (...readings) => Game.stopsOf(tapeOf(readings), live(0))
+  assert.deepEqual(stops(copy(0, 900)), [1200])
+  assert.deepEqual(stops(copy(0, 900, { whistles: [901] }), copy(20, 899, { running: false })), [1200, 901],
+    "within 2 seconds of each other is one")
+  assert.deepEqual(stops(copy(0, 900, { whistles: [950] }), copy(20, 880, { whistles: [950, 890] })),
+    [1200, 950, 890])
+  assert.deepEqual(stops(copy(0, 900, { period: 2, running: false })), [1200], "another period's")
+  const overtime = { periodType: "OT", period: 4 }
+  assert.deepEqual(Game.stopsOf([], live(0, overtime)), [300])
+  assert.deepEqual(Game.stopsOf([], live(0, { ...overtime, id: "2026030001" })), [1200], "in the playoffs")
 })
 
-test("a clock goes on from the last reading, unless it's really somewhere else", () => {
-  const at = (seconds, taken, more) => ({ state: "LIVE", period: 1, running: true, intermission: false, seconds,
-    taken: taken * 1000, ...more })
+test("time put back on the clock counts for what was heard before too", () => {
+  const tape = tapeOf([copy(0, 620), copy(20, 600, { running: false }),
+    copy(40, 604, { running: false })])
+  assert.deepEqual(tape.map(r => r.seconds), [620, 604, 604])
+  assert.deepEqual(tapeOf([copy(0, 9, { period: 1 }), copy(1, 9, { period: 2 }),
+    copy(2, 9, { period: 3 })]).map(r => r.period), [2, 3], "two periods are kept")
+})
+
+test("a plan stands at a stop, and counts to the next from when play went on", () => {
+  // Play went on from the whistle at 10:00 at second 100, so from 125 on our clock.
+  const tape = tapeOf([copy(90, 600, { running: false }), copy(110, 590, { whistles: [600] })])
+  const clock = Game.plan(tape, null, live(600, { running: false }), 25000, 115000)
+  assert.deepEqual(at(clock, 115, 124, 125, 135, 1000), [600, 600, 600, 590, 530])
+  assert.equal(Game.standsAt({ clock }, 130000), 195000, "a minute past the last news")
+})
+
+test("a running game with nothing on the tape stands where its copy does", () => {
+  assert.deepEqual(at(Game.plan([], null, live(492), 25000, 100000), 100, 160), [492, 492])
+  const overtime = live(132, { periodType: "OT", period: 4 })
+  assert.deepEqual(at(Game.plan([], null, overtime, 25000, 100000), 100), [132])
+})
+
+test("a plan leaves a counting clock alone, and goes back to a whistle it ran past", () => {
+  const tape = tapeOf([copy(90, 600, { running: false }), copy(110, 590, { whistles: [600] })])
+  const shown = { ...live(590), clock: [{ seconds: 600, since: 125000, until: 530 }] }
+  const later = (readings, now) => Game.plan(readings.reduce((all, r) => Game.addReading(all, r, r.at), tape), shown,
+    live(590, { taken: now - 1000 }), 25000, now)
+  const same = later([copy(130, 570)], 140000)
+  assert.deepEqual(at(same, 140, 145), [585, 580], "news of a stretch that's on changes nothing")
+  const whistle = later([copy(130, 588, { running: false, whistles: [600, 588] })], 145000)
+  assert.deepEqual(at(whistle, 145, 150), [588, 588], "back up, to stand")
+})
+
+test("a clock that stood too low goes back up and counts, without waiting to be caught up with", () => {
+  // It waited a minute past the last news, at 8:50, and then hears of the whistle it was at.
+  const tape = tapeOf([copy(0, 600, { running: false }), copy(20, 590, { whistles: [600] }),
+    copy(90, 570, { running: false }), copy(110, 560, { whistles: [600, 570] })])
+  const shown = { ...live(590, { taken: 100000 }), clock: [{ seconds: 600, since: 10000, until: 530 }] }
+  const clock = Game.plan(tape, shown, live(560, { taken: 110000 }), 0, 112000)
+  assert.deepEqual(at(clock, 112, 122), [558, 548])
+})
+
+test("a clock that's stopped when first seen stands, and doesn't go up for where it's been", () => {
+  const tape = tapeOf([copy(0, 600, { running: false })])
+  const clock = Game.plan(tape, null, live(600, { running: false, taken: 25000 }), 25000, 0)
+  assert.deepEqual(at(clock, 0, 20, 100), [600, 600, 600])
+  const shown = { ...live(600, { running: false }), clock }
+  assert.deepEqual(at(Game.plan(tape, shown, shown, 25000, 5000), 7, 100), [600, 600])
+})
+
+test("a game first seen in mid-play starts from the last whistle, not from one before it", () => {
+  // Play went on from 0:45 at second 0 at the latest, so from 25 on our clock.
+  const tape = tapeOf([copy(21, 24, { whistles: [88, 53, 45] })])
+  const clock = Game.plan(tape, null, live(24, { whistles: [88, 53, 45] }), 25000, 21000)
+  assert.deepEqual(at(clock, 21, 25, 26, 46), [45, 45, 44, 24])
+})
+
+test("a clock that ran 2 seconds or less past a whistle stays where it is", () => {
+  const tape = tapeOf([copy(90, 600, { running: false }), copy(110, 590, { whistles: [600] }),
+    copy(130, 581, { running: false, whistles: [600, 581] })])
+  const shown = { ...live(590), clock: [{ seconds: 600, since: 125000, until: 530 }] }
+  assert.deepEqual(at(Game.plan(tape, shown, live(581, { running: false }), 25000, 145000), 145), [580])
+})
+
+test("a restart heard of 2 seconds late, from a second or two off its stop, skips nothing", () => {
+  // Play went on at second 35 on our clock, which stands 2 seconds over the whistle.
+  const tape = tapeOf([copy(0, 600, { running: false }), copy(20, 590, { whistles: [600] })])
+  const shown = { ...live(590), clock: [{ seconds: 602, since: 0, until: 602 }] }
+  assert.deepEqual(at(Game.plan(tape, shown, live(590), 25000, 37000), 37, 38), [602, 601])
+})
+
+test("a delay changed while the clock counts, with a stopped copy up, goes on counting", () => {
+  const tape = tapeOf([copy(0, 600, { running: false }), copy(20, 585, { whistles: [600] }),
+    copy(40, 565, { whistles: [600] })])
+  const shown = { ...live(600, { running: false }), clock: [{ seconds: 560, since: 90000, until: 505 }] }
+  const clock = Game.plan(tape, null, shown, 30000, 90000)
+  assert.deepEqual(at(clock, 90, 93), [545, 542])
+})
+
+test("a lagging copy from the scores doesn't put the game's clock back up", () => {
+  const own = { feed: "game" }, tape = tapeOf([copy(0, 600, { running: false, ...own }), copy(40, 585, own),
+    copy(60, 565, own), copy(65, 600, { running: false, feed: "scores" })])
+  assert.deepEqual(tape.map(r => r.seconds), [600, 585, 565, 600])
+  const alone = tapeOf([copy(0, 585, { feed: "scores" }), copy(20, 600, { running: false, feed: "scores" })])
+  assert.deepEqual(alone.map(r => r.seconds), [600, 600], "the scores still put their own right")
+})
+
+test("2 seconds or less off where it stands is left alone", () => {
+  const stood = left => Game.plan(tapeOf([copy(0, 600, { running: false })]),
+    { ...live(600, { running: false }), clock: [{ seconds: left, since: 0, until: left }] }, live(600), 25000, 30000)
+  assert.deepEqual([598, 601, 605].map(left => at(stood(left), 40)[0]), [598, 601, 600])
+})
+
+test("a goal or penalty goes up once our clock stands where it was, and nothing from later", () => {
+  const side = score => ({ score }), goal = (time, period = 1) => ({ time, period })
+  const game = (seconds, score, events, more) => ({ ...live(seconds), feed: "game", taken: 99000, away: side(0),
+    home: side(score), events, ...more })
+  const shown = game(600, 0, [], { clock: [{ seconds: 600, since: 0, until: 590 }] })
+  const due = (next, more, now = 20000) => Game.isDue(next, { ...shown, ...more }, now)
+  const scored = game(590, 1, [goal("10:10")])
+  assert.ok(due(scored))
+  assert.ok(!due(scored, {}, 5000), "our clock is still counting")
+  assert.ok(!due(game(595, 1, [goal("10:05")]), {}, 5000), "even for a goal from before it")
+  assert.ok(due(scored, { clock: [{ seconds: 590, since: 0, until: 590 }, { seconds: 590, since: 21000, until: 0 }] },
+    20100), "a timer is a little late, with the count a moment off")
+  assert.ok(due(game(500, 1, [goal("10:10")])), "from a copy that shows play going on")
+  assert.ok(due(game(590, 0, [goal("10:10")])), "a penalty")
+  assert.ok(!due(game(590, 0, [])), "nothing new")
+  assert.ok(!due(game(500, 2, [goal("10:10"), goal("11:40")])), "a later goal in it")
+  assert.ok(!due(game(590, 1, [goal("0:20", 2)], { period: 2 })), "the next period")
+  assert.ok(!due(game(590, 1, [goal("10:10")], { periodType: "SO" })), "a shootout")
+  assert.ok(!due(game(590, 1, [goal("10:10")], { intermission: true })), "an intermission")
+  assert.ok(!due(game(0, 1, [goal("10:10")], { state: "FINAL" })), "over, and not by a winner in overtime")
+  assert.ok(!due(game(0, 1, [goal("3:30")], { state: "FINAL", periodType: "OT" }), { periodType: "OT",
+    clock: [{ seconds: 150, since: 0, until: 150 }] }), "a winner that's later than our clock")
+  assert.ok(due(game(90, 1, [goal("3:30")], { state: "FINAL", periodType: "OT" }), { periodType: "OT",
+    clock: [{ seconds: 90, since: 0, until: 90 }] }), "an overtime winner")
+  assert.ok(due(game(590, 1, [], { feed: "scores" }), { feed: "scores" }))
+  assert.ok(!due(game(500, 1, [], { feed: "scores" }), { feed: "scores" }), "the scores go by their clock")
+  assert.ok(!due(game(590, 1, [], { feed: "scores" })), "not over the game's own feed")
+  assert.ok(due({ ...scored, taken: 20000 }, {}, 20000), "as old as the delay")
+  assert.ok(!Game.isDue(scored, undefined, 20000))
+})
+
+test("a break counts down, and is put right when it's really somewhere else", () => {
   const rest = { running: false, intermission: true }
-  // With nothing waiting: what it says when the next one, taken 3 seconds before, comes in, and later.
-  const shows = (previous, next) => {
-    const now = next.taken + 3000, clock = Game.clockFor(previous, next, [], now)
-    return [0, 20, 40].map(later => Game.secondsLeft({ clock }, now + later * 1000))
+  const shows = (previous, seconds, taken) => {
+    const clock = previous && [{ seconds: previous, since: 0, until: 0 }]
+    return at(Game.plan([], clock && { ...live(previous, rest), clock }, live(seconds, { ...rest, taken }), 25000,
+      13000), 13)[0]
   }
-  assert.deepEqual(shows(at(600, 0, rest), at(605, 10, rest)), [587, 567, 547], "a break never goes back up")
-  assert.deepEqual(shows(at(600, 0, rest), at(588, 10, rest)), [587, 567, 547], "a bit late is nothing")
-  assert.deepEqual(shows(at(600, 0, rest), at(580, 10, rest)), [577, 557, 537], "more is")
-  assert.deepEqual(shows(at(600, 0, rest), at(900, 10, rest)), [897, 877, 857], "it can be extended")
-  assert.deepEqual(shows(at(600, 0), at(591, 10)), [587, 571, 551], "ahead: it waits")
-  assert.deepEqual(shows(at(600, 0), at(570, 10)), [587, 567, 547], "late: it goes on")
-  assert.deepEqual(shows(at(600, 0), at(500, 10)), [500, 480, 460], "too late")
-  assert.deepEqual(shows(at(600, 0), at(591, 10, { running: false })), [591, 591, 591], "a whistle it missed")
-  assert.deepEqual(shows(at(3, 0), at(1080, 10, rest)), [1077, 1057, 1037], "the break has begun")
+  assert.deepEqual([shows(600, 605, 10000), shows(600, 588, 10000), shows(600, 580, 10000), shows(600, 900, 10000)],
+    [587, 587, 577, 897])
+  assert.equal(shows(null, 605, 10000), 602, "a new one is taken as it is")
+  assert.equal(Game.plan([], null, live(0, { state: "FINAL" }), 25000, 0), null)
 })
 
 test("a power play goes by the clock", () => {
@@ -287,16 +408,16 @@ test("a power play goes by the clock", () => {
     ({ state: "LIVE", running: true, seconds, taken: 0, situation: { seconds: left }, ...more })
   assert.equal(Game.penaltyLeft(at(600, 60), 15000), 45)
   assert.equal(Game.penaltyLeft(at(600, -1), 0), -1)
-  assert.equal(Game.penaltyLeft(at(600, 120, { clock: { seconds: 605, since: 0, until: 590 } }), 0), 120, "not yet")
+  assert.equal(Game.penaltyLeft(at(600, 120, { clock: [{ seconds: 605, since: 0, until: 590 }] }), 0), 120, "not yet")
   const smoothed = (left, side) => {
     const next = at(590, left, { situation: { seconds: left, side } })
-    Game.smoothPenalty(at(600, 60, { situation: { seconds: 60, side: "home" } }), next, 0)
+    Game.fitSituation(at(600, 60, { situation: { seconds: 60, side: "home" } }), next, 0)
     return next.situation.seconds
   }
   assert.deepEqual([48, 51, 52, 53, 120].map(left => smoothed(left, "home")), [50, 50, 50, 53, 120])
   assert.equal(smoothed(51, "away"), 51, "the other side's")
   const last = at(877, 1, { situation: { seconds: 1, side: "home" } })
-  Game.smoothPenalty(at(900, 22, { situation: { seconds: 22, side: "home" } }), last, 0)
+  Game.fitSituation(at(900, 22, { situation: { seconds: 22, side: "home" } }), last, 0)
   assert.equal(last.situation.seconds, 0, "up, not unknown")
 
   // Called at 990 after a faceoff's wait, so the clock on the screen is behind every copy.
@@ -306,8 +427,36 @@ test("a power play goes by the clock", () => {
     (game, now) => [Game.secondsLeft(game, now), Game.penaltyLeft(game, now)]).filter(([, left]) => left >= 0)
   const game = steps(shown.map(([clock]) => clock)), power = steps(shown.map(([, left]) => left))
   power.forEach((step, i) => assert.equal(step, shown[i + 1][1] === 120 ? 0 : game[i], `at ${shown[i][0]}`))
-  assert.ok(shown.some(([clock, left]) => clock > 990 && left === 120), "not before the clock gets there")
+  assert.ok(shown.every(([clock, left]) => clock < 990 || left === 120), "not before the clock gets there")
   assert.ok(shown[shown.length - 1][1] < 60, "and it does count")
+})
+
+test("a power play first seen behind its copy counts from the call, with our clock", () => {
+  // Called at 19:37 (1177 left), in a copy taken 10 seconds later, with our clock still at the call.
+  const call = { kind: "penalty", period: 1, team: "BOS", time: "0:23" }
+  const fit = (left, more) => {
+    const next = { ...live(1167), away: { abbrev: "BOS" }, home: { abbrev: "NYI" }, events: [call],
+      situation: { kind: "PP", side: "home", seconds: 110 },
+      clock: [{ seconds: left, since: 0, until: left }], ...more }
+    Game.fitSituation(null, next, 0)
+    return Game.penaltyLeft(next, 0)
+  }
+  assert.deepEqual([1177, 1172, 1167].map(left => fit(left)), [120, 115, 110])
+  assert.equal(fit(1190), 120, "not more than it had at the call")
+  assert.equal(fit(1177, { events: [], feed: "scores" }), 110, "the scores don't say when")
+})
+
+test("a copy that's up early leaves its raised arm and pulled goalie for our clock to get to", () => {
+  const shows = (kind, seconds, taken, before = null) => {
+    const next = { ...live(seconds, { taken }), situation: { kind, side: "home", seconds: -1 },
+      clock: [{ seconds: 600, since: 0, until: 600 }] }
+    Game.fitSituation({ ...live(600), situation: before && { kind: before, side: "home" } }, next, 0)
+    return next.situation?.kind ?? ""
+  }
+  assert.deepEqual(["DP", "EN", "PP"].map(kind => shows(kind, 560, 9000)), ["", "", "PP"])
+  assert.equal(shows("EN", 560, 9000, "EN"), "EN", "already pulled")
+  assert.equal(shows("DP", 600, 9000), "DP", "from no later than our clock")
+  assert.equal(shows("DP", 560, 0), "DP", "as old as the delay")
 })
 
 test("with nothing new for a minute, the clock waits", () => {

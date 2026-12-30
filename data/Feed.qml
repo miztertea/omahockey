@@ -69,7 +69,8 @@ Item {
   property string watching: ""  // the game that's open, if any
   property alias person: books.person   // and the player and team, see Almanac.qml
   property alias club: books.club
-  property var details: null    // about that one, see Details.js
+  property string hinted: ""
+  readonly property var details: about.value    // about that one, see Details.js
   property var videos: null     // { game } of it, or { away, home } before, see Videos.js
   readonly property alias season: book  // all of it, for the calendar
   readonly property alias almanac: books
@@ -177,7 +178,9 @@ Item {
 
   Almanac {
     id: books
-    api: root.api; traffic: line; minutes: root.config.everyPages
+    api: root.api; cacheDir: root.cacheDir; traffic: line; minutes: root.config.everyPages
+    teams: root.likely ? [root.likely.away, root.likely.home] : []
+    hinted: root.config.autoRefresh ? root.hinted : ""
     counting: root.ready && root.config.autoRefresh && root.config.teams.length > 0
     playing: root.activeGames.length > 0
     ahead: root.watching && root.details?.id === root.watching && !root.details.started ? root.details : null
@@ -434,10 +437,12 @@ Item {
   // ---- The delay -----------------------------------------------------------
 
   // Readings wait here until they're as old as the delay, and taken is when
-  // that is. So the next one is known before the last one's time is up, and the
-  // clock can head for it.
+  // that is. So the clock knows what's coming, see Game.plan, and a goal or
+  // penalty can go up as soon as the clock stands where it was.
   readonly property int delay: config.delay * 1000
   property var waiting: []
+  // By game, what each copy said about its clock, see Game.addReading.
+  property var tapes: ({})
 
   // All of it by the whole second. That's when the clocks on the screen tick, so
   // what they show never changes in between, and when the league publishes.
@@ -450,6 +455,9 @@ Item {
       game.taken = at + delay
       const waits = waiting.filter(({ id }) => id === game.id)
       Game.holdOvertime(waits[waits.length - 1] ?? readings[game.id] ?? others[game.id], game)
+      if (Game.isLive(game.state) && !game.intermission) {
+        tapes[game.id] = Game.addReading(tapes[game.id] ?? [], game, at)
+      }
     })
     // Not with nothing to show meanwhile, or no play-by-play.
     const isMissing = ({ id }) => !(feed === "game" ? readings[id]?.feed === feed : readings[id] ?? others[id])
@@ -464,14 +472,12 @@ Item {
     release.set()
   }
 
-  // The copies of a game that are in, but not due yet.
-  function ahead({ id, feed }) { return waiting.filter(game => game.id === id && game.feed === feed) }
   // Readings by id, with their clocks going by what has come in.
-  function timed(shown) {
+  function timed(shown, isNew = false) {
     const at = tick(), result = {}
     Object.keys(shown).forEach(id => {
-      const game = shown[id], next = ahead(game)
-      result[id] = next.length ? Object.assign({}, game, { clock: Game.clockFor(game, game, next, at) }) : game
+      const game = shown[id], clock = Game.plan(tapes[id] ?? [], isNew ? null : game, game, delay, at)
+      result[id] = Object.assign({}, game, { clock })
     })
     return result
   }
@@ -483,28 +489,36 @@ Item {
     // the scores are left out first, or they'd take its place.
     list.filter(game => game.feed === "game" || !isRead(game)).forEach(game => {
       const previous = readings[game.id] ?? others[game.id]
-      game.clock = Game.clockFor(previous, game, ahead(game), at)
-      Game.smoothPenalty(previous, game, at)
+      game.clock = Game.plan(tapes[game.id] ?? [], previous, game, delay, at)
+      Game.fitSituation(previous, game, at)
       fresh[game.id] = game
     })
     take(Object.values(fresh))
     if (browsing) others = Object.assign({}, others, fresh)
   }
 
+  function isDue(game, at) { return Game.isDue(game, readings[game.id] ?? others[game.id], at) }
+
+  // Goes off when the next one is as old as the delay, or a clock that one waits for comes to stand.
   Timer {
     id: release
     property real at: 0
     function set() {
       if (!root.waiting.length) return
-      const due = Math.max(Math.min(...root.waiting.map(game => game.taken)), root.tick() + 1000)
+      const now = root.tick(), times = root.waiting.map(game => {
+        const shown = root.readings[game.id] ?? root.others[game.id]
+        return root.isDue(game, now) ? now : Math.min(game.taken, shown ? Game.standsAt(shown, now) : Infinity)
+      })
+      const due = Math.max(Math.min(...times), now + 1000)
       // One that came in just as it was time doesn't put it off.
       at = running ? Math.min(at, due) : due
       interval = Math.max(1, at - Date.now())
       restart()
     }
     onTriggered: {
-      const at = Date.now(), due = root.waiting.filter(game => game.taken <= at)
-      root.waiting = root.waiting.filter(game => game.taken > at)
+      const at = Date.now(), due = root.waiting.filter(game => root.isDue(game, at))
+      // What's older than one that goes up has had its turn.
+      root.waiting = root.waiting.filter(game => !due.some(up => up.id === game.id && game.taken <= up.taken))
       if (due.length) root.put(due)
       set()
     }
@@ -513,8 +527,14 @@ Item {
   // Moved while a game is on: what's waiting moves along, and stays in order.
   property int lastDelay: delay
   onDelayChanged: {
-    waiting.forEach(game => { game.taken += delay - lastDelay })
+    const moved = delay - lastDelay
+    const all = waiting.concat(Object.values(readings), Object.values(others))
+    new Set(all).forEach(game => { game.taken += moved })
     lastDelay = delay
+    // At once, not only from the next stop.
+    readings = timed(readings, true)
+    others = timed(others, true)
+    updated()
     release.set()
   }
 
@@ -571,59 +591,59 @@ Item {
     schedule.filter(game => readings[game.id] && isWanted(game))
       .forEach(({ id }) => { kept[id] = readings[id] })
     readings = kept
+    const taped = {}
+    Object.keys(tapes).filter(id => kept[id] || others[id]).forEach(id => { taped[id] = tapes[id] })
+    tapes = taped
   }
 
   // ---- The open game -------------------------------------------------------
 
   // Kept when it closes, to have something at once the next time.
+  property string opened: ""
   onWatchingChanged: {
     if (!watching) return
-    if (details?.id !== watching) details = videos = null
-    Qt.callLater(fetchDetails)
+    if (opened !== watching) videos = null
+    opened = watching
+    Qt.callLater(freshenVideos)
+  }
+  onVideosChanged: Qt.callLater(freshenVideos)
+  onDetailsChanged: Qt.callLater(freshenVideos)
+
+  // The scorebug's game, or the next: its page and both teams' are there before
+  // somebody opens them.
+  readonly property var likely: ready && config.autoRefresh ? current ?? nextGames[0] ?? null : null
+  readonly property real began: {
+    // Its numbers from before it started are of no use once it's going.
+    const at = likely && Game.isLive(likely.state) ? likely.start + 10 * minute : 0
+    return at < now ? at : 0
   }
 
-  Timer {
-    // The stars and highlights take a while anyway.
-    readonly property bool isOn: root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching)
-    interval: (isOn ? root.config.everyStats : 5) * root.minute
-    repeat: true
-    running: root.watching !== ""
-    onTriggered: root.fetchDetails()
+  Lookup {
+    id: about
+    topic: root.opened
+    open: root.watching !== ""
+    early: root.likely ? [root.likely.id] : []
+    earlySince: root.began
+    file: root.cacheDir + "/pages/game-"
+    traffic: line
+    retry: root.beat
+    minutes: root.activeGames.concat(root.current ?? []).some(g => g.id === root.watching) ? root.config.everyStats : 5
+    // The league has it in two halves.
+    pages: id => ["landing", "right-rail"].map(half => root.api + "gamecenter/" + id + "/" + half)
+    read: Details.parse
   }
   Timer {
     // Somebody is waiting for what didn't come.
     interval: root.beat; repeat: true
-    running: root.watching !== "" && !(root.details && root.videos)
-    onTriggered: if (root.details) root.fetchVideos(); else root.fetchDetails()
-  }
-
-  function fetchDetails() {
-    if (!watching || landingFetch.running || railFetch.running) return
-    landingFetch.get(api + "gamecenter/" + watching + "/landing")
-  }
-
-  // The league has it in two halves.
-  Ask {
-    id: landingFetch
-    onDone: output => {
-      railFetch.landing = output
-      if (root.watching) railFetch.get(root.api + "gamecenter/" + root.watching + "/right-rail")
-    }
-  }
-  Ask {
-    id: railFetch
-    property string landing: ""
-    onDone: output => {
-      const latest = Details.parse(landing, output)
-      if (latest && latest.id === root.watching) { root.details = latest; root.freshenVideos() }
-      // Another game was opened meanwhile.
-      else if (latest) root.fetchDetails()
-    }
+    running: root.watching !== "" && !root.videos
+    onTriggered: root.freshenVideos()
   }
 
   // The league takes minutes to cut one.
   property real videosDue: 0
-  function freshenVideos() { if (!videos || Date.now() >= videosDue) fetchVideos() }
+  function freshenVideos() {
+    if (watching && details && (!videos || !!videos.game !== details.started || Date.now() >= videosDue)) fetchVideos()
+  }
 
   // Before the game there are none of it yet, but of both teams' last ones.
   function fetchVideos() {

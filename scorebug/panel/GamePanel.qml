@@ -42,8 +42,21 @@ DropPanel {
   // For looking them up.
   readonly property string person: shown ? opened?.player ?? "" : ""
   readonly property string club: shown && page === "teams" ? bug[sideShown].abbrev : ""
+  property string hinted: ""
+  Timer {
+    id: rest
+    property string player: ""
+    interval: 150
+    onTriggered: panel.hinted = player
+  }
   Connections {
     target: panel.bug
+    // Not one the pointer only passes over. It comes to the next before it leaves the last.
+    function onPlayerHinted(player, on) {
+      if (!on && rest.player !== player) return
+      rest.player = on ? player : ""
+      rest.restart()
+    }
     function onPlayerAsked(player) { if (player) panel.open({ player }) }
     function onTeamAsked(side) { panel.side = side; panel.picked = "teams" }
   }

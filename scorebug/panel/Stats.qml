@@ -66,6 +66,6 @@ Column {
   Notice {
     bug: page.bug
     visible: !page.stats.length
-    text: page.strings.t(page.bug.details ? "panel.noStats" : "panel.loading")
+    text: page.bug.details ? page.strings.t("panel.noStats") : page.bug.waiting
   }
 }

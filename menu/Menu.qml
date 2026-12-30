@@ -93,6 +93,9 @@ KeyboardPanel {
     id: layout
     anchors.fill: parent
     spacing: Style.space(20)
+    // Left to right in every language, for as long as the words are only in English.
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
     // The page goes first: Escape closes what it has open, and it can have a use
     // for the arrows.
     Keys.onPressed: event => {
@@ -237,7 +240,7 @@ KeyboardPanel {
 
   // The arrows go to what's next to it, of all that Tab gets to in turn.
   function roam(event) {
-    const key = Roam.arrow(event, Util.readingKey(event, true))
+    const key = Roam.arrow(event)
     const way = { [Qt.Key_Left]: [-1, 0], [Qt.Key_Right]: [1, 0], [Qt.Key_Up]: [0, -1], [Qt.Key_Down]: [0, 1] }[key]
     return !!way && Roam.go(layout, way)
   }

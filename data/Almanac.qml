@@ -18,12 +18,15 @@ Item {
   property string storyApi: "https://forge-dapi.d3.nhle.com/v2/content/en-us/stories"
   property Traffic traffic: null
   property int minutes: 60              // a player or a team is good for
+  required property string cacheDir
 
   property bool counting: false         // keep the milestones up to date
   property bool playing: false          // a followed game is on
   property var ahead: null              // the open game, if it's yet to start: { id, teams }, see Details.js
   property string person: ""            // the player that's open
   property string club: ""              // and the team
+  property string hinted: ""            // a player who may be next, with the pointer on them
+  property var teams: []                // whose pages to have before somebody opens them
 
   // As of before tonight's games, so nothing in them counts twice.
   readonly property var milestones: numbers.latest?.value ?? []
@@ -39,7 +42,7 @@ Item {
     minutes: 180
     rank: Traffic.Quiet
     traffic: root.traffic
-    pages: ["skaters", "goalies"].map(who => root.statsApi + "milestones/" + who)
+    pages: () => ["skaters", "goalies"].map(who => root.statsApi + "milestones/" + who)
     read: Milestones.parse
   }
 
@@ -49,7 +52,7 @@ Item {
     topic: root.ahead?.id ?? ""
     minutes: 30
     traffic: root.traffic
-    pages: !topic ? [] : [
+    pages: topic => [
       root.storyApi + "/" + Lineups.storyFor(topic),
       root.api + "roster/" + teams.away.abbrev + "/current", root.api + "roster/" + teams.home.abbrev + "/current",
       root.recordsApi + "all-time-record-vs-franchise?cayenneExp=teamId=" + teams.home.id
@@ -64,9 +67,12 @@ Item {
   Lookup {
     id: someone
     topic: root.person
+    early: root.hinted ? [root.hinted] : []
+    earlyRank: Traffic.Open
+    file: root.cacheDir + "/pages/player-"
     minutes: root.minutes
     traffic: root.traffic
-    pages: [
+    pages: topic => [
       root.api + "player/" + topic + "/landing",
       root.api + "edge/skater-detail/" + topic + "/now", root.api + "edge/goalie-detail/" + topic + "/now"
     ]
@@ -75,16 +81,20 @@ Item {
 
   Lookup {
     id: side
-    readonly property int number: Teams.find(topic)?.id ?? 0
     topic: root.club
+    early: root.teams
+    file: root.cacheDir + "/pages/team-"
     minutes: root.minutes
     traffic: root.traffic
-    pages: [
-      root.api + "roster/" + topic + "/current", root.api + "club-stats/" + topic + "/now",
-      root.api + "edge/team-detail/" + number + "/now",
-      root.storyApi + "?$limit=12&tags.slug=teamid-" + number,
-      root.recordsApi + "franchise-detail?cayenneExp=mostRecentTeamId=" + number
-    ]
+    pages: topic => {
+      const number = Teams.find(topic)?.id ?? 0
+      return [
+        root.api + "roster/" + topic + "/current", root.api + "club-stats/" + topic + "/now",
+        root.api + "edge/team-detail/" + number + "/now",
+        root.storyApi + "?$limit=12&tags.slug=teamid-" + number,
+        root.recordsApi + "franchise-detail?cayenneExp=mostRecentTeamId=" + number
+      ]
+    }
     read: Clubs.parse
   }
 }

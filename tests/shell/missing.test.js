@@ -28,6 +28,7 @@ const clipIn = plugin => `
     property real lettering: 1
     property real volume: 1
     property bool muted: false
+    property string waiting: ""
     property QtObject strings: QtObject { function t(key) { return key } }
     function px(n) { return n }
   }

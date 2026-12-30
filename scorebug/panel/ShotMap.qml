@@ -102,30 +102,36 @@ Column {
     id: filters
     width: parent.width; height: page.bug.px(34)
     Row {
-      spacing: page.bug.px(16)
+      spacing: page.bug.px(8)
       Repeater {
         model: page.kinds
         delegate: Item {
           id: filter
           required property string modelData
-          width: words.x + words.width; height: filters.height
+          width: words.x + words.width + page.bug.px(8); height: filters.height
           opacity: page.hidden.includes(modelData) ? 0.4 : 1
+          Rectangle {
+            anchors { fill: parent; topMargin: page.bug.px(2); bottomMargin: page.bug.px(2) }
+            radius: page.bug.px(3)
+            color: Qt.rgba(1, 1, 1, mouse.containsMouse ? 0.22 : 0.08)
+          }
           Mark {
             bug: page.bug
             kind: filter.modelData
             team: "#8FA3B5"
+            x: page.bug.px(6)
             anchors.verticalCenter: parent.verticalCenter
           }
           BugText {
             id: words
             bug: page.bug
-            x: page.bug.px(filter.modelData === "goal" ? 30 : 18); anchors.verticalCenter: parent.verticalCenter
+            x: page.bug.px(filter.modelData === "goal" ? 36 : 24); anchors.verticalCenter: parent.verticalCenter
             text: page.strings.t("mark." + filter.modelData)
             size: 19
             bold: false
             color: "#FFFFFF"
           }
-          ClickArea { onClicked: page.toggle(filter.modelData) }
+          ClickArea { id: mouse; onClicked: page.toggle(filter.modelData) }
         }
       }
     }

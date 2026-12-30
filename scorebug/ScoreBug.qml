@@ -26,6 +26,10 @@ Item {
   property var records: ({})
   property real clockSeconds: 0
   property bool old: false              // nothing new for a while, see Game.isOld
+  property bool lost: false             // the league can't be reached
+  // What to say where there's nothing yet.
+  readonly property string waiting: strings.t(lost ? "unreachable" : "panel.loading")
+  property bool up: false               // on the screen to be watched, not coming or going
   property real penaltySeconds: -1      // left in a power play, or -1
   property real now: Date.now()
   property var board: []                // tonight's games, see Schedule.board
@@ -60,6 +64,7 @@ Item {
   signal arrangeToggled()
   // From anywhere on the panel, for a page of their own.
   signal playerAsked(string player)
+  signal playerHinted(string player, bool on)     // the pointer came, or left
   signal teamAsked(string side)
   signal resizeStarted()
   signal resized(real factor)           // against its size at the start
@@ -120,6 +125,7 @@ Item {
   Loader {
     id: strip
     x: Math.round((root.width - width) / 2)
+    opacity: root.old ? 0.6 : 1
     function load() { setSource("designs/" + Settings.DESIGNS[root.design] + ".qml", { bug: root }) }
     Component.onCompleted: load()
     onLoaded: root.stopCelebrating()

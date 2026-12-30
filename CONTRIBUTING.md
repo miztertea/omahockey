@@ -53,7 +53,32 @@ node tests/replay.js recordings/<file> --stats             # how the league publ
 ```
 
 The recorder waits for the first game and stops 10 minutes after the last one
-ends. Recordings stay out of the repo: the data is the NHL's.
+ends. Whole recordings stay out of the repo: the data is the NHL's.
+
+### Scenes
+
+The one piece of them that's in the repo is `tests/scenes/scenes.jsonl.gz`: short scenes cut from
+real games, one for each thing that has gone wrong or could, such as a whistle learned late, a goal
+entered off by 2 seconds or a lost network. Teams and players in it are made up, and only the clock
+readings and what happened when are real. Those marked `made_up` in the list have been changed, for
+what nobody has recorded yet. `sh tests/all.sh` runs them twice:
+
+```bash
+node --test tests/unit/scenes.test.js    # each in pretend time, in a second
+node --test tests/shell/scenes.test.js   # all at once through the real Feed, in about 4 minutes
+node tests/scenes.js recordings/<file> 0 15 25 35   # the same measures over a whole recording
+```
+
+To add a scene, add it to `tests/scenes/scenes.json`: a name, the start of the recording's file
+name, which of its games (1 or 2), and `from` and `to` in minutes into it, with about a minute
+before what it's about. `skip` cuts ranges of minutes out of a long stop, `drop` loses them as a lost
+network would, and `edits` changes what was recorded, see `tests/cut.js`. `delay` is the seconds to
+run behind, 25 if left out, and `feed: "scores"` plays the scores feed; such a scene runs in pretend
+time only. Then rebuild the file with
+`node tests/cut.js <folder of recordings>`, which needs the recordings of every scene. In
+`tests/unit/scenes.test.js`, say in `HOLDS` how to tell that the scene holds what it's named after,
+and write down in its `expect` what the clock does and what comes up, once you've checked that it's
+right.
 
 For the same reason, the pictures in the README are of a made-up league. This turns a recording
 into one, with other teams, names, faces and numbers, and makes a copy of the plugin that asks

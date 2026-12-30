@@ -2,6 +2,7 @@ import QtQuick
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
+import "../../lib/Roam.js" as Roam
 
 // One of the settings that's a number, by its key: a slider, with the value at
 // the end. The one we suggest is always in the middle, where it turns yellow, and
@@ -41,7 +42,7 @@ Item {
   height: Style.space(28)
   activeFocusOnTab: true
   Keys.onPressed: event => {
-    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event, true)]
+    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Roam.arrow(event)]
     if (!way) return
     event.accepted = true
     released(stepped(way))
@@ -59,7 +60,7 @@ Item {
   readonly property real middle: slider.x + slider.width / 2
   Rectangle {
     readonly property real knob: slide.middle
-      + (slider.width - slider.knobSize) / 2 * slider.liveValue * (slider.mirrored ? -1 : 1)
+      + (slider.width - slider.knobSize) / 2 * slider.liveValue
     visible: slide.centered
     x: Math.min(slide.middle, knob); width: Math.abs(knob - slide.middle)
     anchors.verticalCenter: parent.verticalCenter

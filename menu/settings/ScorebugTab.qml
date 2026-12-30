@@ -122,6 +122,13 @@ SettingsPage {
       page: root; key: "upFor"; values: Settings.UP_FOR; labelOf: root.time
     }
     Steps { page: root; key: "finalHold"; values: Settings.FINAL_HOLDS; labelOf: root.time }
+    Slide {
+      page: root; key: "delay"
+      maximum: Settings.MAX_DELAY
+      value: root.config.delay; suggested: root.defaults.delay
+      nameOf: root.time
+      onReleased: delay => root.changed({ delay })
+    }
   }
 
   component Sample: ScoreBug {

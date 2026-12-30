@@ -53,7 +53,8 @@ API key, no ads, no tracking.
 - No sounds of its own. The radio and clips play only when asked.
 - NHL only.
 - Every string of its own is in `i18n/`; names, penalties and streaks are as the league writes
-  them. Layouts have to survive longer words and right-to-left.
+  them. Layouts have to survive longer words. The menu
+  reads left to right in every language until there are words in one that doesn't.
 - Settings say what they do without prose, line up, and use Omarchy's terms: keybindings,
   menu bar, notifications.
 - Undecided: when it's ready for 1.0.

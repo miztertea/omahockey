@@ -52,7 +52,7 @@ Column {
       }
       Line { text: "\u{F0567}"; size: 48; color: card.tooLate ? "#B0B0B0" : card.bug.gold }
       Line {
-        text: card.strings.t(!card.bug.details ? "panel.loading" : card.tooLate ? "goal.noVideo" : "goal.pending")
+        text: !card.bug.details ? card.bug.waiting : card.strings.t(card.tooLate ? "goal.noVideo" : "goal.pending")
         size: 24
         color: "#FFFFFF"
       }
@@ -77,6 +77,7 @@ Column {
         .arg([card.bug.away.abbrev, card.goal.score.join("–"), card.bug.home.abbrev].join(" "))]
       .filter(Boolean).join(" · ")
     clickable: card.goal.player !== ""
+    onPointedAtChanged: card.bug.playerHinted(card.goal.player, pointedAt)
     onClicked: card.bug.playerAsked(card.goal.player)
   }
   Cards {

@@ -17,6 +17,7 @@ EventRow {
   what: Format.shot(shot, goal, bug.strings); whatColor: goal ? "#FFFFFF" : "#B0B0B0"
   color: goal ? Qt.alpha(bug.gold, pointedAt ? 0.34 : 0.17) : Qt.rgba(1, 1, 1, pointedAt ? 0.18 : 0.05)
   clickable: goal !== null || shot.player !== ""
+  onPointedAtChanged: if (!goal) bug.playerHinted(shot.player, pointedAt)
   onClicked: goal ? opened() : bug.playerAsked(shot.player)
   BugText { bug: row.bug; text: row.hasClip ? "▶" : ""; color: bug.gold; size: 19 }
   BugText {

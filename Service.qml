@@ -23,7 +23,7 @@ Item {
 
   Feed {
     id: league
-    watching: conductor.watching; person: conductor.person; club: conductor.club
+    watching: conductor.watching; person: conductor.person; hinted: conductor.hinted; club: conductor.club
     listening: tuner.busy ? tuner.game : root.eyed
     onScreen: conductor.shown || conductor.panelShown
   }

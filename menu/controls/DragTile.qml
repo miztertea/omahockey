@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import "../../lib/Roam.js" as Roam
 
 // A tile that can be carried off. It only says so: where it goes is up to
 // whoever has it. A click that didn't move is a tap. Shift with an arrow is for a
@@ -15,7 +16,7 @@ Tile {
   signal canceled()
   signal nudged(int way)
   Keys.onPressed: event => {
-    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Util.readingKey(event, true)]
+    const way = { [Qt.Key_Left]: -1, [Qt.Key_Right]: 1 }[Roam.arrow(event)]
     event.accepted = !!way && !!(event.modifiers & Qt.ShiftModifier)
     if (event.accepted) nudged(way)
   }

@@ -91,15 +91,13 @@ Item {
   ClickArea { id: mouse; onClicked: mini.clicked() }
 
   // Logo, name and score from the outside in. Away is always on the left, as on
-  // a broadcast, in every language.
+  // a broadcast.
   component Side: Item {
     id: side
     required property var team
     required property var other
     property bool atEnd: false
     readonly property var kit: mini.kitFor(team.abbrev)
-    LayoutMirroring.enabled: false
-    LayoutMirroring.childrenInherit: true
     width: name.width + score.width
     height: mini.height
 

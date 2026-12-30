@@ -252,3 +252,42 @@ test("with animations off, a goal is up as long", { timeout: 20000 }, async () =
   const [moving, still] = await Promise.all([goal(false), goal(true)])
   assert.ok(moving > 1500 && Math.abs(moving - still) < 400, `${moving} ms, and ${still} without`)
 })
+
+test("a player the pointer rests on is loaded ahead, and not who it passes over", { timeout: 20000 }, async () => {
+  const hinted = []
+  const shell = run(`
+  Commons.Translations { id: words; directory: "file://${root}/i18n" }
+  Traffic { id: line; protocols: "=file"; beat: 10000 }
+  FloatingWindow {
+    implicitWidth: 800; implicitHeight: 1500
+    ScoreBug {
+      id: bug
+      readonly property var live: Demo.game("live")
+      width: 760; clickable: true; mode: "game"
+      strings: words; album: Album { cacheDir: ""; traffic: line }
+      kitFor: () => ({ logo: "", primary: "#CE1126", accent: "#FFFFFF" })
+      game: Object.assign({}, live, {
+        events: live.events.map((event, i) => Object.assign({}, event, event.kind === "penalty" && { player: "p" + i }))
+      })
+      GamePanel { id: panel; bug: bug; shown: true; onHintedChanged: root.say("hinted", hinted) }
+    }
+    TestCase { id: hand; when: false }
+  }
+  function rows(item) { return (item.penalty ? [item] : []).concat(...Array.from(item.children, rows)) }
+  property int step: 0
+  Timer { interval: 600; running: true; repeat: true; onTriggered: {
+    const [first, second, third] = root.rows(panel)
+    if (step === 0) root.say("rows", [first, third].map(({ penalty }) => penalty.player))
+    if (step === 0) [first, second, third].forEach(row => hand.mouseMove(row, 200, 10))
+    if (step === 1) hand.mouseMove(first, 200, 10)
+    if (step === 2) Qt.quit()
+    step++
+  } }`, {
+    imports: ["QtTest", '"lib/Demo.js" as Demo', '"scorebug/panel"'],
+    onSaid: (name, value) => hinted.push(value)
+  })
+  assert.deepEqual(await shell.exited, [])
+  const [[first, third], ...asked] = hinted
+  assert.notEqual(first, third)
+  assert.deepEqual(asked, [third, first])
+})
